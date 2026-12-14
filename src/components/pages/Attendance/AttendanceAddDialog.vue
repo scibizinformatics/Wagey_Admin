@@ -141,6 +141,30 @@
             Loading schedule...
           </q-banner>
 
+          <!-- A failed lookup used to read exactly like a day with nothing on it:
+               no banner either way. The two mean different things, so both are
+               said out loud — and neither blocks Save, because an admin may need
+               to record a punch the schedule has not caught up with. -->
+          <div
+            v-if="scheduleError && record.employee && record.date"
+            class="schedule-note schedule-note--warn"
+            role="status"
+          >
+            <q-icon name="o_warning" size="16px" class="schedule-note__icon" />
+            <span>
+              Couldn't load this day's shift — {{ scheduleError }}. Saving still works, but the
+              record will be filed without a shift.
+            </span>
+          </div>
+
+          <div v-else-if="noShiftOnDay" class="schedule-note schedule-note--info" role="status">
+            <q-icon name="o_info" size="16px" class="schedule-note__icon" />
+            <span>
+              No shift is scheduled for this day. The attendance still saves, filed without a
+              shift.
+            </span>
+          </div>
+
           <q-banner v-if="addBlockReason" dense rounded class="bg-orange-1 q-mb-sm">
             <template v-slot:avatar>
               <q-icon name="lock" color="orange-9" />
@@ -245,6 +269,13 @@ const props = defineProps({
   employeeOptions: { type: Array, default: () => [] },
   schedule: { type: Array, default: () => [] },
   scheduleLoading: { type: Boolean, default: false },
+  // The lookup failed. The page has held this since the day-off path was added
+  // and shown it nowhere, so a failed read looked identical to "no shifts".
+  scheduleError: { type: String, default: null },
+  // True once a lookup for this employee + date has settled. `schedule` alone
+  // cannot say: it is empty before the first request and empty after one that
+  // found nothing, and only the second is worth warning about.
+  scheduleChecked: { type: Boolean, default: false },
   optionsLoading: { type: Boolean, default: false },
   saving: { type: Boolean, default: false },
   recordedAssignments: { type: Array, default: () => [] },
@@ -409,6 +440,24 @@ const selectionRequired = computed(() => {
   return false
 })
 
+/**
+ * Nothing is scheduled for this day, and the lookup has finished.
+ *
+ * Save stays open — an admin may need to record a punch on a day the schedule
+ * has not caught up with — but the record is then filed without a shift, which
+ * the list only shows when the unassigned rows are asked for. Before Save is
+ * the one point where that can still be avoided, so it is said here rather
+ * than discovered later as a record that never appeared.
+ */
+const noShiftOnDay = computed(
+  () =>
+    Boolean(props.record.employee && props.record.date) &&
+    props.scheduleChecked &&
+    !props.scheduleLoading &&
+    !props.scheduleError &&
+    !(props.schedule && props.schedule.length),
+)
+
 // Typed text narrows a copy, never `employeeOptions` itself. The page hands the
 // same array to the date-range picker, and this used to hand the needle back up
 // for the page to filter that shared array in place — so whatever was typed here
@@ -509,6 +558,35 @@ watch(
 .schedule-banner {
   padding: 10px 12px;
   margin: 8px 0;
+}
+/*
+ * A note, not a block: the reader is told what saving will do rather than
+ * stopped from doing it. Tones come from the status ramp, so the note flips
+ * with the theme instead of staying a light peach in dark mode.
+ */
+.schedule-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 11px;
+  margin: 8px 0;
+  border-radius: var(--dash-r-md);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.schedule-note--info {
+  background: var(--dash-info-bg);
+  box-shadow: inset 0 0 0 1px var(--dash-info-line);
+  color: var(--dash-info);
+}
+.schedule-note--warn {
+  background: var(--dash-warn-bg);
+  box-shadow: inset 0 0 0 1px var(--dash-warn-line);
+  color: var(--dash-warn);
+}
+.schedule-note__icon {
+  flex: 0 0 auto;
+  margin-top: 1px;
 }
 .schedule-compact {
   display: flex;

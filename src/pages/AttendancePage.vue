@@ -346,6 +346,8 @@
       :employee-options="addDialogEmployeeOptions"
       :schedule="employeeSchedule"
       :schedule-loading="loadingSchedule"
+      :schedule-error="scheduleError"
+      :schedule-checked="scheduleChecked"
       :options-loading="filtersLoading"
       :saving="creating"
       :recorded-assignments="alreadyRecordedAssignments"
@@ -406,6 +408,7 @@ import { useAuthStore } from 'src/boot/auth'
 import { useCompany } from '@/composables/page/useCompany'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import { buildNotice } from 'src/composables/utils/confirmWording'
+import { createRequestToken } from 'src/composables/utils/requestToken'
 import PageShell from '@/components/layout/PageShell.vue'
 import { ref, reactive, onMounted, onUnmounted, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -571,6 +574,10 @@ const creating = ref(false)
 const employeeSchedule = ref(null)
 const loadingSchedule = ref(false)
 const scheduleError = ref(null)
+// True once a lookup for the dialog's employee + date has settled. The schedule
+// itself cannot carry that: null means "not asked yet" and also "asked, nothing
+// there", and the dialog must not warn about a missing shift on the first.
+const scheduleChecked = ref(false)
 
 const showEmployeePhotoDialog = ref(false)
 const selectedEmployeePhoto = ref('')
@@ -1197,15 +1204,46 @@ function viewSelfie(imageUrl, title) {
 }
 
 // ─── Schedule ─────────────────────────────────────────────────────────────────
+// Changing the employee or the date mid-request leaves the previous answer in
+// the air; it must not land on the new pair. Its `finally` is why this matters
+// even when the list is discarded: it used to clear `loadingSchedule` early,
+// which put the dialog back into a state it could read as "nothing scheduled".
+const scheduleRequest = createRequestToken()
+
+/**
+ * Every id the selected employee answers to, from the roster.
+ *
+ * The dialog holds the uuid its employee select stores; the schedule endpoints
+ * name the same person by a numeric id on some payloads. The lookup has to be
+ * handed both or it can match nobody and return an empty day — which is how a
+ * rest day's assignment id went missing and the punch came out unassigned.
+ */
+function scheduleEmployeeKeys(employeeKey) {
+  const found = employees.value.find(
+    (emp) => String(emp.uuid) === String(employeeKey) || String(emp.id) === String(employeeKey),
+  )
+  return [employeeKey, found?.uuid, found?.id, found?.employee_id].filter((key) => key != null)
+}
+
 async function fetchEmployeeSchedule(employeeId, date) {
   if (!employeeId || !date) return
 
+  const token = scheduleRequest.next()
+  const isCurrent = () => scheduleRequest.isCurrent(token)
+
   loadingSchedule.value = true
   scheduleError.value = null
+  scheduleChecked.value = false
   employeeSchedule.value = null
 
   try {
-    const schedulesList = await fetchScheduleFromComposable(employeeId, date)
+    const schedulesList = await fetchScheduleFromComposable(
+      employeeId,
+      date,
+      scheduleEmployeeKeys(employeeId),
+    )
+    if (!isCurrent()) return
+
     if (schedulesList && schedulesList.length > 0) {
       const sortedList = sortShiftsByStart(schedulesList)
       employeeSchedule.value = sortedList.map((s) => ({
@@ -1223,22 +1261,37 @@ async function fetchEmployeeSchedule(employeeId, date) {
         // nested under employee_assignment.id or employee_assignment.schedule.id
         // isn't missed. Without it the backend rejects time_in/time_out with
         // "assignment_id is required when using time_in/time_out."
-        assignment_id: getAssignmentId(s),
+        //
+        // `s.id` last: the per-date route answers with `TodayScheduleEmployee`,
+        // whose integer `id` *is* the assignment — it carries no `schedule_id`,
+        // while the endpoint's sibling serializer names an assignment `id` and
+        // its schedule `schedule_id`. Leaving it out meant the dialog saw no
+        // assignment at all on an ordinary working shift, so every Add was
+        // filed unassigned.
+        assignment_id: getAssignmentId(s) ?? s?.id ?? null,
       }))
     } else {
       employeeSchedule.value = null
     }
   } catch (error) {
+    if (!isCurrent()) return
     scheduleError.value = extractErrorMessage(error, 'Failed to load schedule')
     employeeSchedule.value = null
   } finally {
-    loadingSchedule.value = false
+    if (isCurrent()) {
+      loadingSchedule.value = false
+      scheduleChecked.value = true
+    }
   }
 }
 
 async function hasScheduleForEmployeeDate(employeeId, date) {
   try {
-    const schedules = await fetchScheduleFromComposable(employeeId, date)
+    const schedules = await fetchScheduleFromComposable(
+      employeeId,
+      date,
+      scheduleEmployeeKeys(employeeId),
+    )
     return schedules && schedules.length > 0
   } catch {
     return false
@@ -1562,6 +1615,34 @@ async function submitAttendance(record) {
     const result = await logAttendance(payload)
     recordId = result?.id ?? result?.data?.id
 
+    // A record saved with no shift is still a record, but the list only carries
+    // one when the unassigned rows are asked for (see `includeUnassigned`), so a
+    // success toast on its own would announce a row the reader cannot see. What
+    // was sent is the reliable signal — the day-off lookup is what lets a rest
+    // day send an id at all, so no selected assignment means none went up. The
+    // response is read too, so a backend that attached one anyway is not
+    // reported as missing.
+    const createdRecord = result?.data ?? result
+    const filedWithoutShift =
+      record.selected_assignment_id == null && getAssignmentId(createdRecord) == null
+
+    if (filedWithoutShift) {
+      // Turning the filter on is what refetches the list (watch on
+      // `includeUnassigned`), so the fetch below only runs when it was already
+      // on and the watcher has nothing to fire for.
+      const revealsRow = !includeUnassigned.value
+      if (revealsRow) includeUnassigned.value = true
+
+      showWarningNotification(
+        revealsRow
+          ? 'Attendance saved without a shift — it is filed as unassigned. The Unassigned filter is now on.'
+          : 'Attendance saved without a shift — it is filed as unassigned. The Unassigned filter is already on.',
+      )
+      closeAddDialog()
+      if (!revealsRow) await fetchAttendanceData()
+      return
+    }
+
     showSuccessNotification('Attendance recorded successfully!')
     closeAddDialog()
     await fetchAttendanceData()
@@ -1788,6 +1869,7 @@ function openAddDialog() {
   }
   employeeSchedule.value = null
   scheduleError.value = null
+  scheduleChecked.value = false
   loadingSchedule.value = false
   showAddDialog.value = true
 }
@@ -1805,6 +1887,7 @@ function closeAddDialog() {
   }
   employeeSchedule.value = null
   scheduleError.value = null
+  scheduleChecked.value = false
   loadingSchedule.value = false
 }
 
@@ -2068,6 +2151,7 @@ watch(
   (newDate) => {
     employeeSchedule.value = null
     scheduleError.value = null
+    scheduleChecked.value = false
     if (newRecord.value.employee && newDate) {
       newRecord.value.selected_assignment_id = null
       fetchEmployeeSchedule(newRecord.value.employee, newDate)

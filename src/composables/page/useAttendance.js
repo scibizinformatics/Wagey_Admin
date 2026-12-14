@@ -271,6 +271,40 @@ export function useAttendance() {
   }
 
   /**
+   * Every identifier one employee answers to, as strings.
+   *
+   * The roster, the per-date route and the monthly route do not name the same
+   * person with the same field: the schedule grid keys its groups on the numeric
+   * `employee.id`, while the attendance dialog holds the uuid its employee select
+   * stores. A lookup comparing one spelling therefore matches nothing and says
+   * nothing — which is how a rest day's assignment id went missing.
+   */
+  function employeeKeysOf(...values) {
+    const keys = new Set()
+    const add = (value) => {
+      if (value == null || value === '') return
+      if (typeof value === 'object') {
+        add(value.uuid)
+        add(value.id)
+        add(value.employee_id)
+        return
+      }
+      keys.add(String(value))
+    }
+    values.forEach(add)
+    return keys
+  }
+
+  /** Does this row belong to an employee named by any of `keys`? */
+  function rowBelongsTo(row, keys) {
+    if (!keys.size) return false
+    for (const key of employeeKeysOf(row?.employee_id, row?.employee)) {
+      if (keys.has(key)) return true
+    }
+    return false
+  }
+
+  /**
    * Fetch the scheduled record for a specific employee on a date.
    *
    * Two endpoints, because they answer different questions. The per-date route
@@ -284,11 +318,14 @@ export function useAttendance() {
    * The day-off lookup is deliberately non-fatal: a failure there must not take
    * the working shifts down with it, so it degrades to `[]`.
    *
-   * @param {string} employeeId
+   * @param {string} employeeId – either id the employee answers to; see `employeeKeysOf`
    * @param {string} date  – YYYY-MM-DD
+   * @param {Array}  [rosterKeys] – the other ids that employee answers to, from the roster
    */
-  async function fetchEmployeeSchedule(employeeId, date) {
+  async function fetchEmployeeSchedule(employeeId, date, rosterKeys = []) {
     if (!companyId.value || !employeeId || !date) return null
+
+    const wanted = employeeKeysOf(employeeId, ...rosterKeys)
 
     const response = await api.get(`${BASE}/organization/scheduled/${companyId.value}/${date}/`)
 
@@ -296,7 +333,7 @@ export function useAttendance() {
       ? response.data
       : (response.data.data ?? response.data.schedules ?? [])
 
-    const shifts = list.filter((s) => s.employee_id === employeeId)
+    const shifts = list.filter((s) => rowBelongsTo(s, wanted))
     // A day-off row whose assignment is already in the working list would offer
     // the same shift twice. Compare on every id spelling the two endpoints use.
     const known = new Set(
@@ -305,7 +342,7 @@ export function useAttendance() {
         .filter((id) => id != null)
         .map(String),
     )
-    const dayOffs = (await fetchDayOffAssignments(employeeId, date)).filter(
+    const dayOffs = (await fetchDayOffAssignments(employeeId, date, wanted)).filter(
       (row) => row.assignment_id == null || !known.has(String(row.assignment_id)),
     )
 
@@ -321,31 +358,42 @@ export function useAttendance() {
    * Only off rows are returned — working shifts already come from the per-date
    * endpoint, and duplicating them here would offer the same shift twice.
    *
+   * The route documents **no** query params, so the employee filter is a
+   * request, not a guarantee: an empty narrowed answer is retried without it and
+   * narrowed here instead. Otherwise a day off would vanish whenever the param
+   * is ignored, or honoured under a spelling this one is not.
+   *
    * Daily pay matters here: a rest-day punch is paid differently from a regular
    * shift, so the row has to carry its own assignment id rather than borrowing
    * a colleague's or a neighbouring shift's.
+   *
+   * @param {string} employeeId – kept for the narrowed request and the row shape
+   * @param {string} date – YYYY-MM-DD
+   * @param {Set<string>} wanted – every id this employee answers to
    */
-  async function fetchDayOffAssignments(employeeId, date) {
+  async function fetchDayOffAssignments(employeeId, date, wanted) {
     try {
-      const response = await api.get(`${BASE}/organization/schedules/company/monthly/`, {
-        params: {
-          company: companyId.value,
-          start_date: date,
-          end_date: date,
-          employee_id: employeeId,
-          page_size: 100,
-        },
-      })
+      const url = `${BASE}/organization/schedules/company/monthly/`
+      const baseParams = {
+        company: companyId.value,
+        start_date: date,
+        end_date: date,
+        page_size: 200,
+      }
 
-      const payload = response.data ?? {}
-      const results = Array.isArray(payload)
-        ? payload
-        : (payload.results ?? payload.data ?? [])
-      if (!Array.isArray(results)) return []
+      // Narrowed first (one employee's rows), then broad. The broad pass is only
+      // paid for when the narrowed one answered nothing, which is the one case
+      // where it can add anything.
+      let results = []
+      for (const params of [{ ...baseParams, employee_id: employeeId }, baseParams]) {
+        const response = await api.get(url, { params })
+        const payload = response.data ?? {}
+        results = Array.isArray(payload) ? payload : (payload.results ?? payload.data ?? [])
+        if (!Array.isArray(results)) results = []
+        if (results.length) break
+      }
+      if (!results.length) return []
 
-      const wanted = String(employeeId)
-      const idsOf = (...candidates) =>
-        candidates.filter((value) => value != null).map((value) => String(value))
       const out = []
 
       for (const item of results) {
@@ -357,18 +405,14 @@ export function useAttendance() {
         const flatDate = item?.date ?? item?.schedule_date
         const rows = grouped ? scheduleList : flatDate ? [item] : []
 
-        const ownerIds = grouped
-          ? idsOf(
-              item?.employee?.uuid,
-              item?.employee?.id,
-              item?.employee?.employee_id,
-              item?.employee_id,
-              item?.id,
-            )
-          : idsOf(item?.employee?.uuid, item?.employee?.id, item?.employee_id)
+        // The group's owner answers to whichever spelling this deployment chose:
+        // a nested uuid, a numeric employee id, or simply `id` on the group.
+        const ownerKeys = grouped
+          ? employeeKeysOf(item?.employee, item?.employee_id, item?.id)
+          : employeeKeysOf(item?.employee, item?.employee_id)
         // A server that ignores `employee_id` answers for everyone; drop the
         // other employees rather than filing their day off onto this one.
-        if (ownerIds.length && !ownerIds.includes(wanted)) continue
+        if (ownerKeys.size && ![...ownerKeys].some((key) => wanted.has(key))) continue
 
         const employeeName =
           item?.employee?.full_name ||
@@ -397,13 +441,14 @@ export function useAttendance() {
           const rowDate = String(row.date ?? row.schedule_date ?? '').slice(0, 10)
           if (rowDate && rowDate !== date) continue
 
-          // The same fallback chain `getAssignmentId` uses, so a day off whose
-          // id is nested under `employee_assignment` is still selectable.
+          // The same fallback chain `getAssignmentId` uses, minus the last step:
+          // `employee_assignment.schedule.id` is the *schedule* id (the payload
+          // shows assignment 180772 over schedule 69930), so sending it as an
+          // assignment id would file the punch against the wrong row.
           const assignmentId =
             row.employee_assignment_id ??
             row.assignment_id ??
             row.employee_assignment?.id ??
-            row.employee_assignment?.schedule?.id ??
             null
 
           out.push({
