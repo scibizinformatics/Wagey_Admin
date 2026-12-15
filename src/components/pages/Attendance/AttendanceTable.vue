@@ -83,7 +83,10 @@
           </q-td>
 
           <q-td key="shift_name" :props="props" class="att-table__td">
-            <span class="shift">{{ getShiftName(props.row) }}</span>
+            <div class="shift-cell">
+              <span class="shift">{{ getShiftName(props.row) }}</span>
+              <AttendanceLocationBadge :location="props.row._location" />
+            </div>
           </q-td>
 
           <q-td key="time_in" :props="props" class="att-table__td">
@@ -199,6 +202,7 @@
 import { computed } from 'vue'
 import { useQuasar } from 'quasar'
 import AttendancePunchCell from '@/components/pages/Attendance/AttendancePunchCell.vue'
+import AttendanceLocationBadge from '@/components/pages/Attendance/AttendanceLocationBadge.vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
 import {
   getEmployeeName,
@@ -332,8 +336,8 @@ const columns = computed(() => {
     label: 'Shift',
     field: (row) => getShiftName(row),
     align: 'left',
-    style: 'width: 124px',
-    width: 124,
+    style: 'width: 148px',
+    width: 148,
   })
 
   cols.push(
@@ -565,7 +569,16 @@ function auditTooltip(row) {
   text-transform: capitalize;
 }
 
+.shift-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
 .shift {
+  flex: 1 1 auto;
+  min-width: 0;
   color: var(--dash-ink-2);
   white-space: nowrap;
   overflow: hidden;
