@@ -298,3 +298,242 @@ export function describeShiftTemplate(template, resolveSiteName = () => null) {
     timeLabel: segments[0]?.timeLabel || '',
   }
 }
+
+// ─── Rotating assignment ─────────────────────────────────────────────────────
+// The preview and the submit are two calls to the same rules, so anything the
+// dialog shows and anything the page sends is derived here once. A label that
+// disagrees with the payload would be worse than no label at all.
+
+/**
+ * The rotation modes `/assignments/assign-rotating/` accepts.
+ *
+ * `hint` is the day-boundary rule the mode applies, kept beside the option so
+ * the form cannot describe one boundary while sending another.
+ */
+export const ROTATION_MODE_OPTIONS = [
+  { label: 'Daily', value: 'daily', hint: 'Switch site on every assignment day.' },
+  {
+    label: 'Full template',
+    value: 'full_template',
+    hint: "Switch when the employee's slot index wraps the template's shift chain.",
+  },
+  { label: 'Weekly', value: 'weekly', hint: 'Switch site every seven days from the start date.' },
+  { label: 'Cutoff', value: 'cutoff', hint: 'Switch site on the 1st and 16th of each month.' },
+  { label: 'Monthly', value: 'monthly', hint: 'Switch site on the 1st of each month.' },
+]
+
+export function rotationModeHint(value) {
+  return ROTATION_MODE_OPTIONS.find((option) => option.value === value)?.hint || ''
+}
+
+/**
+ * Every employee UUID the preview says can be rotated, deduplicated.
+ *
+ * The same person can satisfy two positions at the same site, so a flat
+ * `eligible_employees` map would send their UUID twice; the endpoint takes a
+ * list, and a repeat is noise that could double-count them in a warning.
+ */
+export function eligibleEmployeeIds(preview) {
+  const ids = []
+  for (const position of preview?.positions || []) {
+    for (const employee of position?.eligible_employees || []) {
+      if (employee?.id) ids.push(String(employee.id))
+    }
+  }
+  return [...new Set(ids)]
+}
+
+/**
+ * Headline figures for the preview panel. Required/eligible/shortage/overflow
+ * are the server's own per-position figures, summed — the panel must not
+ * recompute them from the employee list, which is what would let a "shortage 0"
+ * chip sit above a visible gap.
+ */
+export function rotatingPreviewTotals(preview) {
+  const positions = Array.isArray(preview?.positions) ? preview.positions : []
+  const siteIds = new Set()
+  const totals = {
+    positionCount: positions.length,
+    siteCount: 0,
+    requiredSlots: 0,
+    eligibleCount: 0,
+    shortage: 0,
+    overflow: 0,
+    employeeCount: 0,
+    excludedCount: Array.isArray(preview?.excluded) ? preview.excluded.length : 0,
+  }
+
+  for (const position of positions) {
+    for (const site of position?.sites || []) {
+      if (site?.site_id != null) siteIds.add(String(site.site_id))
+    }
+    totals.requiredSlots += Number(position?.required_slots) || 0
+    totals.eligibleCount += Number(position?.eligible_count) || 0
+    totals.shortage += Number(position?.shortage) || 0
+    totals.overflow += Number(position?.overflow) || 0
+  }
+
+  totals.siteCount = siteIds.size
+  totals.employeeCount = eligibleEmployeeIds(preview).length
+  return totals
+}
+
+/**
+ * The part of the form a preview was computed from.
+ *
+ * The page compares this before submitting: a preview taken with different
+ * sites, dates, template, weekdays or `force` describes a different batch than
+ * the POST would perform, so the submit is refused until it is refreshed.
+ *
+ * Site order is signed as given because it drives the rotation ring. Weekday
+ * order is not meaningful, so it is normalised.
+ */
+export function rotatingPreviewSignature({
+  siteIds = [],
+  shiftTemplate24hId = null,
+  startDate = null,
+  endDate = null,
+  weekdays = [],
+  force = false,
+} = {}) {
+  return JSON.stringify({
+    siteIds: siteIds.map((id) => String(id)),
+    shiftTemplate24hId: shiftTemplate24hId == null ? null : String(shiftTemplate24hId),
+    startDate: startDate || null,
+    endDate: endDate || null,
+    weekdays: [...weekdays].map((day) => String(day).toLowerCase()).sort(),
+    force: !!force,
+  })
+}
+
+/** What the preview knows about one eligible employee, as short row notes. */
+export function rotatingEmployeeNotes(employee) {
+  const notes = []
+  const plural = (count, noun) => `${count} ${noun}${count === 1 ? '' : 's'}`
+
+  const existing = Number(employee?.existing_assignments_count) || 0
+  if (existing) notes.push(plural(existing, 'existing shift'))
+  const cancelled = Number(employee?.will_be_cancelled_count) || 0
+  if (cancelled) notes.push(`${cancelled} will be replaced`)
+  const protectedDates = Number(employee?.protected_dates_count) || 0
+  if (protectedDates) notes.push(plural(protectedDates, 'protected date'))
+  const leaveDates = Number(employee?.leave_dates_count) || 0
+  if (leaveDates) notes.push(plural(leaveDates, 'leave date'))
+
+  return notes
+}
+
+/**
+ * The submit's own reading, split by what the caller has to say about it.
+ *
+ * The endpoint can answer 200 with a failed item, and skipped dates arrive both
+ * at the top level and under the item that produced them, so they are merged and
+ * deduplicated before anything is toasting a count the user cannot reconcile.
+ */
+export function rotatingSubmitOutcome(response) {
+  const results = Array.isArray(response?.results) ? response.results : []
+  const failures = results.filter((result) => result?.status === 'error')
+  const warnings = (Array.isArray(response?.warnings) ? response.warnings : []).filter(
+    (warning) => warning?.message,
+  )
+
+  const skipped = []
+  const seen = new Set()
+  const addSkipped = (entry) => {
+    if (!entry) return
+    const key = `${entry.employee_id || ''}|${entry.date || ''}|${entry.reason || ''}`
+    if (seen.has(key)) return
+    seen.add(key)
+    skipped.push(entry)
+  }
+  for (const entry of Array.isArray(response?.skipped) ? response.skipped : []) addSkipped(entry)
+  for (const result of results) {
+    for (const entry of Array.isArray(result?.skipped) ? result.skipped : []) addSkipped(entry)
+  }
+
+  const assignmentsCreated = results.reduce(
+    (sum, result) => sum + (Number(result?.assignments_created) || 0),
+    0,
+  )
+  const employeesProcessed = results.reduce(
+    (sum, result) => sum + (Number(result?.employees_processed) || 0),
+    0,
+  )
+
+  return { failures, warnings, skipped, assignmentsCreated, employeesProcessed }
+}
+
+// ─── Schedule summary PDF ────────────────────────────────────────────────────
+// The report renderer lives on the API; these helpers only build the endpoint
+// path and the filename fallback for when the response omits Content-Disposition.
+
+export function scheduleSummaryPdfPath(companyId, { month, year } = {}) {
+  const m = Number(month)
+  const y = Number(year)
+  if (
+    companyId == null ||
+    companyId === '' ||
+    !Number.isInteger(m) ||
+    m < 1 ||
+    m > 12 ||
+    !Number.isInteger(y)
+  ) {
+    return ''
+  }
+  return `/organization/employee-schedule-summary/pdf/${encodeURIComponent(companyId)}/${m}/${y}/`
+}
+
+function slugReportPart(value) {
+  return String(value ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+
+export function scheduleSummaryFilename({
+  year,
+  month,
+  cutoff = null,
+  department = '',
+  employee = '',
+} = {}) {
+  const paddedMonth = String(month).padStart(2, '0')
+  let name = `schedule_summary_${year}-${paddedMonth}`
+
+  const cutoffText = String(cutoff ?? '').trim()
+  if (cutoffText) {
+    const suffix = /^\d{4}-\d{2}-\d{2}$/.test(cutoffText)
+      ? cutoffText
+      : cutoffText.replace(/[^a-zA-Z0-9-]+/g, '')
+    if (suffix) name += `_cutoff${suffix}`
+  }
+
+  const departmentSlug = slugReportPart(department)
+  if (departmentSlug) name += `_${departmentSlug}`
+
+  const employeeSlug = slugReportPart(employee)
+  if (employeeSlug) name += `_${employeeSlug}`
+
+  return `${name}.pdf`
+}
+
+export function filenameFromContentDisposition(header) {
+  if (!header || typeof header !== 'string') return ''
+
+  const encoded = header.match(/filename\*\s*=\s*(?:UTF-8'')?([^;]+)/i)
+  if (encoded?.[1]) {
+    let raw = encoded[1].trim().replace(/^"|"$/g, '')
+    try {
+      raw = decodeURIComponent(raw)
+    } catch {
+      // keep the undecoded value
+    }
+    const name = raw.split(/[\\/]/).pop() || ''
+    if (name) return name
+  }
+
+  const plain = header.match(/filename\s*=\s*(?:"([^"]+)"|([^;]+))/i)
+  const raw = (plain?.[1] ?? plain?.[2] ?? '').trim()
+  return raw.split(/[\\/]/).pop() || ''
+}
