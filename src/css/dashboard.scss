@@ -430,6 +430,32 @@ body.body--dark {
   }
 }
 
+// ════════════════════════════════════════════════════════════════════════════
+// VIEWPORT SCROLLBAR
+// ----------------------------------------------------------------------------
+// QLayout scrolls `document.scrollingElement`, so the page's own bar lives on
+// <html> — outside the shell, where MainLayout's `:deep(*)` rule cannot reach.
+// The rule there hides every scroll container INSIDE the layout (rail, strip,
+// tables, dialog bodies), which is why the viewport bar was the only one left
+// visible on every route. Hiding it here makes the page match the rest.
+//
+// Visual only: wheel, trackpad, touch, keyboard and drag all still scroll, and
+// nothing is given `overflow: hidden`. Menus and pickers are teleported to
+// <body> and are deliberately left alone — a long dropdown still shows its bar.
+// ════════════════════════════════════════════════════════════════════════════
+html,
+body {
+  scrollbar-width: none; // Firefox
+  -ms-overflow-style: none; // legacy Edge / IE
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
 @media (min-width: 1441px) {
   :root {
     --dash-gap: 20px;
