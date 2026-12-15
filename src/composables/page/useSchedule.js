@@ -4,6 +4,11 @@ import { useCompany } from 'src/composables/page/useCompany'
 import { BASE } from 'src/composables/utils/http'
 import { createRequestToken } from 'src/composables/utils/requestToken'
 import { normalizeHolidays } from 'src/composables/utils/holidays'
+import {
+  filenameFromContentDisposition,
+  scheduleSummaryFilename,
+  scheduleSummaryPdfPath,
+} from 'src/composables/utils/schedule'
 
 export function useSchedule() {
   const { companyId } = useCompany()
@@ -230,8 +235,8 @@ export function useSchedule() {
 
   /**
    * Fetch the 24-hour shift type templates — the ones a rotating schedule
-   * assigns, sent as `shift_template_24h_id` in the auto-assign-recurring
-   * payload. Separate list from `fetchShiftTemplates`, whose plain templates
+   * assigns, sent as `shift_template_24h_id` in the assign-rotating preview and
+   * submit. Separate list from `fetchShiftTemplates`, whose plain templates
    * back the one-time and quick-add flows.
    */
   async function fetchShiftTemplates24h() {
@@ -255,19 +260,145 @@ export function useSchedule() {
   }
 
   /**
-   * Auto-assign recurring (rotating) schedules.
-   * @param {object} payload
+   * Read-only preview for a rotating assignment: which employees can rotate
+   * across the chosen sites, what each position needs, and which existing
+   * assignments a submit would replace.
+   *
+   * `weekdays` and `force` are sent here for the same reason they are sent to
+   * the POST — the preview's existing-assignment counts are computed from them,
+   * so previewing with different values would promise a different batch than the
+   * submit performs.
    */
-  async function autoAssignRecurring(payload) {
+  async function previewRotatingAssignment({
+    siteIds = [],
+    shiftTemplate24hId = null,
+    startDate = null,
+    endDate = null,
+    weekdays = [],
+    force = false,
+  } = {}) {
+    const params = {
+      // Comma-separated preserves the ring order, which drives the rotation.
+      site_ids: siteIds.join(','),
+      shift_template_24h_id: shiftTemplate24hId,
+      start_date: startDate,
+      end_date: endDate,
+      force: force ? 'true' : 'false',
+      include: 'existing_assignments',
+    }
+    // An omitted filter means "every day", which is the documented default; the
+    // empty string would ask for the same thing but read as a filter that failed.
+    if (weekdays.length) params.weekdays = weekdays.join(',')
+
+    const response = await api.get(
+      `${BASE}/organization/assignments/assign-rotating/eligible-employees/`,
+      { params },
+    )
+    return response.data ?? {}
+  }
+
+  /**
+   * Create or replace the rotating assignments the preview described.
+   *
+   * The endpoint answers 200 even when an item fails, so the caller has to read
+   * `results[]` for `status: 'error'` rather than relying on the HTTP status.
+   * @param {{force: boolean, items: Array<object>}} payload
+   */
+  async function assignRotating(payload) {
     saving.value = true
     try {
-      const response = await api.post(`${BASE}/organization/auto-assign-recurring/`, payload)
-      return response.data
+      const response = await api.post(`${BASE}/organization/assignments/assign-rotating/`, payload)
+      return response.data ?? {}
     } catch (error) {
-      console.error('autoAssignRecurring error:', error.response?.data)
+      console.error('assignRotating error:', error.response?.data)
       throw error
     } finally {
       saving.value = false
+    }
+  }
+
+  /**
+   * Decode a blob error body so `extractErrorMessage` can read the server's
+   * JSON message. With `responseType: 'blob'` a 400 arrives as a Blob rather
+   * than an object, which the shared formatter would otherwise ignore.
+   */
+  async function hydrateBlobError(error) {
+    const data = error?.response?.data
+    if (typeof Blob === 'undefined' || !(data instanceof Blob)) return
+    try {
+      const text = await data.text()
+      let parsed = text
+      try {
+        parsed = JSON.parse(text)
+      } catch {
+        // keep the raw text
+      }
+      error.response.data = parsed
+    } catch {
+      // leave the original error untouched
+    }
+  }
+
+  /**
+   * Download the employee schedule summary PDF for a month.
+   *
+   * `cutoff` is either a 1-based cutoff number or a YYYY-MM-DD date inside the
+   * month; omitting it renders every cutoff. The server normally supplies the
+   * filename via Content-Disposition, with a fallback built to the documented
+   * naming scheme.
+   */
+  async function downloadScheduleSummaryPdf({
+    month,
+    year,
+    department = null,
+    employee = null,
+    cutoff = null,
+    departmentLabel = '',
+    employeeLabel = '',
+  } = {}) {
+    const url = scheduleSummaryPdfPath(companyId.value, { month, year })
+    if (!url) throw new Error('Select a valid month and year.')
+
+    const params = {}
+    if (department != null && department !== '') params.department = department
+    if (employee != null && employee !== '') params.employee = employee
+    const cutoffText = String(cutoff ?? '').trim()
+    if (cutoffText) params.cutoff = cutoffText
+
+    try {
+      const response = await api.get(url, { params, responseType: 'blob' })
+      const blob =
+        typeof Blob !== 'undefined' && response.data instanceof Blob
+          ? response.data
+          : new Blob([response.data], { type: 'application/pdf' })
+      const headers = response.headers || {}
+      const disposition =
+        (typeof headers.get === 'function' ? headers.get('content-disposition') : null) ||
+        headers['content-disposition'] ||
+        ''
+      const filename =
+        filenameFromContentDisposition(disposition) ||
+        scheduleSummaryFilename({
+          year,
+          month,
+          cutoff: cutoffText,
+          department: departmentLabel,
+          employee: employeeLabel,
+        })
+
+      const objectUrl = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = objectUrl
+      link.download = filename
+      link.rel = 'noopener'
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 1000)
+      return filename
+    } catch (error) {
+      await hydrateBlobError(error)
+      throw error
     }
   }
 
@@ -390,6 +521,8 @@ export function useSchedule() {
     assignRecurringSchedule,
     fetchEmployeeSchedule,
     fetchEmployeesByPayrollSite,
-    autoAssignRecurring,
+    previewRotatingAssignment,
+    assignRotating,
+    downloadScheduleSummaryPdf,
   }
 }
