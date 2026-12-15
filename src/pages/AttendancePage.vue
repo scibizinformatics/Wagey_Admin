@@ -452,6 +452,7 @@ import {
   serverIssueParam,
   ATTENDANCE_ISSUE_FILTERS,
 } from '@/composables/utils/attendance'
+import { attendanceLocationOf } from '@/composables/utils/attendanceLocation'
 import { buildLeaveTypeIndex } from '@/composables/utils/leaveTypes'
 import { isTerminated } from 'src/composables/utils/employee'
 import { useAdminLeaveTypes } from '@/composables/admin/useAdminLeaveTypes'
@@ -1074,6 +1075,9 @@ const pagedRows = computed(() => {
       _leaveType: attendanceLeaveLabel(row, leaveIndex),
       _shiftLocked: isLocked,
       _shiftLockedReason: isLocked ? shiftLockReason(row) : '',
+      // One record-level reading, shared by the table and the card list, from
+      // the audit flag the row already carries.
+      _location: attendanceLocationOf(row),
     }
   })
 })
