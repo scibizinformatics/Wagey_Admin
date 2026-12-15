@@ -4,7 +4,10 @@
     @update:model-value="$emit('update:modelValue', $event)"
     persistent
   >
-    <q-card class="dash-modal dash-modal--md">
+    <q-card
+      class="dash-modal"
+      :class="newSchedule.scheduleType === 'rotating' ? 'dash-modal--lg' : 'dash-modal--md'"
+    >
       <q-card-section class="dash-modal__head">
         <div class="dash-modal__head-main">
           <span class="dash-modal__head-icon"><q-icon name="event_available" size="20px" /></span>
@@ -48,8 +51,9 @@
             </q-select>
           </label>
 
-          <!-- Employee Selection -->
-          <label class="dash-modal__field">
+          <!-- Employee Selection — rotating assignments derive their roster from
+               the preview instead, so the manual picker is not shown there. -->
+          <label v-if="newSchedule.scheduleType !== 'rotating'" class="dash-modal__field">
             <span class="dash-modal__field-label">Select employees</span>
             <q-select
               ref="employeeSelectRef"
@@ -83,7 +87,8 @@
 
           <!-- Rotating only, and deliberately right under the employees it
                applies to: the rotation spreads the picked people across these
-               sites, so the two fields are read together. -->
+               sites, so the two fields are read together. For rotating, the
+               preview is what picks the people, so this is the first field. -->
           <label v-if="newSchedule.scheduleType === 'rotating'" class="dash-modal__field">
             <span class="dash-modal__field-label">Select sites</span>
             <q-select
@@ -465,10 +470,7 @@
               <q-select
                 :model-value="newSchedule.rotationMode"
                 @update:model-value="updateField('rotationMode', $event)"
-                :options="[
-                  { label: 'Daily', value: 'daily' },
-                  { label: 'Full Template', value: 'full_template' },
-                ]"
+                :options="rotationModeOptions"
                 option-value="value"
                 option-label="label"
                 outlined
@@ -479,11 +481,42 @@
                 hide-bottom-space
                 popup-content-class="dash-popup dash-popup--modal"
               >
-                <template #hint>
-                  Daily cycles one shift per day; full template assigns the whole day's chain
-                </template>
+                <template #hint>{{ rotationModeDescription }}</template>
               </q-select>
             </label>
+
+            <div class="rot-force">
+              <q-checkbox
+                :model-value="newSchedule.rotatingForce"
+                @update:model-value="updateField('rotatingForce', $event)"
+                label="Override protected attendance dates"
+                dense
+              />
+              <div class="rot-force__hint">
+                Off, dates with worked or approved attendance are skipped. Approved leave is never
+                overridden.
+              </div>
+            </div>
+
+            <div class="dash-modal__group">
+              <q-btn
+                outline
+                no-caps
+                icon="fact_check"
+                label="Preview eligible employees"
+                class="rot-preview-btn"
+                :loading="previewingRotating"
+                @click="$emit('preview-rotating')"
+              />
+              <RotatingAssignmentPreview
+                :preview="rotatingPreview"
+                :loading="previewingRotating"
+                :error="rotatingPreviewError"
+                :selected="rotatingSelectedIds"
+                @update:selected="$emit('update:rotatingSelectedIds', $event)"
+                @refresh="$emit('preview-rotating')"
+              />
+            </div>
           </template>
 
           <!-- Conflict Warning -->
@@ -513,12 +546,13 @@
                   ? 'Create automatic plan'
                   : 'Create Recurring Schedule'
                 : newSchedule.scheduleType === 'rotating'
-                  ? 'Create Rotating Schedule'
+                  ? 'Assign rotation'
                   : 'Add schedule'
             "
             unelevated
             class="dash-modal__submit"
             :loading="checkingConflict"
+            :disable="rotatingSubmitDisabled"
           />
         </q-card-actions>
       </q-form>
@@ -529,6 +563,8 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import ScheduleRangeCalendar from './ScheduleRangeCalendar.vue'
+import RotatingAssignmentPreview from './RotatingAssignmentPreview.vue'
+import { ROTATION_MODE_OPTIONS, rotationModeHint } from '@/composables/utils/schedule'
 import { planRosterSummary, planWindowLabel } from '@/composables/utils/recurringAutoPlans'
 
 const props = defineProps({
@@ -551,6 +587,7 @@ const props = defineProps({
       rotatingSites: [],
       rotatingShiftTemplate: null,
       rotationMode: 'daily',
+      rotatingForce: false,
     }),
   },
   filteredEmployeeOptions: { type: Array, default: () => [] },
@@ -581,6 +618,13 @@ const props = defineProps({
   conflictWarning: { type: Boolean, default: false },
   checkingConflict: { type: Boolean, default: false },
   loadingEmployees: { type: Boolean, default: false },
+  // Rotating assignment is preview-then-submit: the page owns the preview
+  // payload and the checked employee UUIDs so the POST sends exactly what the
+  // panel showed.
+  rotatingPreview: { type: Object, default: null },
+  previewingRotating: { type: Boolean, default: false },
+  rotatingPreviewError: { type: String, default: '' },
+  rotatingSelectedIds: { type: Array, default: () => [] },
 })
 
 const emit = defineEmits([
@@ -590,6 +634,8 @@ const emit = defineEmits([
   'filter-employees',
   'template-change',
   'open-auto-plans',
+  'preview-rotating',
+  'update:rotatingSelectedIds',
 ])
 
 watch(
@@ -731,6 +777,17 @@ const employeePlanConflictLabel = computed(() =>
     .join('; '),
 )
 
+// Rotation modes and the boundary each one applies. The form reads both from
+// the same module the preview's labels come from.
+const rotationModeOptions = ROTATION_MODE_OPTIONS
+const rotationModeDescription = computed(() => rotationModeHint(props.newSchedule.rotationMode))
+
+// A rotating submit with no preview has nothing to send — the roster comes from
+// the preview rather than the manual employee picker.
+const rotatingSubmitDisabled = computed(
+  () => props.newSchedule.scheduleType === 'rotating' && !props.rotatingPreview,
+)
+
 // ─── Form helpers ───────────────────────────────────────────────────────────
 function updateField(key, value) {
   emit('update:newSchedule', { ...props.newSchedule, [key]: value })
@@ -852,6 +909,23 @@ function onSubmit() {
   flex-direction: column;
   gap: 12px;
   min-width: 0;
+}
+
+/* Rotating form: a full-width action, then the panel it fills. Both are inside
+   the body's own gap, so neither carries a margin. */
+.rot-preview-btn {
+  align-self: flex-start;
+  color: var(--dash-brand);
+}
+.rot-force {
+  width: 100%;
+}
+.rot-force__hint {
+  margin-top: -2px;
+  padding-left: 40px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--dash-ink-3);
 }
 
 @media (max-width: 768px) {
