@@ -8,6 +8,15 @@
           <p class="sched-head__sub">{{ weekSummary }}</p>
         </div>
         <div class="sched-head__actions">
+          <q-btn
+            flat
+            no-caps
+            icon="o_picture_as_pdf"
+            class="btn-secondary"
+            @click="openSummaryDialog"
+          >
+            <span>Summary PDF</span>
+          </q-btn>
           <q-btn flat no-caps icon="o_autorenew" class="btn-secondary" @click="openAutoPlans">
             <span>Automatic plans</span>
             <span v-if="autoPlans.length" class="sched-head__count">{{ autoPlans.length }}</span>
@@ -123,10 +132,28 @@
       :conflict-warning="addConflictWarning"
       :checking-conflict="isCheckingConflict"
       :loading-employees="loadingEmployees"
+      :rotating-preview="rotatingPreview"
+      :previewing-rotating="rotatingPreviewLoading"
+      :rotating-preview-error="rotatingPreviewError"
+      :rotating-selected-ids="rotatingSelectedIds"
       @submit="addSchedule"
       @filter-employees="filterEmployeeOptions"
       @template-change="onRecurringTemplateChange"
       @open-auto-plans="openAutoPlansFromAdd"
+      @preview-rotating="previewRotating"
+      @update:rotating-selected-ids="rotatingSelectedIds = $event"
+    />
+
+    <!-- Schedule summary PDF download -->
+    <ScheduleSummaryPdfDialog
+      v-model="showSummaryDialog"
+      :department-options="departmentOptions"
+      :employee-options="summaryEmployeeOptions"
+      :default-month="summaryDefaultMonth"
+      :default-year="summaryDefaultYear"
+      :loading="downloadingSummary"
+      :loading-employees="loadingEmployees"
+      @download="downloadScheduleSummary"
     />
 
     <!-- Automatic plans management -->
@@ -192,7 +219,14 @@ import { useOrganization } from '@/composables/page/useOrganization'
 import { useEmployees } from '@/composables/page/useEmployees'
 import { useAdminPayrollGroups } from '@/composables/admin/useAdminPayrollGroups'
 import { useEmployeePayoutGroup } from '@/composables/page/useEmployeePayoutGroup'
-import { getEmployeePhoto, describeShiftTemplate } from '@/composables/utils/schedule'
+import {
+  describeShiftTemplate,
+  eligibleEmployeeIds,
+  getEmployeePhoto,
+  rotatingPreviewSignature,
+  rotatingSubmitOutcome,
+} from '@/composables/utils/schedule'
+import { createRequestToken } from '@/composables/utils/requestToken'
 import { extractErrorMessage } from '@/composables/utils/http'
 import { invalidateAttendanceCache } from '@/composables/page/useAttendance'
 import ScheduleFilters from '@/components/pages/Schedule/ScheduleFilters.vue'
@@ -202,6 +236,7 @@ import RecurringAutoPlansDialog from '@/components/pages/Schedule/RecurringAutoP
 import ScheduleQuickAddModal from '@/components/pages/Schedule/ScheduleQuickAddModal.vue'
 import ScheduleReassignModal from '@/components/pages/Schedule/ScheduleReassignModal.vue'
 import ScheduleReassignConfirmDialog from '@/components/pages/Schedule/ScheduleReassignConfirmDialog.vue'
+import ScheduleSummaryPdfDialog from '@/components/pages/Schedule/ScheduleSummaryPdfDialog.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import { buildDayOffConfirm } from '@/components/pages/Schedule/dayOffConfirm'
 import {
@@ -234,7 +269,9 @@ const {
   fetchShiftTemplates: fetchShiftTemplatesApi,
   fetchShiftTemplates24h: fetchShiftTemplates24hApi,
   schedulePagination,
-  autoAssignRecurring,
+  previewRotatingAssignment: previewRotatingApi,
+  assignRotating: assignRotatingApi,
+  downloadScheduleSummaryPdf: downloadScheduleSummaryPdfApi,
 } = useSchedule()
 const {
   plans: autoPlans,
@@ -303,6 +340,8 @@ const scheduleCache = ref({})
 
 const showAddModal = ref(false)
 const showAutoPlansDialog = ref(false)
+const showSummaryDialog = ref(false)
+const downloadingSummary = ref(false)
 // A plan-create failure that has to stay on screen. The toast is transient and
 // the modal covers most of it, so the reason a 400/404 happened is repeated
 // beside the switch until the form changes or the next attempt starts.
@@ -372,6 +411,7 @@ const _freshSchedule = () => ({
   rotatingSites: [],
   rotatingShiftTemplate: null,
   rotationMode: 'daily',
+  rotatingForce: false,
 })
 
 const newSchedule = ref(_freshSchedule())
@@ -529,6 +569,15 @@ const employeeOptions = computed(() =>
     .filter((emp) => !isEmployeeTerminated(emp))
     .map((emp) => ({ label: emp.full_name || emp.name, value: emp.id })),
 )
+
+// The summary PDF can include employees who have since been terminated, so it
+// reads the full roster rather than the active-only scheduling picker.
+const summaryEmployeeOptions = computed(() =>
+  employees.value.map((emp) => ({ label: emp.full_name || emp.name, value: emp.id })),
+)
+
+const summaryDefaultMonth = computed(() => selectedWeek.value.start.getMonth() + 1)
+const summaryDefaultYear = computed(() => selectedWeek.value.start.getFullYear())
 
 const departmentOptions = computed(() =>
   departments.value.map((d) => ({ label: d.name, value: d.id })),
@@ -1197,6 +1246,43 @@ const openAutoPlans = () => {
   showAutoPlansDialog.value = true
 }
 
+const openSummaryDialog = () => {
+  if (!departments.value.length) fetchDepartments().catch(() => {})
+  if (!employees.value.length) fetchEmployees().catch(() => {})
+  showSummaryDialog.value = true
+}
+
+const downloadScheduleSummary = async ({ month, year, department, employee, cutoff }) => {
+  if (downloadingSummary.value) return
+  const departmentLabel =
+    departmentOptions.value.find((option) => String(option.value) === String(department))?.label ||
+    ''
+  const employeeLabel =
+    summaryEmployeeOptions.value.find((option) => String(option.value) === String(employee))
+      ?.label || ''
+
+  downloadingSummary.value = true
+  try {
+    await downloadScheduleSummaryPdfApi({
+      month,
+      year,
+      department,
+      employee,
+      cutoff,
+      departmentLabel,
+      employeeLabel,
+    })
+    showSummaryDialog.value = false
+    toast.success('Schedule summary PDF downloaded.')
+  } catch (error) {
+    toast.error(extractErrorMessage(error, 'Could not download the schedule summary PDF.'), {
+      timeout: 8000,
+    })
+  } finally {
+    downloadingSummary.value = false
+  }
+}
+
 // The add form points at the management dialog when its chosen template is
 // already automated. Opening that over a live add form would stack two
 // persistent dialogs, so the draft is dismissed rather than left underneath.
@@ -1307,6 +1393,106 @@ const resolveId = (val) => {
 const employeeUuid = (key) => {
   const found = employees.value.find((e) => e.id === key || e.uuid === key)
   return found?.uuid ?? (typeof key === 'string' ? key : null)
+}
+
+// ─── Rotating assignment preview ─────────────────────────────────────────────
+// Rotating assignment is two calls: a read-only preview that decides the
+// roster, then the submit that uses it. The preview is the only place the
+// eligible employees and their slot requirements are known, so it also owns
+// which employees the submit may send.
+const rotatingPreview = ref(null)
+const rotatingPreviewError = ref('')
+const rotatingPreviewLoading = ref(false)
+const rotatingSelectedIds = ref([])
+// Signature of the draft the current preview describes, so a field change can
+// be detected without re-fetching.
+const rotatingPreviewKey = ref('')
+const rotatingPreviewGuard = createRequestToken()
+
+/** The exact values the preview and the submit both describe. */
+function rotatingDraftParams(draft = newSchedule.value) {
+  return {
+    // Order matters: it is the rotation ring, so it is passed through as picked.
+    siteIds: (draft.rotatingSites || []).map(resolveId).filter((id) => id !== null),
+    shiftTemplate24hId: resolveId(draft.rotatingShiftTemplate),
+    startDate: draft.recurringStartDate,
+    endDate: draft.recurringEndDate,
+    weekdays: draft.weekdays || [],
+    force: !!draft.rotatingForce,
+  }
+}
+
+function clearRotatingPreview() {
+  rotatingPreview.value = null
+  rotatingSelectedIds.value = []
+  rotatingPreviewError.value = ''
+  rotatingPreviewKey.value = ''
+}
+
+// Any change to the signed part of the draft invalidates the panel. Without
+// this, a user could edit the dates after previewing and submit a batch the
+// panel never described.
+watch(
+  () => rotatingPreviewSignature(rotatingDraftParams()),
+  (next) => {
+    if (next === rotatingPreviewKey.value) return
+    // Claim a new token so a response for the abandoned draft cannot land, and
+    // drop the panel (and its spinner) with it. A stale error clears too, so the
+    // banner never describes a draft the user has already edited.
+    if (rotatingPreview.value || rotatingPreviewLoading.value || rotatingPreviewError.value) {
+      rotatingPreviewGuard.next()
+      rotatingPreviewLoading.value = false
+      clearRotatingPreview()
+    }
+  },
+)
+
+async function previewRotating() {
+  const draft = newSchedule.value
+  if (draft.scheduleType !== 'rotating') return
+  if (!draft.recurringStartDate) return toast.error('Please select a start date.')
+  if (!draft.recurringEndDate) return toast.error('Please select an end date.')
+  if (!draft.rotatingShiftTemplate) return toast.error('Please select a shift template.')
+  if (!draft.weekdays?.length) return toast.error('Please select at least one weekday.')
+  const params = rotatingDraftParams(draft)
+  if (!params.siteIds.length) return toast.error('Please select at least one site.')
+  if (params.endDate < params.startDate) {
+    return toast.error('The end date cannot be earlier than the start date.')
+  }
+
+  rotatingPreviewLoading.value = true
+  rotatingPreviewError.value = ''
+  const token = rotatingPreviewGuard.next()
+  const requestKey = rotatingPreviewSignature(params)
+  // A refresh of the same form keeps the user's deselections; a preview for a
+  // different form starts from the server's own eligible list.
+  const previousKey = rotatingPreviewKey.value
+  try {
+    const preview = await previewRotatingApi(params)
+    if (!rotatingPreviewGuard.isCurrent(token)) return
+    rotatingPreview.value = preview
+    rotatingPreviewKey.value = requestKey
+    // Preselect everyone the server says can rotate; deselecting is the user's
+    // only edit, and sending every eligible employee is safe (overflow is
+    // reported as a warning and not assigned).
+    const eligibleIds = eligibleEmployeeIds(preview)
+    rotatingSelectedIds.value =
+      previousKey && previousKey === requestKey
+        ? eligibleIds.filter((id) => rotatingSelectedIds.value.includes(id))
+        : eligibleIds
+    if (!eligibleIds.length) {
+      toast.warning('No eligible employees were returned for these sites and dates.', {
+        timeout: 8000,
+      })
+    }
+  } catch (error) {
+    if (!rotatingPreviewGuard.isCurrent(token)) return
+    clearRotatingPreview()
+    rotatingPreviewError.value = extractErrorMessage(error, 'Could not preview the rotation.')
+    toast.error(rotatingPreviewError.value, { timeout: 8000 })
+  } finally {
+    if (rotatingPreviewGuard.isCurrent(token)) rotatingPreviewLoading.value = false
+  }
 }
 
 // The plan already attached to the template chosen in the add form, and which
@@ -1492,7 +1678,11 @@ const addSchedule = async () => {
   // what produced the misleading "shifts created" toast.
   const isAutoPlan = n.scheduleType === 'recurring' && n.autoPlan
   autoPlanError.value = ''
-  if (!n.userIds?.length) return toast.error('Please select at least one employee.')
+  // Rotating takes its roster from the preview, so the manual picker is not part
+  // of that form and must not block it.
+  if (n.scheduleType !== 'rotating' && !n.userIds?.length) {
+    return toast.error('Please select at least one employee.')
+  }
   if (n.scheduleType === 'one-time') {
     if (!n.selectedDates?.length) return toast.error('Please select at least one date.')
     for (const s of n.oneTimeShifts) {
@@ -1513,9 +1703,9 @@ const addSchedule = async () => {
       return toast.error(autoPlanTemplateIssue.value)
     }
   }
-  // Resolved while validating the rotating form, then reused to build its payload.
-  let rotatingSiteIds = []
-  let rotatingEmployeeUuids = []
+  // Built while validating the rotating form, then posted once the preview says
+  // which employees it is for.
+  let rotatingPayload = null
   // The create result, only for the automatic-plan branch. It carries the
   // server's generation warning; existence is decided by `isAutoPlan`.
   let autoPlanResult = null
@@ -1523,40 +1713,48 @@ const addSchedule = async () => {
   // refresh — an accepted request that created nothing must not toast success.
   let manualRecurringRequested = false
   let manualRecurringResult = null
+  // The rotating POST's own body; read after the refresh for item-level errors.
+  let rotatingResult = null
   if (n.scheduleType === 'rotating') {
     if (!n.recurringStartDate) return toast.error('Please select a start date.')
     if (!n.recurringEndDate) return toast.error('Please select an end date.')
     if (!n.rotatingShiftTemplate) return toast.error('Please select a shift template.')
     if (!n.weekdays?.length) return toast.error('Please select at least one weekday.')
+    const params = rotatingDraftParams(n)
     // A rotation with no site isn't something to create quietly, so this fails
     // loudly rather than posting an empty `site_ids`.
-    rotatingSiteIds = (n.rotatingSites || []).map(resolveId).filter((id) => id !== null)
-    if (!rotatingSiteIds.length) return toast.error('Please select at least one site.')
-    rotatingEmployeeUuids = n.userIds.map(employeeUuid).filter(Boolean)
-    if (rotatingEmployeeUuids.length !== n.userIds.length)
-      return toast.error(
-        'Could not resolve every selected employee. Reload the page and try again.',
-      )
+    if (!params.siteIds.length) return toast.error('Please select at least one site.')
+    if (params.endDate < params.startDate)
+      return toast.error('The end date cannot be earlier than the start date.')
+    // The preview is the roster. Submitting without one — or after a field
+    // changed — would send employees the panel never showed.
+    if (!rotatingPreview.value)
+      return toast.error('Preview the eligible employees before assigning the rotation.')
+    if (rotatingPreviewKey.value !== rotatingPreviewSignature(params))
+      return toast.error('The form changed since the preview. Preview again before assigning.')
+    const selectedIds = [...new Set(rotatingSelectedIds.value.filter(Boolean))]
+    if (!selectedIds.length) return toast.error('Select at least one eligible employee.')
+    rotatingPayload = {
+      force: !!n.rotatingForce,
+      items: [
+        {
+          employee_ids: selectedIds,
+          site_ids: params.siteIds,
+          shift_template_24h_id: params.shiftTemplate24hId,
+          rotation_mode: n.rotationMode || 'daily',
+          weekdays: n.weekdays || [],
+          start_date: params.startDate,
+          end_date: params.endDate,
+        },
+      ],
+    }
   }
   isCheckingConflict.value = true
   addConflictWarning.value = false
   try {
     const cId = numericCompanyId()
-    if (n.scheduleType === 'rotating') {
-      const payload = {
-        recurring_items: [
-          {
-            employee_ids: rotatingEmployeeUuids,
-            site_ids: rotatingSiteIds,
-            shift_template_24h_id: resolveId(n.rotatingShiftTemplate),
-            rotation_mode: n.rotationMode || 'daily',
-            weekdays: n.weekdays || [],
-            start_date: n.recurringStartDate,
-            end_date: n.recurringEndDate,
-          },
-        ],
-      }
-      await autoAssignRecurring(payload)
+    if (rotatingPayload) {
+      rotatingResult = await assignRotatingApi(rotatingPayload)
     } else if (n.scheduleType === 'recurring' && n.autoPlan) {
       // One plan per recurring schedule, and one plan per employee. Both are
       // API rules; checking them here is what lets the message name the plan the
@@ -1712,6 +1910,53 @@ const addSchedule = async () => {
         toast.warning(responseIssue, { timeout: 9000 })
       } else {
         showScheduleCreatedToast(n)
+      }
+    } else if (rotatingResult) {
+      const outcome = rotatingSubmitOutcome(rotatingResult)
+      // A 200 can still carry a failed item, and the endpoint reports skips the
+      // same way — both are read from the body, never inferred from the status.
+      if (outcome.failures.length) {
+        const reason = String(outcome.failures[0]?.error || '').trim()
+        toast.error(reason || 'The server rejected the rotating assignment.', {
+          caption: 'No assignments were created for the failed item.',
+          timeout: 10000,
+        })
+      } else if (!outcome.assignmentsCreated) {
+        // Accepted but empty: overflow, protected dates or a template with no
+        // working shifts. A success toast here would send the scheduler hunting
+        // for rows that do not exist.
+        toast.warning('The request was accepted, but no assignments were created.', {
+          caption: outcome.skipped.length
+            ? `${outcome.skipped.length} date${
+                outcome.skipped.length === 1 ? '' : 's'
+              } skipped. Check the warnings for why.`
+            : 'Check the rotation warnings for why nothing was placed.',
+          timeout: 10000,
+        })
+      } else {
+        const employeesLabel = `${outcome.employeesProcessed} employee${
+          outcome.employeesProcessed === 1 ? '' : 's'
+        } processed`
+        const skippedLabel = outcome.skipped.length
+          ? ` · ${outcome.skipped.length} date${outcome.skipped.length === 1 ? '' : 's'} skipped`
+          : ''
+        toast.success(
+          `${outcome.assignmentsCreated} assignment${
+            outcome.assignmentsCreated === 1 ? '' : 's'
+          } created.`,
+          {
+            caption: `${employeesLabel}${skippedLabel}.`,
+            icon: 'check_circle',
+            timeout: 7000,
+          },
+        )
+      }
+      // One warning toast for the batch: each entry names a different part of
+      // the same submit, so printing them separately buries the result toast.
+      if (outcome.warnings.length) {
+        toast.warning(outcome.warnings.map((warning) => warning.message).join(' '), {
+          timeout: 10000,
+        })
       }
     } else {
       showScheduleCreatedToast(n)
