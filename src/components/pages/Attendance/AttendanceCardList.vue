@@ -68,7 +68,8 @@
         <div class="card__identity">
           <p class="card__name">{{ singleEmployee ? rowDateLabel(row) : nameOf(row) }}</p>
           <p class="card__meta">
-            <span>{{ getShiftName(row) }}</span>
+            <span class="card__meta-shift">{{ getShiftName(row) }}</span>
+            <AttendanceLocationBadge :location="row._location" />
           </p>
         </div>
 
@@ -164,6 +165,7 @@
  * remove the horizontal scroll entirely.
  */
 import AttendancePunchCell from '@/components/pages/Attendance/AttendancePunchCell.vue'
+import AttendanceLocationBadge from '@/components/pages/Attendance/AttendanceLocationBadge.vue'
 import {
   getEmployeeName,
   getEmployeePhoto,
@@ -282,9 +284,16 @@ const hasDuration = (row) => attendanceDurationOf(row) != null
 }
 
 .card__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
   margin: 1px 0 0;
   font-size: 12px;
   color: var(--dash-ink-4);
+}
+
+.card__meta-shift {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
