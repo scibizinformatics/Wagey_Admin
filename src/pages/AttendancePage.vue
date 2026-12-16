@@ -25,7 +25,7 @@
                strip below the stats. -->
           <!-- Inert while a date range is active: stepping one day at a time has
                no meaning when the list already spans a span of days. -->
-          <div class="daynav" :class="{ 'daynav--off': dateRangeActive }">
+          <div class="daynav">
             <q-btn
               flat
               dense
@@ -37,41 +37,25 @@
               :disable="dateRangeActive"
               @click="goToPreviousDay"
             />
-            <!-- Was a native `type="date"` input, which drew the browser's own
-                 calendar: a popup with no idea what theme the rest of the app
-                 is on. QDate is the same control the dashboard's date field
-                 uses, so the header, the chosen day and the surrounding chrome
-                 match. Readonly because the mask keeps the model an ISO
-                 string — which is what `filters`, `dateSummary` and the deep
-                 link all read — and a typed date would have to be parsed back
-                 to that anyway. `v-close-popup` is deliberately absent: it
-                 fires for any click inside the calendar, month arrows included. -->
+            <!-- One control for every date selection: the same picker handles
+                   a single day and a span, so the toolbar does not need a second
+                   Date range button. Readonly because the field only names the
+                   current selection; the picker owns the choice. -->
             <q-input
-              v-model="currentDate"
+              :model-value="dateFieldLabel"
               dense
               outlined
               readonly
               hide-bottom-space
               class="daynav__field dash-field"
-              aria-label="Date"
-              :disable="dateRangeActive"
+              :class="{ 'daynav__field--range': dateRangeActive }"
+              :title="dateFieldLabel"
+              aria-label="Choose date"
+              @click="openDatePicker"
+              @keydown.enter.prevent="openDatePicker"
             >
               <template v-slot:append>
-                <q-icon name="event" class="cursor-pointer">
-                  <q-popup-proxy
-                    cover
-                    transition-show="scale"
-                    transition-hide="scale"
-                    anchor="bottom left"
-                    self="top left"
-                  >
-                    <q-date
-                      v-model="currentDate"
-                      mask="YYYY-MM-DD"
-                      @update:model-value="onDateNavChange"
-                    />
-                  </q-popup-proxy>
-                </q-icon>
+                <q-icon name="event" class="cursor-pointer" @click.stop="openDatePicker" />
               </template>
             </q-input>
             <q-btn
@@ -112,36 +96,37 @@
             </template>
           </q-input>
 
-          <!-- Payout group, resolved from each employee's active contract. This
-               replaced a cost-centre select; cost centre is still used by the
-               add and edit dialogs, it just no longer filters the list. -->
-          <!-- Disabled during a date range: payout group is resolved per employee
+          <div class="att-filters">
+            <!-- Payout group, resolved from each employee's active contract. This
+                 replaced a cost-centre select; cost centre is still used by the
+                 add and edit dialogs, it just no longer filters the list. -->
+            <!-- Disabled during a date range: payout group is resolved per employee
                from their active contract, one request each, which would mean
                resolving a whole span's worth of people to filter a view that is
                usually already narrowed to one of them. -->
-          <q-select
-            v-if="payrollGroupOptions.length"
-            v-model="payrollGroupFilter"
-            :options="payrollGroupSelectOptions"
-            emit-value
-            map-options
-            dense
-            outlined
-            hide-bottom-space
-            :disable="dateRangeActive"
-            :popup-content-class="'att-popup'"
-            class="att-filter dash-field"
-            aria-label="Filter by payout group"
-          >
-            <template v-slot:prepend>
-              <q-icon name="o_groups" size="16px" />
-            </template>
-            <q-tooltip v-if="dateRangeActive">
-              Not available while a date range is active
-            </q-tooltip>
-          </q-select>
+            <q-select
+              v-if="payrollGroupOptions.length"
+              v-model="payrollGroupFilter"
+              :options="payrollGroupSelectOptions"
+              emit-value
+              map-options
+              dense
+              outlined
+              hide-bottom-space
+              :disable="dateRangeActive"
+              :popup-content-class="'att-popup'"
+              class="att-filter att-filter--wide dash-field"
+              aria-label="Filter by payout group"
+            >
+              <template v-slot:prepend>
+                <q-icon name="o_groups" size="16px" />
+              </template>
+              <q-tooltip v-if="dateRangeActive">
+                Not available while a date range is active
+              </q-tooltip>
+            </q-select>
 
-          <!-- Which records need looking at. Mostly a plain query param on the
+            <!-- Which records need looking at. Mostly a plain query param on the
                month endpoint, so unlike the payout-group select it works over a
                date range too. "Any issue" is flagged OR suspicious — the label
                says "any" rather than "all" because `issue=all` means either flag
@@ -149,65 +134,70 @@
                audit nobody has acknowledged is a per-record state the endpoint
                cannot narrow on, so it is filtered from the loaded month instead
                of sent as a param. -->
-          <q-select
-            v-model="issueFilter"
-            :options="ATTENDANCE_ISSUE_FILTERS"
-            emit-value
-            map-options
-            dense
-            outlined
-            hide-bottom-space
-            :popup-content-class="'att-popup'"
-            class="att-filter dash-field"
-            aria-label="Filter records"
-          >
-            <template v-slot:prepend>
-              <q-icon name="o_report" size="16px" />
-            </template>
-          </q-select>
+            <q-select
+              v-model="issueFilter"
+              :options="ATTENDANCE_ISSUE_FILTERS"
+              emit-value
+              map-options
+              dense
+              outlined
+              hide-bottom-space
+              :popup-content-class="'att-popup'"
+              class="att-filter dash-field"
+              aria-label="Filter records"
+            >
+              <template v-slot:prepend>
+                <q-icon name="o_report" size="16px" />
+              </template>
+            </q-select>
 
-          <!-- Widens the month rather than narrowing it, so it is a button that
+            <!-- Employees vs interns, read from each person's role on the roster.
+               Client-side only, like the payout-group select: the attendance
+               endpoint has no role param to narrow on. -->
+            <q-select
+              v-model="roleFilter"
+              :options="ATTENDANCE_ROLE_FILTERS"
+              emit-value
+              map-options
+              dense
+              outlined
+              hide-bottom-space
+              :popup-content-class="'att-popup'"
+              class="att-filter dash-field"
+              aria-label="Filter by role"
+            >
+              <template v-slot:prepend>
+                <q-icon name="o_badge" size="16px" />
+              </template>
+            </q-select>
+
+            <!-- Widens the month rather than narrowing it, so it is a button that
                carries state instead of a select: there is nothing to choose
                between, only whether the records left behind by a shift change
                are in the list. Not disabled during a date range — it is a plain
                query param, needing none of the per-employee contract lookups
                that make the payout-group select unusable over a span. -->
-          <q-btn
-            outline
-            no-caps
-            dense
-            size="12px"
-            icon="o_link_off"
-            label="Unassigned"
-            class="att-unassigned-btn"
-            :class="{ 'att-unassigned-btn--on': includeUnassigned }"
-            :aria-pressed="includeUnassigned"
-            @click="includeUnassigned = !includeUnassigned"
-          >
-            <q-tooltip>
-              {{
-                includeUnassigned
-                  ? 'Hiding records left behind by a shift change'
-                  : 'Show records left behind by a shift change'
-              }}
-            </q-tooltip>
-          </q-btn>
-
-          <!-- Opens the range picker. Separate from the day navigator: that walks
-               one day at a time, this reviews a span for a single employee. -->
-          <q-btn
-            outline
-            no-caps
-            dense
-            size="12px"
-            icon="o_date_range"
-            :label="dateRangeLabel || 'Date range'"
-            class="att-range-btn"
-            :class="{ 'att-range-btn--on': dateRangeActive }"
-            @click="openDateRangePicker"
-          >
-            <q-tooltip>Review one employee between two dates</q-tooltip>
-          </q-btn>
+            <q-btn
+              outline
+              no-caps
+              dense
+              size="12px"
+              icon="o_link_off"
+              label="Unassigned"
+              class="att-unassigned-btn"
+              :class="{ 'att-unassigned-btn--on': includeUnassigned }"
+              :aria-pressed="includeUnassigned"
+              @click="includeUnassigned = !includeUnassigned"
+            >
+              <q-tooltip>
+                {{
+                  includeUnassigned
+                    ? 'Hiding records left behind by a shift change'
+                    : 'Show records left behind by a shift change'
+                }}
+              </q-tooltip>
+            </q-btn>
+          </div>
 
           <span class="att-toolbar__count">
             {{ filteredTotal }} {{ filteredTotal === 1 ? 'record' : 'records' }}
@@ -245,6 +235,7 @@
           :employees="employees"
           :is-filtered="activeFilters.length > 0"
           :single-employee="reviewingSingleEmployee"
+          :range-active="dateRangeActive"
           :time-format="timeFormat"
           @view-selfie="viewSelfie"
           @view-photo="viewEmployeePhoto"
@@ -259,6 +250,7 @@
           :employees="employees"
           :is-filtered="activeFilters.length > 0"
           :single-employee="reviewingSingleEmployee"
+          :range-active="dateRangeActive"
           :sort-by="sort.by"
           :descending="sort.desc"
           :time-format="timeFormat"
@@ -317,7 +309,7 @@
       :initial-employee="dateRangeEmployee"
       :employee-options="employeeOptions"
       :options-loading="filtersLoading"
-      @apply="applyDateRange"
+      @apply="applyDateSelection"
     />
 
     <!-- Selfie Viewer Dialog -->
@@ -454,7 +446,7 @@ import {
 } from '@/composables/utils/attendance'
 import { attendanceLocationOf } from '@/composables/utils/attendanceLocation'
 import { buildLeaveTypeIndex } from '@/composables/utils/leaveTypes'
-import { isTerminated } from 'src/composables/utils/employee'
+import { isInternRole, isTerminated } from 'src/composables/utils/employee'
 import { useAdminLeaveTypes } from '@/composables/admin/useAdminLeaveTypes'
 import { useAdminLaborRuleSettings } from '@/composables/admin/useAdminLaborRuleSettings'
 import { useAdminPayrollGroups } from '@/composables/admin/useAdminPayrollGroups'
@@ -649,6 +641,18 @@ const includeUnassigned = ref(false)
 // stay in view.
 const issueFilter = ref(null)
 
+// ─── Role filter ──────────────────────────────────────────────────────────────
+// Employees vs interns, read from each person's role on the roster. There is no
+// role param on the attendance endpoint, so unlike the issue filter this one is
+// client-side only — the same shape as the payout-group filter above.
+const ATTENDANCE_ROLE_FILTERS = [
+  { label: 'All roles', value: 'all' },
+  { label: 'Employees', value: 'employee' },
+  { label: 'Interns', value: 'intern' },
+]
+
+const roleFilter = ref('all')
+
 const payrollGroupOptions = computed(() =>
   payrollGroups.value.map((g) => ({ label: g.name, value: g.id })),
 )
@@ -677,6 +681,26 @@ function rowPayoutGroupId(row) {
   const inline = inlineGroupId(row.employee)
   if (inline !== null) return inline
   return groupIdFor(rosterIdFor(row.employee))
+}
+
+/**
+ * Roster row behind an attendance row's employee.
+ *
+ * Attendance names the person by bare id or uuid, sometimes with only a
+ * display-name object beside it, while the role this page's filter reads lives
+ * on the roster it already loads. Match every identifier the row carries, then
+ * fall back to the row's own object so an inline payload carrying a role still
+ * resolves.
+ */
+function rosterEmployeeFor(rowEmployee) {
+  const key = getEmployeeId(rowEmployee)
+  if (key != null) {
+    const found = employees.value.find(
+      (emp) => String(emp.uuid) === String(key) || String(emp.id) === String(key),
+    )
+    if (found) return found
+  }
+  return rowEmployee && typeof rowEmployee === 'object' ? rowEmployee : null
 }
 
 const currentDate = ref(today)
@@ -721,14 +745,12 @@ const dateRangeEmployeeName = computed(() => {
   return match?.label ?? 'Selected employee'
 })
 
-// Doubles as the toolbar button's label, so an active review is legible without
-// opening the dialog.
-const dateRangeLabel = computed(() => {
-  if (!dateRangeActive.value) return ''
-  return dateRangeEmployeeName.value
-    ? `${dateRangeEmployeeName.value} · ${dateRangeSpanLabel.value}`
-    : dateRangeSpanLabel.value
-})
+// What the toolbar's single date control names: the day in day mode, the span
+// while a range is being reviewed. The employee restates in the header and in
+// the applied-filter chip, so it is not repeated in this narrow field.
+const dateFieldLabel = computed(() =>
+  dateRangeActive.value ? dateRangeSpanLabel.value : currentDate.value,
+)
 
 // The option values come from `emp.id || emp.uuid` while getEmployeeId() on a
 // record prefers uuid, so a roster entry carrying both would compare unequal.
@@ -944,6 +966,14 @@ const filteredAttendanceRows = computed(() => {
     )
   }
 
+  // Client-side, like the payout-group filter: the attendance endpoint has no
+  // role param. An employee whose role cannot be read counts as a regular
+  // employee, matching the Employees page's own role filter.
+  if (roleFilter.value !== 'all') {
+    const wantIntern = roleFilter.value === 'intern'
+    data = data.filter((row) => isInternRole(rosterEmployeeFor(row.employee)) === wantIntern)
+  }
+
   // The endpoint has already applied this one; doing it again costs a boolean per
   // row and is what makes the filter honest against a backend that ignores it,
   // which an unknown query param invites. A subset of what came back either way,
@@ -1137,6 +1167,10 @@ const activeFilters = computed(() => {
     const option = ATTENDANCE_ISSUE_FILTERS.find((f) => f.value === issueFilter.value)
     out.push({ key: 'issue', label: option?.label ?? 'Issues' })
   }
+  if (roleFilter.value !== 'all') {
+    const option = ATTENDANCE_ROLE_FILTERS.find((f) => f.value === roleFilter.value)
+    out.push({ key: 'role', label: option?.label ?? 'Role' })
+  }
   // Not a narrowing filter like the rest of this list — it widens it. It still
   // gets a chip: the footer count speaks for whatever set is loaded, so a
   // widened set nobody disclosed would read as the normal number of records.
@@ -1153,6 +1187,7 @@ function clearFilter(key) {
   // nothing to call here.
   if (key === 'includeUnassigned') includeUnassigned.value = false
   if (key === 'issue') issueFilter.value = null
+  if (key === 'role') roleFilter.value = 'all'
   // Dropping the span leaves range mode entirely; dropping just the employee
   // widens the same span to everyone, which needs no refetch — the months are
   // already loaded and filteredAttendanceRows re-runs on its own.
@@ -1680,10 +1715,7 @@ async function openInlineEdit(row, field) {
   // work), and this is a correction to a record that already exists — the
   // schedule only stops a *new* punch being filed against nothing. Weekdays
   // keep the guard; Saturday/Sunday bypass it.
-  if (
-    !isWeekendIso(row.date) &&
-    !(await hasScheduleForEmployeeDate(employeeId, row.date))
-  ) {
+  if (!isWeekendIso(row.date) && !(await hasScheduleForEmployeeDate(employeeId, row.date))) {
     shiftNotice.value = buildNotice({
       title: 'No shift on this day',
       message:
@@ -1905,6 +1937,7 @@ function clearAllFilters() {
   payrollGroupFilter.value = null
   includeUnassigned.value = false
   issueFilter.value = null
+  roleFilter.value = 'all'
   dateRangeActive.value = false
   dateRangeEmployee.value = null
   currentDate.value = today
@@ -1912,35 +1945,57 @@ function clearAllFilters() {
   fetchAttendanceData()
 }
 
-function openDateRangePicker() {
+// One picker for both kinds of date choice. Opening it seeds the current
+// selection so Apply works without re-picking the day already on screen.
+function openDatePicker() {
   tempDateRange.value = dateRangeActive.value
     ? { from: filters.value.date_from, to: filters.value.date_to }
-    : { from: '', to: '' }
+    : { from: currentDate.value, to: currentDate.value }
   showDatePicker.value = true
 }
 
-function applyDateRange(range) {
-  if (!range || !range.from || !range.to) {
+/**
+ * Apply whatever the picker returned — one day or a span.
+ *
+ * A single day with no employee override is the ordinary day view: the
+ * navigator, Today and the payout-group filter all stay usable. A span, or a
+ * day pinned to one employee, is the existing range review.
+ */
+function applyDateSelection(selection) {
+  const rawFrom = selection?.from
+  const rawTo = selection?.to || rawFrom
+  if (!rawFrom || !rawTo) {
     showDatePicker.value = false
     return
   }
 
-  // Guard against a hand-entered inverted span; q-date's own range mode can't
-  // produce one, but the payload is a plain object either way.
-  const from = range.from <= range.to ? range.from : range.to
-  const to = range.from <= range.to ? range.to : range.from
+  // Guard against an inverted span; the picker cannot produce one, but the
+  // payload is a plain object either way.
+  const from = rawFrom <= rawTo ? rawFrom : rawTo
+  const to = rawFrom <= rawTo ? rawTo : rawFrom
+  const employee = selection.employee ?? null
+
+  showDatePicker.value = false
+  pagination.value.page = 1
 
   filters.value.date_from = from
   filters.value.date_to = to
-  dateRangeEmployee.value = range.employee ?? null
+
+  if (from === to && !employee) {
+    currentDate.value = from
+    dateRangeActive.value = false
+    dateRangeEmployee.value = null
+    fetchAttendanceData()
+    return
+  }
+
+  dateRangeEmployee.value = employee
   dateRangeActive.value = true
 
   // Cleared rather than merely disabled — a filter that still narrows the table
   // while its control is greyed out is the worst of both.
   payrollGroupFilter.value = null
 
-  showDatePicker.value = false
-  pagination.value.page = 1
   fetchAttendanceData()
 }
 
@@ -2364,7 +2419,11 @@ onMounted(async () => {
   overflow: hidden;
 }
 
-/* ── Toolbar ── */
+/* ── Toolbar ──
+   One row: the date control leads, then search, the filter selects, the
+   unassigned toggle and the count. The date control now owns both single-day
+   and range selection, so the former Date range button no longer occupies a
+   slot of its own. */
 .att-toolbar {
   display: flex;
   align-items: center;
@@ -2373,6 +2432,14 @@ onMounted(async () => {
   padding: 10px 16px;
   border-bottom: 1px solid var(--dash-line);
   flex-wrap: wrap;
+}
+
+.att-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
 }
 
 /* ── Day navigator ── */
@@ -2396,6 +2463,12 @@ onMounted(async () => {
   /* The field is readonly — the calendar icon beside it opens the picker — so it
      has to advertise that it is still a control, or it reads as a dead label. */
   cursor: pointer;
+}
+/* A span needs more room than an ISO day. The field is still capped so a long
+   employee-name review cannot push the rest of the toolbar onto another row;
+   the full value stays readable in the header summary. */
+.daynav__field--range {
+  width: 210px;
 }
 /* Quasar dashes the outline of a readonly field, which reads as an empty
    placeholder rather than as the day being viewed. The icon is the control
@@ -2424,6 +2497,9 @@ onMounted(async () => {
   font-variant-numeric: tabular-nums;
   min-height: 34px;
   padding: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .daynav__field :deep(.q-field__marginal) {
   height: 34px;
@@ -2457,9 +2533,15 @@ onMounted(async () => {
   color: var(--dash-ink-4);
 }
 
+/* Same footprint as `.emp-filter` on the Employees page, so the two filter
+   rows read as one control family. Payout group names run longer than "All
+   roles" or "All records", so that select takes the wide variant. */
 .att-filter {
-  width: 172px;
+  width: 148px;
   flex-shrink: 0;
+}
+.att-filter--wide {
+  width: 166px;
 }
 .att-filter :deep(.q-field__control) {
   height: 34px;
@@ -2486,10 +2568,6 @@ onMounted(async () => {
 }
 
 /* ── Unassigned ── */
-/* Shares the date-range button's geometry rather than inventing a second set of
-   toolbar metrics: both are state-carrying buttons, so they should be the same
-   object at rest and differ only in colour when on. */
-.att-range-btn,
 .att-unassigned-btn {
   height: 34px;
   padding: 0 11px;
@@ -2502,59 +2580,33 @@ onMounted(async () => {
     color var(--dash-fast, 0.15s) var(--dash-ease, ease);
 }
 
-.att-range-btn {
-  max-width: 290px;
-}
-
-.att-range-btn :deep(.q-btn__content),
 .att-unassigned-btn :deep(.q-btn__content) {
   flex-wrap: nowrap;
   gap: 6px;
 }
 
-.att-range-btn :deep(.block) {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* Quasar paints `outline` as a pseudo-element border; recolour that rather than
    adding a second border on top of it. */
-.att-range-btn :deep(.q-btn__content + span),
-.att-range-btn::before,
 .att-unassigned-btn :deep(.q-btn__content + span),
 .att-unassigned-btn::before {
   border-color: var(--dash-line-strong);
 }
 
-.att-range-btn:hover::before,
 .att-unassigned-btn:hover::before {
   border-color: var(--dash-n-400);
 }
 
-/* An applied range puts the employee and span in the label, so mark the button
-   as carrying state rather than sitting idle. The unassigned button is off
-   entirely until pressed, and on means the list is wider than it was, so it
-   reads the same way: accented, and marked as pressed for a screen reader. */
-.att-range-btn--on,
+/* Off entirely until pressed; on means the list is wider than it was, so it is
+   accented and marked as pressed for a screen reader. */
 .att-unassigned-btn--on {
   background: var(--dash-accent-bg);
   color: var(--dash-accent);
   font-weight: 600;
 }
 
-.att-range-btn--on::before,
-.att-range-btn--on:hover::before,
 .att-unassigned-btn--on::before,
 .att-unassigned-btn--on:hover::before {
   border-color: var(--dash-accent);
-}
-
-/* The day navigator is disabled, not hidden, while a range is on — hiding it
-   would make the toolbar jump every time a range is applied or cleared. */
-.daynav--off {
-  opacity: 0.45;
-  pointer-events: none;
 }
 
 .att-toolbar__count {
@@ -2708,8 +2760,8 @@ onMounted(async () => {
   .att-toolbar {
     padding: 10px 14px;
   }
-  /* The day navigator keeps its own line; search and the cost-centre filter
-     share the next one. */
+  /* The day navigator keeps its own line; search and the filter row share the
+     next ones. */
   .daynav {
     width: 100%;
   }
@@ -2721,9 +2773,14 @@ onMounted(async () => {
     flex: 1 1 160px;
     max-width: none;
   }
-  .att-filter {
-    flex: 1 1 150px;
+  .att-filters {
+    width: 100%;
+  }
+  .att-filter,
+  .att-filter--wide {
+    flex: 1 1 0;
     width: auto;
+    min-width: 0;
   }
   .att-applied,
   .att-foot {
@@ -2741,10 +2798,14 @@ onMounted(async () => {
 }
 
 @media (max-width: 640px) {
-  .att-search,
-  .att-filter {
+  .att-search {
     flex: 1 1 100%;
     max-width: none;
+  }
+  /* Three selects side by side stop being tappable at phone width. */
+  .att-filter,
+  .att-filter--wide {
+    flex: 1 1 calc(50% - 4px);
   }
   .att-foot {
     flex-direction: column;
