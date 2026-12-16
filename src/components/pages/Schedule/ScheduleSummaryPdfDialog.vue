@@ -85,17 +85,30 @@
               outlined
               dense
               use-input
+              fill-input
+              hide-selected
               input-debounce="0"
               hide-bottom-space
               class="dash-field full-width"
-              placeholder="All employees"
+              :placeholder="
+                form.department ? 'All employees in this department' : 'Select a department first'
+              "
+              :disable="!form.department"
               :loading="loadingEmployees"
               popup-content-class="dash-popup dash-popup--modal"
               @filter="filterEmployees"
             >
               <template #no-option>
                 <q-item>
-                  <q-item-section class="text-grey">No employees found</q-item-section>
+                  <q-item-section class="text-grey">
+                    {{
+                      loadingEmployees
+                        ? 'Loading employees...'
+                        : form.department
+                          ? 'No employees found in this department'
+                          : 'Select a department first'
+                    }}
+                  </q-item-section>
                 </q-item>
               </template>
             </q-select>
@@ -142,7 +155,7 @@
 </template>
 
 <script setup>
-import { reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -154,7 +167,7 @@ const props = defineProps({
   loadingEmployees: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['update:modelValue', 'download'])
+const emit = defineEmits(['update:modelValue', 'download', 'department-change'])
 
 const monthOptions = [
   'January',
@@ -179,14 +192,27 @@ const form = reactive({
   cutoff: '',
 })
 
-const filteredEmployeeOptions = ref(props.employeeOptions)
+const employeeSearch = ref('')
 
-watch(
-  () => props.employeeOptions,
-  (options) => {
-    filteredEmployeeOptions.value = options
-  },
-)
+// The employee list is scoped to the chosen department; clearing the department
+// empties it until another one is picked.
+const departmentEmployeeOptions = computed(() => {
+  if (form.department == null || form.department === '') return []
+  return props.employeeOptions.filter(
+    (option) =>
+      option.departmentId != null && String(option.departmentId) === String(form.department),
+  )
+})
+
+const filteredEmployeeOptions = computed(() => {
+  const term = employeeSearch.value.trim().toLowerCase()
+  if (!term) return departmentEmployeeOptions.value
+  return departmentEmployeeOptions.value.filter((option) =>
+    String(option.label ?? '')
+      .toLowerCase()
+      .includes(term),
+  )
+})
 
 watch(
   () => props.modelValue,
@@ -197,22 +223,23 @@ watch(
     form.department = null
     form.employee = null
     form.cutoff = ''
-    filteredEmployeeOptions.value = props.employeeOptions
+    employeeSearch.value = ''
+  },
+)
+
+watch(
+  () => form.department,
+  (department, previous) => {
+    if (department === previous) return
+    form.employee = null
+    employeeSearch.value = ''
+    if (props.modelValue) emit('department-change', department ?? null)
   },
 )
 
 function filterEmployees(val, update) {
   update(() => {
-    const term = String(val ?? '')
-      .trim()
-      .toLowerCase()
-    filteredEmployeeOptions.value = term
-      ? props.employeeOptions.filter((option) =>
-          String(option.label ?? '')
-            .toLowerCase()
-            .includes(term),
-        )
-      : props.employeeOptions
+    employeeSearch.value = String(val ?? '')
   })
 }
 
