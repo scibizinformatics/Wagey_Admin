@@ -142,6 +142,21 @@ export function isTerminated(employee) {
   return getStatus(employee) === 'Terminated'
 }
 
+/**
+ * Whether an employee's role names an internship.
+ *
+ * Roles are free text set per company, so there is no enum to test against.
+ * These four spellings are what the Employees page has always matched, and
+ * keeping the test here means Attendance cannot disagree with it about who is
+ * an intern. An employee with no readable role is not an intern.
+ */
+const INTERN_ROLE_HINTS = ['intern', 'training', 'apprentice', 'stagiaire']
+
+export function isInternRole(employee) {
+  const role = getRole(employee).toLowerCase()
+  return INTERN_ROLE_HINTS.some((hint) => role.includes(hint))
+}
+
 export function getInitials(name) {
   if (!name || name === 'N/A') return '?'
   return name
