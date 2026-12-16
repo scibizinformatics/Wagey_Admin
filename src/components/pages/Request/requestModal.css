@@ -162,3 +162,66 @@
   color: var(--dash-ink);
   font-weight: 600;
 }
+
+/* The calendar-day total of the start/end pair — the figure the range exists
+   to produce, so it gets a summary strip rather than a line of text. Chrome
+   follows the attendance picker's summary: an accent tint with the info line,
+   both read from tokens so it holds in light and dark. It is not the accrued
+   total below (`day-list__total`), which halves a half day. */
+.day-total {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-top: -1px;
+  padding: 10px 13px;
+  border: 1px solid var(--dash-info-line);
+  border-radius: var(--dash-r-md);
+  background: var(--dash-accent-bg);
+}
+.day-total__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: var(--dash-r-sm);
+  background: var(--dash-accent-wash-strong);
+  color: var(--dash-accent);
+}
+.day-total__text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.day-total__label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dash-accent);
+}
+.day-total__hint {
+  font-size: 11.5px;
+  color: var(--dash-ink-3);
+}
+.day-total__count {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  margin-left: auto;
+  padding: 3px 10px;
+  border: 1px solid var(--dash-info-line);
+  border-radius: var(--dash-r-pill);
+  background: var(--dash-surface);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--dash-ink);
+  white-space: nowrap;
+}
+.day-total__unit {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--dash-ink-3);
+}
