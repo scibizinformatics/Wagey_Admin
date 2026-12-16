@@ -123,20 +123,21 @@
             </div>
           </div>
 
-          <p class="rr-hint">
-            {{ picking ? 'Now pick the end date' : 'Click a day to start a new range' }}
-          </p>
+          <p class="rr-hint">{{ hintText }}</p>
         </div>
 
         <!-- ── Selection summary ────────────────────────────────────────── -->
-        <div class="rr-summary" :class="{ 'rr-summary--empty': !isComplete }">
-          <q-icon :name="isComplete ? 'o_event_available' : 'o_event'" size="18px" />
-          <span v-if="isComplete" class="rr-summary__text">
-            <strong>{{ longLabel(range.from) }}</strong> to
-            <strong>{{ longLabel(range.to) }}</strong>
+        <div class="rr-summary" :class="{ 'rr-summary--empty': !hasSelection }">
+          <q-icon :name="hasSelection ? 'o_event_available' : 'o_event'" size="18px" />
+          <span v-if="hasSelection" class="rr-summary__text">
+            <template v-if="hasEnd">
+              <strong>{{ longLabel(range.from) }}</strong> to
+              <strong>{{ longLabel(range.to) }}</strong>
+            </template>
+            <strong v-else>{{ longLabel(range.from) }}</strong>
           </span>
           <span v-else class="rr-summary__text">No dates selected yet</span>
-          <span v-if="isComplete" class="rr-summary__count">
+          <span v-if="hasSelection" class="rr-summary__count">
             {{ dayCount }} {{ dayCount === 1 ? 'day' : 'days' }}
           </span>
         </div>
@@ -157,7 +158,7 @@
           no-caps
           label="Apply"
           class="dash-modal__submit"
-          :disable="!isComplete"
+          :disable="!hasSelection"
           @click="onApply"
         />
       </q-card-actions>
@@ -167,12 +168,13 @@
 
 <script setup>
 /**
- * Employee + date-range picker for reviewing an attendance log.
+ * Employee + date picker for reviewing an attendance log.
  *
- * The calendar is hand-built rather than a QDate: range selection needed a
- * continuous highlight bar, a hover preview of the pending end date, and future
- * days disabled — all of which meant fighting QDate's internals harder than
- * drawing seven columns.
+ * It handles both choices the toolbar offers: one click applies a single day,
+ * and a second click extends it to a span. The calendar is hand-built rather
+ * than a QDate: range selection needed a continuous highlight bar, a hover
+ * preview of the pending end date, and future days disabled — all of which
+ * meant fighting QDate's internals harder than drawing seven columns.
  */
 import { ref, computed, watch } from 'vue'
 import { useQuasar } from 'quasar'
@@ -221,10 +223,19 @@ const employee = ref(null)
 const employeeNeedle = ref('')
 const hovered = ref('')
 
+// A single day is a complete choice, not a half-finished range: Apply works as
+// soon as one day is picked. The second click is only needed for a span.
+const hasSelection = computed(() => Boolean(range.value.from))
+const hasEnd = computed(() => Boolean(range.value.to && range.value.to !== range.value.from))
+
 // True between the first and second click, when the end date is still open
 const picking = computed(() => Boolean(range.value.from && !range.value.to))
 
-const isComplete = computed(() => Boolean(range.value.from && range.value.to))
+const hintText = computed(() => {
+  if (picking.value) return 'Click another day for a range, or Apply for a single day'
+  if (hasSelection.value) return 'Click a day to start a new selection'
+  return 'Click a day to pick it, or pick two for a range'
+})
 
 // While picking, the hovered day stands in for the end date so the highlight
 // tracks the cursor.
@@ -240,7 +251,8 @@ const effectiveRange = computed(() => ({
 }))
 
 const dayCount = computed(() => {
-  if (!isComplete.value) return 0
+  if (!hasSelection.value) return 0
+  if (!hasEnd.value) return 1
   const ms = fromIso(range.value.to) - fromIso(range.value.from)
   return Math.round(ms / 86400000) + 1
 })
@@ -286,7 +298,7 @@ function presetRange(key) {
 }
 
 const activePreset = computed(() => {
-  if (!isComplete.value) return ''
+  if (!hasSelection.value || !hasEnd.value) return ''
   const match = presets.find((preset) => {
     const candidate = presetRange(preset.key)
     return candidate.from === range.value.from && candidate.to === range.value.to
@@ -414,18 +426,24 @@ const employeeName = computed(() => {
 })
 
 const headerSummary = computed(() => {
-  if (!isComplete.value) {
+  if (!hasSelection.value) {
     return employeeName.value
       ? `${employeeName.value} — pick a period`
       : 'Pick an employee and a period'
   }
-  const span = `${longLabel(range.value.from)} – ${longLabel(range.value.to)}`
+  const span = hasEnd.value
+    ? `${longLabel(range.value.from)} – ${longLabel(range.value.to)}`
+    : longLabel(range.value.from)
   return employeeName.value ? `${employeeName.value} · ${span}` : span
 })
 
 function onApply() {
-  if (!isComplete.value) return
-  emit('apply', { ...range.value, employee: employee.value ?? null })
+  if (!hasSelection.value) return
+  emit('apply', {
+    from: range.value.from,
+    to: range.value.to || range.value.from,
+    employee: employee.value ?? null,
+  })
 }
 
 // ─── Open / reset ─────────────────────────────────────────────────────────────
