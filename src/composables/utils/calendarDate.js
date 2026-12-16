@@ -94,18 +94,17 @@ export function isWeekendIso(iso) {
  * one day short at the start in negative-offset timezones, which for a leave
  * request means silently sending a day the admin did not ask for.
  *
- * `maxDays` is a guard, not a truncation. A span past it returns `null` — which
- * is a different answer from the `[]` of a reversed or absent range, so the
- * caller can say "that range is too long" instead of quietly submitting a
- * shortened request.
+ * There is deliberately no length cap here: how long a request may run is the
+ * form's decision, and the apply dialog takes whatever span the admin entered.
+ * Callers that do want a bound must apply it themselves rather than have this
+ * function quietly shorten or refuse the range.
  *
  * @param {string} startIso - inclusive, `YYYY-MM-DD`
  * @param {string} endIso - inclusive, `YYYY-MM-DD`
- * @param {number} maxDays - longest span accepted before `null`
- * @returns {string[]|null} ascending ISO dates, `[]` when the range is empty or
- *   reversed, `null` when it is longer than `maxDays`
+ * @returns {string[]} ascending ISO dates, `[]` when the range is empty,
+ *   reversed or unparseable
  */
-export function isoRange(startIso, endIso, maxDays = 60) {
+export function isoRange(startIso, endIso) {
   if (!startIso || !endIso) return []
   if (isNaN(fromIso(startIso).getTime()) || isNaN(fromIso(endIso).getTime())) return []
 
@@ -113,7 +112,6 @@ export function isoRange(startIso, endIso, maxDays = 60) {
   let cursor = startIso
   while (cursor <= endIso) {
     days.push(cursor)
-    if (days.length > maxDays) return null
     cursor = shiftIso(cursor, 1)
   }
   return days
