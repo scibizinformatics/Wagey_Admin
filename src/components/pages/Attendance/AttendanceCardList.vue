@@ -64,10 +64,14 @@
         </q-avatar>
 
         <!-- Every card is the same person during a single-employee range, so the
-             date leads instead of the name — mirrors AttendanceTable. -->
+             date leads instead of the name. Over a range with no employee chosen
+             the date joins the meta line instead — mirrors AttendanceTable. -->
         <div class="card__identity">
           <p class="card__name">{{ singleEmployee ? rowDateLabel(row) : nameOf(row) }}</p>
           <p class="card__meta">
+            <span v-if="rangeActive && !singleEmployee" class="card__meta-date">
+              {{ rowDateLabel(row) }}
+            </span>
             <span class="card__meta-shift">{{ getShiftName(row) }}</span>
             <AttendanceLocationBadge :location="row._location" />
           </p>
@@ -184,6 +188,9 @@ const props = defineProps({
   isFiltered: { type: Boolean, default: false },
   // Set while the list is narrowed to one employee over a date range.
   singleEmployee: { type: Boolean, default: false },
+  // Any active date range. Without a single employee the rows span days, so the
+  // date is shown beside the name rather than replacing it.
+  rangeActive: { type: Boolean, default: false },
   // The company's `time_format`, threaded to each punch cell.
   timeFormat: { type: String, default: '12h' },
 })
@@ -291,6 +298,12 @@ const hasDuration = (row) => attendanceDurationOf(row) != null
   margin: 1px 0 0;
   font-size: 12px;
   color: var(--dash-ink-4);
+}
+
+.card__meta-date {
+  flex-shrink: 0;
+  color: var(--dash-ink-3);
+  white-space: nowrap;
 }
 
 .card__meta-shift {
