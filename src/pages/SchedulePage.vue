@@ -152,7 +152,8 @@
       :default-month="summaryDefaultMonth"
       :default-year="summaryDefaultYear"
       :loading="downloadingSummary"
-      :loading-employees="loadingEmployees"
+      :loading-employees="loadingEmployees || resolvingSummaryDepartments"
+      @department-change="onSummaryDepartmentChange"
       @download="downloadScheduleSummary"
     />
 
@@ -219,6 +220,7 @@ import { useOrganization } from '@/composables/page/useOrganization'
 import { useEmployees } from '@/composables/page/useEmployees'
 import { useAdminPayrollGroups } from '@/composables/admin/useAdminPayrollGroups'
 import { useEmployeePayoutGroup } from '@/composables/page/useEmployeePayoutGroup'
+import { useEmployeeDepartment } from '@/composables/page/useEmployeeDepartment'
 import {
   describeShiftTemplate,
   eligibleEmployeeIds,
@@ -298,6 +300,12 @@ const {
   inlineGroupId,
   ensure: ensurePayoutGroups,
 } = useEmployeePayoutGroup()
+const {
+  resolving: resolvingSummaryDepartments,
+  departmentIdFor: summaryDepartmentIdFor,
+  inlineDepartmentId: summaryInlineDepartmentId,
+  ensure: ensureSummaryEmployeeDepartments,
+} = useEmployeeDepartment()
 
 // ─── State ────────────────────────────────────────────────────────────────────
 
@@ -571,9 +579,15 @@ const employeeOptions = computed(() =>
 )
 
 // The summary PDF can include employees who have since been terminated, so it
-// reads the full roster rather than the active-only scheduling picker.
+// reads the full roster rather than the active-only scheduling picker. Each
+// option carries the employee's active-contract department so the dialog can
+// scope the list to the selected department.
 const summaryEmployeeOptions = computed(() =>
-  employees.value.map((emp) => ({ label: emp.full_name || emp.name, value: emp.id })),
+  employees.value.map((emp) => ({
+    label: emp.full_name || emp.name,
+    value: emp.id,
+    departmentId: summaryInlineDepartmentId(emp) ?? summaryDepartmentIdFor(emp.id),
+  })),
 )
 
 const summaryDefaultMonth = computed(() => selectedWeek.value.start.getMonth() + 1)
@@ -1251,6 +1265,27 @@ const openSummaryDialog = () => {
   if (!employees.value.length) fetchEmployees().catch(() => {})
   showSummaryDialog.value = true
 }
+
+const summaryDepartment = ref(null)
+
+// Resolve active-contract departments lazily when a department is selected;
+// the composable caches each employee and skips anyone already answered.
+const loadSummaryEmployeeDepartments = () => {
+  if (!showSummaryDialog.value || summaryDepartment.value == null) return
+  const ids = employees.value
+    .filter((emp) => summaryInlineDepartmentId(emp) == null)
+    .map((emp) => emp.id)
+  if (ids.length) ensureSummaryEmployeeDepartments(ids).catch(() => {})
+}
+
+const onSummaryDepartmentChange = (department) => {
+  summaryDepartment.value = department ?? null
+}
+
+watch(
+  () => [employees.value, showSummaryDialog.value, summaryDepartment.value],
+  loadSummaryEmployeeDepartments,
+)
 
 const downloadScheduleSummary = async ({ month, year, department, employee, cutoff }) => {
   if (downloadingSummary.value) return
