@@ -71,6 +71,23 @@
                 </template>
               </q-select>
 
+              <q-select
+                v-model="roleFilter"
+                :options="roleFilterOptions"
+                emit-value
+                map-options
+                dense
+                outlined
+                hide-bottom-space
+                :popup-content-class="'emp-popup'"
+                class="emp-filter dash-field"
+                aria-label="Filter by role"
+              >
+                <template v-slot:prepend>
+                  <q-icon name="o_group" size="16px" />
+                </template>
+              </q-select>
+
               <!-- Payout group, resolved from each employee's active contract —
                    the same source the Schedule and Attendance filters use. -->
               <q-select
@@ -494,6 +511,7 @@ import {
   getRole,
   getPhoneNumber,
   employmentStatusIdOf,
+  isInternRole,
 } from '@/composables/utils/employee'
 import {
   EMPLOYEE_STATUS_CATEGORY_FILTERS,
@@ -546,8 +564,7 @@ const {
  */
 const statusCategoryOf = (employee) =>
   employmentStatusCategoryOf(employee, employmentStatusLookup.value)
-const statusLabelOf = (employee) =>
-  employmentStatusLabelOf(employee, employmentStatusLookup.value)
+const statusLabelOf = (employee) => employmentStatusLabelOf(employee, employmentStatusLookup.value)
 const isSeparated = (employee) => statusCategoryOf(employee) === 'separated'
 
 const { userRoles, fetchUserRoles } = useRolesAndPositions()
@@ -617,6 +634,7 @@ const searchTerm = ref('')
 const sortBy = ref('A-Z')
 const payrollGroupFilter = ref(null)
 const statusFilter = ref('all')
+const roleFilter = ref('all')
 const searchRef = ref(null)
 const searchFocused = ref(false)
 const employeeContracts = ref({})
@@ -938,10 +956,7 @@ const hasSelection = computed(() => selectedEmployees.value.length > 0)
 // "Terminated", which is the word the rest of this page uses for the end of
 // employment; matching is by category, so a company status named "Resigned"
 // still falls under it.
-const statusOptions = [
-  { label: 'All statuses', value: 'all' },
-  ...EMPLOYEE_STATUS_CATEGORY_FILTERS,
-]
+const statusOptions = [{ label: 'All statuses', value: 'all' }, ...EMPLOYEE_STATUS_CATEGORY_FILTERS]
 
 const sortOptions = [
   { label: 'Name A–Z', value: 'A-Z' },
@@ -951,6 +966,12 @@ const sortOptions = [
 ]
 
 const DEFAULT_SORT = 'A-Z'
+
+const roleFilterOptions = computed(() => [
+  { label: 'All roles', value: 'all' },
+  { label: 'Employees', value: 'employee' },
+  { label: 'Interns', value: 'intern' },
+])
 
 const payrollGroupOptions = computed(() =>
   payrollGroups.value.map((g) => ({ label: g.name, value: g.id })),
@@ -980,6 +1001,17 @@ const activeFilters = computed(() => {
     const group = payrollGroupOptions.value.find((g) => g.value === payrollGroupFilter.value)
     out.push({ key: 'payrollGroup', label: group?.label ?? 'Payout group' })
   }
+  if (roleFilter.value !== 'all') {
+    out.push({
+      key: 'role',
+      label:
+        roleFilter.value === 'employee'
+          ? 'Employees'
+          : roleFilter.value === 'intern'
+            ? 'Interns'
+            : roleFilter.value,
+    })
+  }
   if (sortBy.value !== DEFAULT_SORT) {
     const sort = sortOptions.find((s) => s.value === sortBy.value)
     out.push({ key: 'sort', label: sort?.label ?? 'Sorted' })
@@ -992,6 +1024,7 @@ function clearFilter(key) {
   if (key === 'status') statusFilter.value = 'all'
   if (key === 'payrollGroup') payrollGroupFilter.value = null
   if (key === 'sort') sortBy.value = DEFAULT_SORT
+  if (key === 'role') roleFilter.value = 'all'
   filterEmployees({ resetPage: true })
 }
 
@@ -1660,10 +1693,14 @@ async function submitContractUpdate() {
   }
   // TEMP DIAGNOSTIC (contract 213 daily CTO rejection) — remove once confirmed.
   console.log(
-    '[cto-fix] patch pay_type:', payload.pay_type,
-    '| form eligibilities:', f.eligibilities,
-    '| payload eligibilities:', payload.eligibilities,
-    '| catalogue ids:', eligibilityOptions.value.map((e) => e?.id),
+    '[cto-fix] patch pay_type:',
+    payload.pay_type,
+    '| form eligibilities:',
+    f.eligibilities,
+    '| payload eligibilities:',
+    payload.eligibilities,
+    '| catalogue ids:',
+    eligibilityOptions.value.map((e) => e?.id),
   )
 
   savingContract.value = true
@@ -1872,9 +1909,12 @@ async function confirmAssignSubmit() {
   )
   // TEMP DIAGNOSTIC (contract 213 daily CTO rejection) — remove once confirmed.
   console.log(
-    '[cto-fix] assign/renew pay_type:', assignForm.value.pay_type,
-    '| payload eligibilities:', assignForm.value.eligibilities,
-    '| catalogue ids:', eligibilityOptions.value.map((e) => e?.id),
+    '[cto-fix] assign/renew pay_type:',
+    assignForm.value.pay_type,
+    '| payload eligibilities:',
+    assignForm.value.eligibilities,
+    '| catalogue ids:',
+    eligibilityOptions.value.map((e) => e?.id),
   )
   if (ids.length > 0) {
     const { successCount, failCount } = await bulkAssignContract(ids)
@@ -2205,6 +2245,11 @@ const filterEmployees = ({ resetPage = false } = {}) => {
     )
   }
 
+  if (roleFilter.value !== 'all') {
+    const wantIntern = roleFilter.value === 'intern'
+    filtered = filtered.filter((emp) => isInternRole(emp) === wantIntern)
+  }
+
   filteredEmployees.value = filtered
   sortEmployees()
 
@@ -2525,7 +2570,7 @@ watch(sortBy, () => {
 
 // The status and site selects re-run the whole filter chain. Sort has its own
 // watcher above because it only needs to reorder, not re-filter.
-watch([statusFilter, payrollGroupFilter], () => {
+watch([statusFilter, payrollGroupFilter, roleFilter], () => {
   filterEmployees({ resetPage: true })
 })
 
