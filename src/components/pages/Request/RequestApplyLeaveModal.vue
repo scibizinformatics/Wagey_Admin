@@ -116,6 +116,22 @@
                 class="dash-field"
               />
             </label>
+            <!-- The calendar-day total of the pair above. It reads the rebuilt
+                 range, not the difference between the raw inputs, so a reversed
+                 range keeps its own error on the End date field and no count
+                 appears here. -->
+            <div v-if="dayCount" class="day-total" aria-live="polite">
+              <span class="day-total__icon">
+                <q-icon name="o_date_range" size="17px" />
+              </span>
+              <span class="day-total__text">
+                <span class="day-total__label">Total days</span>
+                <span class="day-total__hint">Inclusive of start and end date</span>
+              </span>
+              <span class="day-total__count">
+                {{ dayCount }}<span class="day-total__unit">{{ dayUnit }}</span>
+              </span>
+            </div>
             <label class="dash-modal__field dash-modal__span-2">
               <span class="dash-modal__field-label">Reason</span>
               <q-input
@@ -204,16 +220,6 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue', 'submit', 'filter-employees'])
 
-/**
- * How many days one request may span.
- *
- * The endpoint takes the list day by day, so the range is expanded client-side
- * into one entry per calendar date — every date, not just the weekdays: a day
- * the admin did not ask for must never be dropped on the way to the server, and
- * what counts toward a balance is the backend's call, not this form's.
- */
-const MAX_DAYS = 60
-
 const emptyForm = () => ({
   employee_ids: [],
   leave_type: null,
@@ -232,24 +238,34 @@ const leaveTypeOptions = computed(() =>
 /**
  * The rebuilt range, or why it could not be built.
  *
- * `isoRange` answers `null` for a span past `MAX_DAYS`, which is deliberately
- * not the same as the `[]` of an unfinished range: the first is a request the
- * admin has to narrow, the second is a request that is simply not filled in
- * yet, and they need different words on screen.
+ * There is no length cap: the endpoint takes the list day by day, so the range
+ * is expanded client-side into one entry per calendar date — every date, not
+ * just the weekdays, because a day the admin did not ask for must never be
+ * dropped on the way to the server. How long a request may run is the
+ * backend's call, not this form's.
  */
 const range = computed(() => {
   if (!form.start_date || !form.end_date) return { days: [], error: '' }
   if (form.end_date < form.start_date) {
     return { days: [], error: 'End date cannot be before the start date' }
   }
-  const expanded = isoRange(form.start_date, form.end_date, MAX_DAYS)
-  if (expanded === null) {
-    return { days: [], error: `A request cannot span more than ${MAX_DAYS} days` }
-  }
+  const expanded = isoRange(form.start_date, form.end_date)
   return { days: expanded, error: '' }
 })
 
 const rangeError = computed(() => range.value.error)
+
+/**
+ * How many calendar days the chosen dates cover, both ends included.
+ *
+ * This is the count of entries the `days` array will carry — not the accrued
+ * value in `totalLabel` below, which halves a half day. A request that marks
+ * every day half still spans as many days as it did before; the two figures
+ * answer different questions and are deliberately not merged.
+ */
+const dayCount = computed(() => (range.value.error ? 0 : range.value.days.length))
+
+const dayUnit = computed(() => (dayCount.value === 1 ? 'day' : 'days'))
 
 const totalLabel = computed(() => leaveDayValueLabel(form.days))
 
