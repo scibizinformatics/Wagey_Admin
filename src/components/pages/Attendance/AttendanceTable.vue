@@ -41,11 +41,10 @@
       <template v-slot:body="props">
         <q-tr class="dash-qtable__row att-table__row">
           <!-- Every row is the same person while a single-employee range is
-               active, so the date earns the lead column instead. -->
-          <q-td v-if="singleEmployee" key="date" :props="props" class="att-table__td">
-            <span class="when">{{ rowDateLabel(props.row) }}</span>
-          </q-td>
-          <q-td v-else key="employee" :props="props" class="att-table__td">
+               active, so the date earns the lead column instead. Over a range
+               with no employee chosen the date is the extra piece of context,
+               so it follows the employee. -->
+          <q-td v-if="!singleEmployee" key="employee" :props="props" class="att-table__td">
             <div class="who">
               <q-avatar
                 v-if="photoOf(props.row)"
@@ -66,6 +65,14 @@
               </q-avatar>
               <span class="who__name">{{ nameOf(props.row) }}</span>
             </div>
+          </q-td>
+          <q-td
+            v-if="singleEmployee || rangeActive"
+            key="date"
+            :props="props"
+            class="att-table__td"
+          >
+            <span class="when">{{ rowDateLabel(props.row) }}</span>
           </q-td>
 
           <q-td v-if="showWorkType" key="work_type" :props="props" class="att-table__td">
@@ -227,6 +234,9 @@ const props = defineProps({
   // Set while the list is narrowed to one employee over a date range: the
   // Employee column carries no information then, so Date takes its place.
   singleEmployee: { type: Boolean, default: false },
+  // Any active date range. Without a single employee the rows span days, so
+  // Date is shown beside Employee rather than replacing it.
+  rangeActive: { type: Boolean, default: false },
   // Sort lives on the page, not here — see below.
   sortBy: { type: String, default: '' },
   descending: { type: Boolean, default: false },
@@ -297,27 +307,34 @@ function rowDateLabel(row) {
 }
 
 const columns = computed(() => {
-  const cols = [
-    props.singleEmployee
-      ? {
-          name: 'date',
-          label: 'Date',
-          field: (row) => rowDate(row),
-          align: 'left',
-          style: 'min-width: 190px',
-          width: 190,
-          sortable: true,
-        }
-      : {
-          name: 'employee',
-          label: 'Employee',
-          field: (row) => nameOf(row),
-          align: 'left',
-          style: 'min-width: 190px',
-          width: 190,
-          sortable: true,
-        },
-  ]
+  const cols = []
+
+  if (!props.singleEmployee) {
+    cols.push({
+      name: 'employee',
+      label: 'Employee',
+      field: (row) => nameOf(row),
+      align: 'left',
+      style: 'min-width: 190px',
+      width: 190,
+      sortable: true,
+    })
+  }
+
+  if (props.singleEmployee || props.rangeActive) {
+    cols.push({
+      name: 'date',
+      label: 'Date',
+      field: (row) => rowDate(row),
+      align: 'left',
+      // Narrower than the employee column it can sit beside: "Mon, Dec 14, 2026"
+      // is a fixed-width string, so 190px of lead column would only push the
+      // punches off a 1280px laptop.
+      style: 'min-width: 156px',
+      width: 156,
+      sortable: true,
+    })
+  }
 
   if (showWorkType.value) {
     cols.push({
