@@ -3,21 +3,29 @@
     <!-- ── Header: tab rail + the controls that belong to the active tab ──── -->
     <header class="dash-header">
       <div class="dash-header__lead">
-        <q-btn-toggle
-          v-model="activeView"
-          class="view-toggle"
-          no-caps
-          unelevated
-          toggle-color="primary"
-          color="white"
-          text-color="grey-8"
-          :options="[
-            { label: 'Today', value: 'today' },
-            { label: 'Current Cutoff', value: 'current' },
-            { label: 'Monthly Summary', value: 'monthly' },
-            { label: 'Annual Summary', value: 'annual' },
-          ]"
-        />
+        <div ref="viewToggleRef" class="view-toggle-shell">
+          <span
+            class="view-toggle__indicator"
+            :class="{ 'is-ready': viewIndicatorReady }"
+            :style="viewIndicatorStyle"
+            aria-hidden="true"
+          />
+          <q-btn-toggle
+            v-model="activeView"
+            class="view-toggle"
+            no-caps
+            unelevated
+            toggle-color="primary"
+            color="white"
+            text-color="grey-8"
+            :options="[
+              { label: 'Today', value: 'today' },
+              { label: 'Current Cutoff', value: 'current' },
+              { label: 'Monthly Summary', value: 'monthly' },
+              { label: 'Annual Summary', value: 'annual' },
+            ]"
+          />
+        </div>
       </div>
 
       <div class="dash-header__controls">
@@ -191,6 +199,7 @@ import { useCompany, resolvedCompanyId } from '@/composables/page/useCompany'
 import { todayIso } from '@/composables/utils/calendarDate'
 import { useNotifications } from 'src/composables/useNotifications'
 import { useDashboardSummary } from '@/composables/page/useDashboardSummary'
+import { useActiveIndicator } from '@/composables/useActiveIndicator'
 import { buildEmployeeNameIndex } from '@/composables/utils/employee'
 
 import DashboardStatsRow from '@/components/pages/Dashboard/DashboardStatsRow.vue'
@@ -261,6 +270,16 @@ const {
 } = useDashboardSummary()
 
 const activeView = ref('today')
+
+const viewToggleRef = ref(null)
+const { style: viewIndicatorStyle, ready: viewIndicatorReady } = useActiveIndicator(
+  viewToggleRef,
+  {
+    // QBtnToggle marks its selected segment with the `toggle-color` class.
+    selector: '.q-btn.bg-primary',
+    watchSources: [activeView],
+  },
+)
 
 const formattedToday = computed(() =>
   summaryToday.value?.toLocaleDateString('en-US', {
@@ -438,6 +457,42 @@ onMounted(async () => {
   min-width: 0;
 }
 
+/* The segmented control's track and moving active pill. The QBtnToggle root
+   and its buttons are styled in the unscoped block at the bottom of this file
+   because Quasar renders those buttons outside this component's template. */
+.view-toggle-shell {
+  position: relative;
+  display: inline-flex;
+  max-width: 100%;
+  padding: 3px;
+  border: 1px solid var(--dash-line);
+  border-radius: var(--dash-r-md);
+  background: var(--dash-n-100);
+}
+
+.view-toggle__indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  width: var(--indicator-width);
+  height: var(--indicator-height);
+  border-radius: var(--dash-r-sm);
+  background: var(--dash-brand);
+  box-shadow: var(--dash-shadow-xs);
+  opacity: var(--indicator-opacity);
+  pointer-events: none;
+  transform: translate3d(var(--indicator-x), var(--indicator-y), 0);
+  will-change: transform, width, height;
+}
+.view-toggle__indicator.is-ready {
+  transition:
+    transform var(--dash-slow) var(--dash-ease),
+    width var(--dash-slow) var(--dash-ease),
+    height var(--dash-slow) var(--dash-ease),
+    opacity var(--dash-fast) var(--dash-ease);
+}
+
 .dash-header__controls {
   display: flex;
   /* Centred, not bottom-aligned: every control in this row is one field tall,
@@ -559,6 +614,9 @@ onMounted(async () => {
   .dash-header__controls {
     width: 100%;
   }
+  .view-toggle-shell {
+    width: 100%;
+  }
   .dash-header__controls {
     justify-content: space-between;
     /* Back to the stacked layout below, which is bottom-aligned: a control is a
@@ -605,13 +663,16 @@ onMounted(async () => {
    app.scss's `$brand-dark`, which fills every `.q-btn--primary`). The inactive
    segments stay quiet text on the track, so only one segment wears the fill. */
 .view-toggle {
-  background: var(--dash-n-100);
-  border: 1px solid var(--dash-line);
-  padding: 3px;
-  border-radius: var(--dash-r-md);
+  position: relative;
+  z-index: 1;
   display: inline-flex;
   gap: 2px;
   flex-wrap: nowrap;
+  width: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .view-toggle .q-btn {
@@ -622,7 +683,7 @@ onMounted(async () => {
   font-size: 13px;
   letter-spacing: -0.006em;
   transition: background-color var(--dash-fast) var(--dash-ease),
-    color var(--dash-fast) var(--dash-ease), box-shadow var(--dash-fast) var(--dash-ease);
+    color var(--dash-fast) var(--dash-ease);
   box-shadow: none;
   white-space: nowrap;
 }
@@ -633,17 +694,17 @@ onMounted(async () => {
   box-shadow: none;
 }
 
+/* The active segment's fill lives on `.view-toggle__indicator`; its button only
+   supplies the contrast ink and stays transparent so the pill can slide behind
+   it from one segment to the next. */
 .view-toggle .q-btn.bg-primary {
-  background: var(--dash-brand) !important;
+  background: transparent !important;
   color: #ffffff !important;
-  font-weight: 600;
-  box-shadow: var(--dash-shadow-xs) !important;
+  box-shadow: none !important;
 }
 
-/* The active segment darkens on hover by the same step a Quasar primary button
-   takes (`--dash-brand-hover` mirrors `$brand-dark-hover`). */
 .view-toggle .q-btn.bg-primary:hover {
-  background: var(--dash-brand-hover) !important;
+  background: rgba(0, 0, 0, 0.08) !important;
 }
 
 .view-toggle .q-btn.bg-white {
