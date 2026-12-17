@@ -25,6 +25,12 @@
           role="tablist"
           aria-label="Companies"
         >
+          <span
+            class="workspaces__indicator"
+            :class="{ 'is-ready': workspaceIndicatorReady }"
+            :style="workspaceIndicatorStyle"
+            aria-hidden="true"
+          />
           <button
             v-for="company in companyOptions"
             :key="company.siteId"
@@ -255,9 +261,17 @@
             data-theme-toggle
             :aria-pressed="isDark"
             :aria-label="isDark ? 'Switch to light theme' : 'Switch to dark theme'"
-            @click="toggleTheme"
+            @click="toggleTheme($event)"
           >
-            <q-icon :name="isDark ? 'o_light_mode' : 'o_dark_mode'" size="19px" />
+            <!-- `displayIsDark` trails `isDark` until a theme view transition
+                 settles, so the frozen "new" snapshot keeps a stable glyph
+                 instead of catching the icon mid-swap, and the keyed rotation
+                 actually plays after the circle has finished revealing. -->
+            <Transition name="theme-glyph" mode="out-in">
+              <span :key="displayIsDark ? 'sun' : 'moon'" class="theme-toggle__glyph">
+                <q-icon :name="displayIsDark ? 'o_light_mode' : 'o_dark_mode'" size="19px" />
+              </span>
+            </Transition>
             <q-tooltip>{{ isDark ? 'Switch to light theme' : 'Switch to dark theme' }}</q-tooltip>
           </q-btn>
 
@@ -356,7 +370,18 @@
         </span>
       </div>
 
-      <nav class="app-nav__body" :class="{ 'app-nav__body--mini': isCollapsed }" aria-label="Main">
+      <nav
+        ref="navBodyRef"
+        class="app-nav__body"
+        :class="{ 'app-nav__body--mini': isCollapsed }"
+        aria-label="Main"
+      >
+        <span
+          class="nav-indicator"
+          :class="{ 'is-ready': navIndicatorReady }"
+          :style="navIndicatorStyle"
+          aria-hidden="true"
+        />
         <div v-for="group in navGroups" :key="group.label" class="nav-group">
           <!-- Collapsed, the group labels go and the groups are separated by
                space alone — dividers would cut the rail into boxes. -->
@@ -495,7 +520,11 @@
     </button>
 
     <q-page-container>
-      <router-view />
+      <!-- Re-key the page, not the shell, when the workspace changes. The
+           sidebar and header stay mounted so the workspace indicator can
+           animate, while the active page remounts and reloads its
+           company-scoped data exactly as the old full-page reload did. -->
+      <router-view :key="workspaceKey" />
     </q-page-container>
   </q-layout>
 </template>
@@ -521,15 +550,25 @@ import wageyLogo from 'src/assets/wagey_mark.png'
 import IssueDrawer from '@/components/layout/IssueDrawer.vue'
 import { useToast } from '@/composables/useToast'
 import { useTheme } from '@/composables/useTheme'
+import { useActiveIndicator } from '@/composables/useActiveIndicator'
 
 const $q = useQuasar()
 const toast = useToast()
 const router = useRouter()
 const route = useRoute()
+const companyStore = useCompanyStore()
+const authStore = useAuthStore()
 // One line, because the state itself lives in the module: `boot/theme.js` has
 // already applied the saved choice before this component exists, so all the
 // header needs is the current answer and the way to flip it.
-const { isDark, toggleTheme } = useTheme()
+const { isDark, toggleTheme, isThemeTransitioning } = useTheme()
+// The glyph changes with the theme, but waits for a view transition to finish
+// before swapping so the revealed snapshot is not half-way through the icon's
+// fade/rotate. In the instant fallback it follows `isDark` immediately.
+const displayIsDark = ref(isDark.value)
+watch([isDark, isThemeTransitioning], ([dark, transitioning]) => {
+  if (!transitioning) displayIsDark.value = dark
+})
 
 // ─── Static assets ────────────────────────────────────────────────────────────
 const logo = wageyLogo
@@ -551,11 +590,9 @@ const navGroups = [
       { label: 'Manning', icon: 'store', to: '/app/manning' },
       // The NFC cards people tap to be counted present, so it belongs with the
       // roster rather than under Administration: assigning one is a workforce
-      // task, done by whoever hands the card over.
+      // task, done by whoever hands the card over. The tap log is the second
+      // tab of this page.
       { label: 'Access Cards', icon: 'contactless', to: '/app/access-cards' },
-      // What those cards have actually done — the tap log behind the manning
-      // board's punches. Sits directly after the card roll it reads.
-      { label: 'Card Taps', icon: 'tap_and_play', to: '/app/card-taps' },
       // What the app itself runs on — the phones and browsers employees sign in
       // to. Sits with the roster and the hardware above it: deactivating one is
       // a workforce task about a specific person's device.
@@ -625,13 +662,19 @@ const NOTIF_FILTERS = [
 const notifFilter = ref('all')
 
 const tabsWrapperRef = ref(null)
+const navBodyRef = ref(null)
 // The element the scroll listener was actually attached to, kept so it can be
 // detached on unmount — see the comment in onMounted.
 let scrollHintTarget = null
 const showOverflowHint = ref(false)
 
 // ─── Company state ────────────────────────────────────────────────────────────
-const selectedCompany = ref(null)
+// Seeded from the persisted store so the page's workspace key is already
+// settled on the first render; the company list then only confirms or corrects
+// it, rather than remounting the page on a normal boot.
+const selectedCompany = ref(
+  companyStore.company?.id != null ? String(companyStore.company.id) : null,
+)
 const companyOptions = ref([])
 const loadingCompanies = ref(false)
 
@@ -651,6 +694,7 @@ const {
   markAllAsRead,
   requestRefresh,
   reconnect,
+  clearNotifications,
   cleanup: cleanupNotifications,
   formatTimeAgo,
 } = useNotifications()
@@ -776,6 +820,11 @@ const activeCompanyName = computed(
   () => companyOptions.value.find((c) => c.siteId === selectedCompany.value)?.siteName || '',
 )
 
+// A stable key for the routed page. When the workspace changes, Vue remounts
+// the page and its onMounted fetch runs against the new company, while the
+// shell (and the workspace indicator) stays mounted.
+const workspaceKey = computed(() => selectedCompany.value || 'workspace')
+
 // Avatars draw from the design system's categorical ramp rather than a private
 // list of pastels, so identity colour is consistent with the rest of the app.
 const AVATAR_COLORS = [
@@ -872,6 +921,21 @@ function toggleMini() {
   miniPref.value = !miniPref.value
 }
 
+// ─── Active indicators ───────────────────────────────────────────────────────
+const {
+  style: workspaceIndicatorStyle,
+  ready: workspaceIndicatorReady,
+  refresh: refreshWorkspaceIndicator,
+} = useActiveIndicator(tabsWrapperRef, {
+  selector: '.workspace--active',
+  watchSources: [() => selectedCompany.value, () => companyOptions.value.length],
+})
+
+const { style: navIndicatorStyle, ready: navIndicatorReady } = useActiveIndicator(navBodyRef, {
+  selector: '.nav-item--active',
+  watchSources: [() => route.fullPath, () => isCollapsed.value, () => leftDrawerOpen.value],
+})
+
 // ─── Notification handlers ────────────────────────────────────────────────────
 async function handleMarkAsRead(notif) {
   if (notif.read) return
@@ -893,8 +957,6 @@ async function handleMarkAllRead() {
 
 // ─── Companies ────────────────────────────────────────────────────────────────
 const { fetchCurrentUserCompanies } = useOrganization()
-const companyStore = useCompanyStore()
-const authStore = useAuthStore()
 
 async function fetchCompanies() {
   loadingCompanies.value = true
@@ -964,13 +1026,18 @@ function loadSavedCompany() {
 }
 
 function onCompanyChange(siteId) {
+  const next = String(siteId)
+  if (next === selectedCompany.value) return
   setSelectedCompany(siteId)
-  // Kept for now, but no longer the thing that makes a switch correct: pages
-  // resolve the active company from the Pinia store, so their clear-and-refetch
-  // watchers now fire on their own. Removing this reload is safe and would spare
-  // the user a full app boot per switch — it is left in as a decision to make
-  // deliberately rather than as a side effect of this change.
-  window.location.reload()
+  // The page is re-keyed by workspaceKey, so it remounts and fetches against
+  // the new company without reloading the shell. The notification socket is
+  // company-scoped, so drop the old workspace's feed and reconnect.
+  clearNotifications()
+  reconnect()
+  nextTick(() => {
+    scrollToActiveTab()
+    refreshWorkspaceIndicator()
+  })
 }
 
 /**
@@ -988,7 +1055,16 @@ function onExternalCompanyChange(event) {
   if (event.key !== null && event.key !== 'selectedCompany') return
   companyStore.hydrate()
   const current = companyStore.company
-  if (current) selectedCompany.value = String(current.id)
+  if (!current) return
+  const next = String(current.id)
+  if (next === selectedCompany.value) return
+  selectedCompany.value = next
+  clearNotifications()
+  reconnect()
+  nextTick(() => {
+    scrollToActiveTab()
+    refreshWorkspaceIndicator()
+  })
 }
 
 // ─── Needs-attention drawer ──────────────────────────────────────────────────
@@ -1055,9 +1131,13 @@ watch(
 function scrollToActiveTab() {
   if (!tabsWrapperRef.value) return
   const activeEl = tabsWrapperRef.value.querySelector('.workspace--active')
-  if (activeEl) {
-    activeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' })
-  }
+  if (!activeEl) return
+  const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+  activeEl.scrollIntoView({
+    behavior: reduceMotion ? 'auto' : 'smooth',
+    block: 'nearest',
+    inline: 'start',
+  })
 }
 
 function updateOverflowHint() {
@@ -1237,8 +1317,36 @@ onUnmounted(() => {
   scroll-snap-type: x mandatory;
 }
 
+/* Selection is one surface that slides between workspace segments. It sits
+   behind the buttons (which stay the interactive, focusable elements) and is
+   positioned in the strip's scroll-content coordinates so it travels with the
+   row when the strip scrolls. */
+.workspaces__indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  width: var(--indicator-width);
+  height: var(--indicator-height);
+  border-radius: 7px;
+  background: var(--dash-surface);
+  box-shadow: var(--dash-shadow-sm);
+  opacity: var(--indicator-opacity);
+  pointer-events: none;
+  transform: translate3d(var(--indicator-x), var(--indicator-y), 0);
+  will-change: transform, width, height;
+}
+.workspaces__indicator.is-ready {
+  transition:
+    transform var(--dash-slow) var(--dash-ease),
+    width var(--dash-slow) var(--dash-ease),
+    height var(--dash-slow) var(--dash-ease),
+    opacity var(--dash-fast) var(--dash-ease);
+}
+
 .workspace {
   position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -1294,15 +1402,13 @@ onUnmounted(() => {
     0 0 0 4px var(--dash-accent-ring);
 }
 
-/* The chip lifts off the track on its own white surface. Elevation and ink
-   weight carry the selection; no fill, no ring, no second accent colour in the
-   busiest strip of the app. */
+/* The chip's white surface and lift live on `.workspaces__indicator`; the
+   active button only changes ink. Keeping the font weight unchanged means the
+   button keeps its width while the indicator travels between segments. */
 .workspace--active,
 .workspace--active:hover {
-  background: var(--dash-surface);
+  background: transparent;
   color: var(--dash-ink);
-  font-weight: 600;
-  box-shadow: var(--dash-shadow-sm);
 }
 
 .workspace--loading {
@@ -1342,6 +1448,7 @@ onUnmounted(() => {
 .workspaces__fade {
   position: sticky;
   right: -4px;
+  z-index: 2;
   align-self: stretch;
   width: 28px;
   margin-left: -28px;
@@ -1378,6 +1485,29 @@ onUnmounted(() => {
 .icon-btn:hover {
   color: var(--dash-ink);
   background: var(--dash-n-50);
+}
+
+/* Theme toggle glyph: the moon and sun trade places with a short turn/scales
+   rather than popping. `mode="out-in"` hands off from one glyph to the other
+   over the shared fast token, and reduced motion collapses both durations. */
+.theme-toggle__glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.theme-glyph-enter-active,
+.theme-glyph-leave-active {
+  transition:
+    opacity var(--dash-fast) var(--dash-ease),
+    transform var(--dash-fast) var(--dash-ease);
+}
+.theme-glyph-enter-from {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.5);
+}
+.theme-glyph-leave-to {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.5);
 }
 
 /* A failed check is not a count, so it tints the glyph rather than claiming a
@@ -1902,6 +2032,7 @@ onUnmounted(() => {
 
 /* ── Groups ── */
 .app-nav__body {
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -1914,6 +2045,50 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   align-items: center;
+}
+
+/* The selected row's wash and gutter bar move as one surface. Its geometry is
+   measured from the active `.nav-item`, so both the expanded row and the
+   collapsed disc are covered without re-deriving sizes here. The bar sits in
+   the rail's gutter (the 12px/14px offsets below resolve to the drawer edge). */
+.nav-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  width: var(--indicator-width);
+  height: var(--indicator-height);
+  border-radius: var(--dash-r-lg);
+  background: var(--nav-accent-soft);
+  opacity: var(--indicator-opacity);
+  pointer-events: none;
+  transform: translate3d(var(--indicator-x), var(--indicator-y), 0);
+  will-change: transform, width, height;
+}
+.nav-indicator.is-ready {
+  transition:
+    transform var(--dash-slow) var(--dash-ease),
+    width var(--dash-slow) var(--dash-ease),
+    height var(--dash-slow) var(--dash-ease),
+    opacity var(--dash-fast) var(--dash-ease);
+}
+.nav-indicator::before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 20px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--nav-accent);
+}
+.app-nav__body--mini .nav-indicator {
+  border-radius: var(--dash-r-pill);
+}
+.app-nav__body--mini .nav-indicator::before {
+  left: -14px;
+  height: 22px;
 }
 
 /* The gap between groups is the rail's main height budget: five of them at the
@@ -1968,6 +2143,7 @@ onUnmounted(() => {
    quiet. Hover is the only thing that draws a surface. */
 .nav-item {
   position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -2014,45 +2190,19 @@ onUnmounted(() => {
   color: var(--nav-ink);
 }
 
-/* The selected row now carries a wash of the accent rather than nothing at all.
-   It is a tint over the navy — light enough that a column of rows never turns
-   into a column of blue blocks, strong enough that the eye finds the current
-   page without reading a single label. */
+/* The selected row's wash and gutter bar live on `.nav-indicator`; the row
+   itself stays transparent so the single indicator can travel between rows. */
 .nav-item--active {
-  background: var(--nav-accent-soft);
+  background: transparent;
   color: var(--nav-ink);
 }
 .nav-item--active:hover {
-  background: rgba(91, 140, 255, 0.19);
+  background: rgba(91, 140, 255, 0.08);
 }
 /* Active glyphs take the accent; the label stays white, so the row is marked
    twice without either signal getting loud. */
 .nav-item--active .nav-item__icon {
   color: #a9c4ff;
-}
-
-/* The selection bar. Now that the row itself is washed, the bar moves out of
-   the item and into the rail's gutter, flush with the drawer's own left edge —
-   inside the row it would have to follow the pill's 12px corner and come out a
-   thin crescent. Centred and short rather than full height, because it is now
-   the second mark on the row, not the only one. */
-.nav-item--active::before {
-  content: '';
-  position: absolute;
-  left: -12px;
-  top: 50%;
-  transform: translateY(-50%);
-  height: 20px;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: var(--nav-accent);
-}
-
-/* Collapsed the row is a 44px disc centred in a 72px rail, so the offset is
-   larger — but it resolves to the same place: flush with the rail's edge. */
-.nav-item--mini.nav-item--active::before {
-  left: -14px;
-  height: 22px;
 }
 
 .nav-item:focus-visible {
@@ -2513,6 +2663,12 @@ onUnmounted(() => {
   }
   .account {
     padding: 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspaces {
+    scroll-behavior: auto;
   }
 }
 </style>
