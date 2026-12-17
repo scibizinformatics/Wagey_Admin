@@ -67,9 +67,11 @@ const routes = [
         component: () => import('pages/AccessCardsPage.vue'),
       },
       {
+        // The tap log now lives as a tab of the merged Access cards page.
+        // Kept as a redirect so old links and bookmarks still land on it.
         path: 'card-taps',
         name: 'card-taps',
-        component: () => import('pages/CardTapsPage.vue'),
+        redirect: { name: 'access-cards', query: { tab: 'taps' } },
       },
       {
         path: 'devices',
