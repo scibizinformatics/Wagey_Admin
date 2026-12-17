@@ -184,7 +184,7 @@
 
 <script setup>
 /**
- * Desktop and laptop view of the announcement board. Below 1024px the page
+ * Desktop and laptop view of the announcement board. At 1024px and below the page
  * swaps this for AnnouncementCardList.
  *
  * Rows arrive carrying `_state`, `_type`, `_audience` and `_files` from the page,

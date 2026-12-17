@@ -145,7 +145,7 @@
 <script setup>
 /**
  * Tablet and phone view of the announcement board, standing in for
- * AnnouncementTable below 1024px. Six columns become one card per announcement,
+ * AnnouncementTable at 1024px and below. Six columns become one card per announcement,
  * so nothing has to scroll sideways.
  */
 import { chipClass, messagePreview, windowLabel, windowNote } from './announcementStatus'

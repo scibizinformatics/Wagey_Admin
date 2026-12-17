@@ -141,7 +141,7 @@
 
 <script setup>
 /**
- * Tablet and phone view of the access-card roll, swapped in below 1024px.
+ * Tablet and phone view of the access-card roll, swapped in at 1024px and below.
  *
  * Reads the same normalised rows as AccessCardTable, from
  * `composables/utils/accessCards.js` — which is the point of that module: the

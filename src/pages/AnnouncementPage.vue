@@ -59,7 +59,7 @@
 
       <!-- ── Board ─────────────────────────────────────────────────────────
            Toolbar band, then the table on laptops and up, then the card list
-           below 1024px where six columns scrolled sideways. -->
+           at 1024px and below where six columns scrolled sideways. -->
       <section class="ann-surface">
         <div class="ann-toolbar">
           <q-input
@@ -282,7 +282,7 @@
 <script setup>
 import PageShell from '@/components/layout/PageShell.vue'
 import { computed, onMounted, ref, watch } from 'vue'
-import { useQuasar } from 'quasar'
+import { useIsTablet } from '@/composables/useBreakpoint'
 import { useToast } from 'src/composables/useToast'
 import {
   NO_COMPANY,
@@ -307,7 +307,7 @@ import {
   typeMeta,
 } from '@/components/pages/Announcement/announcementStatus'
 
-const $q = useQuasar()
+const isTablet = useIsTablet()
 const toast = useToast()
 
 // ─── Composables ──────────────────────────────────────────────────────────────
@@ -385,9 +385,9 @@ watch(recipients, (list) => {
   users.value = [...byId.values()]
 })
 
-// The card list takes over from the table below 1024px, the same breakpoint the
+// The card list takes over from the table at 1024px and below, the same breakpoint the
 // contributions page switches on.
-const isNarrow = computed(() => $q.screen.lt.md)
+const isNarrow = isTablet
 
 const companyName = computed(() => company.value?.name || '')
 
@@ -839,7 +839,7 @@ onMounted(loadAnnouncements)
 
 /* Every page header in the app carries the same title metrics, including the
    one step down at tablet width. See EmployeesPage's .emp-head__title. */
-@media (max-width: 1023px) {
+@media (max-width: 1024px) {
   .ann-head__title {
     font-size: 20px;
   }
@@ -1119,7 +1119,7 @@ onMounted(loadAnnouncements)
 }
 
 /* ── Tablet ── */
-@media (max-width: 1023px) {
+@media (max-width: 1024px) {
   .ann-head {
     flex-direction: column;
     align-items: stretch;

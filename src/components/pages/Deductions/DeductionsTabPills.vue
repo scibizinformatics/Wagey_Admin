@@ -148,7 +148,7 @@ const tabs = [
    segments share it equally, so it reads as a row of tabs rather than a floating
    cluster. Under 420px the labels give way to their icons; the counts go first,
    since the panel header still carries the total. */
-@media (max-width: 1023px) {
+@media (max-width: 1024px) {
   .seg {
     display: flex;
     width: 100%;

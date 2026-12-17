@@ -170,7 +170,7 @@
 
 <script setup>
 /**
- * Desktop view of the device roll. Below 1024px the page swaps this for
+ * Desktop view of the device roll. At 1024px and below the page swaps this for
  * DeviceCardList — six columns inside a tablet's content width means a sideways
  * scroll on every row.
  *
@@ -180,7 +180,7 @@
  *
  * Nothing here writes. The row menu's verbs are re-emitted upward rather than
  * acted on, so the one place that answers "are you sure?" — with a required
- * reason — is the page, for both this renderer and the card list below 1024px.
+ * reason — is the page, for both this renderer and the card list at 1024px and below.
  */
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
 import RowMenu from '@/components/common/RowMenu.vue'

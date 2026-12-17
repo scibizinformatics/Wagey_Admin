@@ -424,10 +424,18 @@ $separator-size: 1px;
 // ADMIN SETTINGS TABLES - Global rounded corners (bypasses Vue scoped CSS)
 // ============================================================================
 .settings-table,
-.settings-table .q-table__container,
-.settings-table .q-table__middle {
+.settings-table .q-table__container {
   border-radius: 12px !important;
   overflow: hidden !important;
+}
+
+/* Keep the middle a scrollport. Quasar gives `.q-table__middle` `overflow:
+   auto` for a reason: a table wider than its panel (Contract Types, and any
+   wide table on a narrow tablet column) scrolls here. Clipping this element
+   made those columns unreachable instead of scrollable, and with wrapped cells
+   the ordinary tables no longer need it clipped to keep the rounded corners. */
+.settings-table .q-table__middle {
+  border-radius: 12px !important;
 }
 
 .settings-table table {

@@ -59,7 +59,7 @@
 
       <!-- ── Queue ─────────────────────────────────────────────────────────
            Toolbar band, then the table on laptops and up, then the card list
-           below 1024px where seven columns would have scrolled sideways. -->
+           at 1024px and below where seven columns would have scrolled sideways. -->
       <section class="inv-surface">
         <div class="inv-toolbar">
           <q-input
@@ -144,7 +144,8 @@
 <script setup>
 import PageShell from '@/components/layout/PageShell.vue'
 import { computed, onMounted, ref } from 'vue'
-import { useQuasar, copyToClipboard } from 'quasar'
+import { copyToClipboard } from 'quasar'
+import { useIsTablet } from '@/composables/useBreakpoint'
 import { useInvites } from '@/composables/page/useInvites'
 import { useCompany } from '@/composables/page/useCompany'
 import { extractErrorMessage } from '@/composables/utils/http'
@@ -157,7 +158,7 @@ import { inviteState, roleLabel } from '@/components/pages/Invite/inviteStatus'
 import { normalizeEmail } from '@/components/pages/Invite/inviteEmails'
 import { useToast } from '@/composables/useToast'
 
-const $q = useQuasar()
+const isTablet = useIsTablet()
 const toast = useToast()
 
 // ─── Composables ──────────────────────────────────────────────────────────────
@@ -178,9 +179,9 @@ const loadError = ref('')
 const userRoleOptions = ref([])
 const loadingRoles = ref(false)
 
-// The card list takes over from the table below 1024px, the same breakpoint the
+// The card list takes over from the table at 1024px and below, the same breakpoint the
 // contributions page switches on.
-const isNarrow = computed(() => $q.screen.lt.md)
+const isNarrow = isTablet
 
 const companyName = computed(() => company.value?.name || '')
 
@@ -395,7 +396,7 @@ onMounted(async () => {
 
 /* Every page header in the app carries the same title metrics, including the
    one step down at tablet width. See EmployeesPage's .emp-head__title. */
-@media (max-width: 1023px) {
+@media (max-width: 1024px) {
   .inv-head__title {
     font-size: 20px;
   }
@@ -571,7 +572,7 @@ onMounted(async () => {
 /* ── Tablet ──
    Header stacks, actions take the full width, and the toolbar's three parts go
    to two rows: search and filter share a line, the count sits under them. */
-@media (max-width: 1023px) {
+@media (max-width: 1024px) {
   .inv-head {
     flex-direction: column;
     align-items: stretch;

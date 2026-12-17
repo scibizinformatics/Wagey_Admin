@@ -12,7 +12,7 @@
     :skeleton-rows="6"
   >
     <div class="thirteenth">
-      <DashTable class="thirteenth__table" :columns="columns" :rows="data.monthly" row-key="month" :min-width="320">
+      <DashTable class="thirteenth__table" :columns="columns" :rows="data.monthly" row-key="month" :min-width="300">
         <template #cell-basic_pay="{ row }">{{ fmtCurrency(row.basic_pay) }}</template>
         <template #cell-accrued="{ row }">{{ fmtCurrency(row.accrued) }}</template>
       </DashTable>
@@ -133,9 +133,36 @@ function fmtCurrency(n) {
   color: var(--dash-accent);
 }
 
+/* Tablet: the three running totals become a compact strip of tiles above the
+   month table instead of a tall side column, so the table keeps the full width
+   and the summary still reads at a glance. */
 @media (max-width: 1024px) {
   .thirteenth {
     grid-template-columns: 1fr;
+  }
+  .summary {
+    order: -1;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 8px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+  }
+  .summary__row {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 2px;
+    padding: 10px 12px;
+    background: var(--dash-n-25);
+    border: 1px solid var(--dash-line);
+    border-radius: var(--dash-r-md);
+  }
+  .summary__row--lead {
+    padding-top: 10px;
+    border-top: 1px solid var(--dash-line);
   }
 }
 </style>

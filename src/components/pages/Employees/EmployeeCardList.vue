@@ -177,7 +177,7 @@
  * The employee list as cards, used at tablet width and below.
  *
  * The table needs roughly 700–1000px depending on how many leave types are
- * configured. Below 1024px, once the navigation rail has taken its share, that
+ * configured. At 1024px and below, once the navigation rail has taken its share, that
  * width does not exist — the old page answered this with a horizontal scrollbar,
  * which hides half the columns behind a gesture nobody discovers. Each record
  * becomes a card instead, so every field stays visible and nothing scrolls

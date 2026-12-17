@@ -96,7 +96,7 @@
  * employer+employee total) drop at 1440 and the deduction-case count at 1280,
  * leaving month / due / deducted / undeducted / collected at every table width.
  * The previous version kept all eight at every size and shrank its own type to
- * 10px to cope. Below 1024 the page swaps this table for a card list, so nothing
+ * 10px to cope. At 1024px and below the page swaps this table for a card list, so nothing
  * here needs to survive a phone.
  */
 import { computed } from 'vue'

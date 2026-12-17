@@ -157,9 +157,9 @@
         />
       </div>
 
-      <!-- Cards below 1024px, table above. -->
+      <!-- Cards at 1024px and below, table above. -->
       <CardTapsCardList
-        v-if="$q.screen.lt.md"
+        v-if="isTablet"
         :rows="displayRows"
         :loading="loading"
         :is-filtered="activeFilters.length > 0"
@@ -206,7 +206,7 @@
         <q-pagination
           :model-value="pagination.page"
           :max="totalPages"
-          :max-pages="$q.screen.lt.md ? 3 : 6"
+          :max-pages="isTablet ? 3 : 6"
           boundary-numbers
           direction-links
           :ripple="false"
@@ -238,7 +238,7 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { useQuasar } from 'quasar'
+import { useIsTablet } from '@/composables/useBreakpoint'
 import { useCompany } from '@/composables/page/useCompany'
 import { useCardTaps } from '@/composables/page/useCardTaps'
 import { useEmployees } from '@/composables/page/useEmployees'
@@ -250,7 +250,7 @@ import CardTapsTable from '@/components/pages/CardTaps/CardTapsTable.vue'
 import CardTapsCardList from '@/components/pages/CardTaps/CardTapsCardList.vue'
 import CardTapsTapDetailDialog from '@/components/pages/CardTaps/CardTapsTapDetailDialog.vue'
 
-const $q = useQuasar()
+const isTablet = useIsTablet()
 
 const { companyId } = useCompany()
 const { rows, loading, error, fetchCardTaps, reset, clearError } = useCardTaps()
@@ -978,11 +978,11 @@ defineExpose({
 /* ============================================================================
    RESPONSIVE
    ----------------------------------------------------------------------------
-     >= 1024   table
-     < 1024    CardTapsCardList replaces the table; no sideways scroll
+     >= 1025   table
+     <= 1024   CardTapsCardList replaces the table; no sideways scroll
      < 640     day navigator and search go full width, footer stacks
    ========================================================================== */
-@media (max-width: 1023px) {
+@media (max-width: 1024px) {
   .ctp-notices {
     padding: 12px 14px 0;
   }

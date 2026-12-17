@@ -133,6 +133,33 @@
   background: var(--dash-n-400);
 }
 
+/* With cells allowed to wrap the ordinary tables fit their panel, so the
+   horizontal scroll that still exists for wide tables is on QTable's own
+   `.q-table__middle` scrollport. Paint the same thin track there so a table
+   that does overflow says so. */
+.modern-table-container :deep(.q-table__middle) {
+  scrollbar-width: thin;
+  scrollbar-color: var(--dash-line-strong) transparent;
+}
+
+.modern-table-container :deep(.q-table__middle)::-webkit-scrollbar {
+  height: 8px;
+}
+
+.modern-table-container :deep(.q-table__middle)::-webkit-scrollbar-track {
+  background: var(--dash-n-50);
+  border-top: 1px solid var(--dash-line-soft);
+}
+
+.modern-table-container :deep(.q-table__middle)::-webkit-scrollbar-thumb {
+  background: var(--dash-line-strong);
+  border-radius: var(--dash-r-pill);
+}
+
+.modern-table-container :deep(.q-table__middle)::-webkit-scrollbar-thumb:hover {
+  background: var(--dash-n-400);
+}
+
 /* The card reset, header strip, row rhythm, dividers and the laptop padding
    step now come from `dash-qtable` in src/css/dashboard.scss — every panel's
    QTable carries that class, so a settings table is the same table as the one
@@ -512,7 +539,7 @@
    RESPONSIVE
    ----------------------------------------------------------------------------
    The page handles its own chrome; these are the panel-side steps. Breakpoints
-   line up with the page's (1279 / 1023 / 599) so a panel never restyles itself
+   line up with the page's (1279 / 1024 / 599) so a panel never restyles itself
    halfway through the page's own layout change.
    ============================================================================ */
 
@@ -529,22 +556,34 @@
   }
 }
 
-/* Tablet — the header stacks here rather than at 768: between 768 and 1023 the
-   title and a full-width Add button were still colliding on one line. */
-@media (max-width: 1023px) {
+/* Tablet — the header stays on one row with the actions at their natural
+   width; only when the two units genuinely do not fit does the actions group
+   wrap beneath the title (still right-aligned). Making every Add button 100%
+   wide here turned each panel header into two heavy rows and cost the table
+   vertical space it needed more. The phone below 600px still goes full-width. */
+@media (max-width: 1024px) {
   .table-header {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 10px 12px;
     padding: 12px 14px;
   }
 
+  .table-title-section {
+    flex: 1 1 240px;
+  }
+
   .table-actions {
-    width: 100%;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    width: auto;
+    margin-left: auto;
   }
 
   .add-btn {
-    width: 100%;
+    width: auto;
+    height: 36px;
+    padding: 0 14px;
     justify-content: center;
   }
 
@@ -552,16 +591,49 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  /* Below the rail's breakpoint the tables still hold their columns and scroll
-     inside `.modern-table-container` — the panel content is too varied
-     (geofences, weekly grids, permission chips) for a single card fallback. */
+  .table-header-cell,
+  .table-body-cell {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+
+  .table-body-cell {
+    font-size: 12.5px;
+  }
+
+  /* Touch target: the row menu is a 32px glyph by default, which is below a
+     comfortable tap on a tablet. */
+  .action-menu-btn {
+    min-width: 36px;
+    min-height: 36px;
+  }
+
+  /* No blanket minimum: a four-column settings table fits the tablet's content
+     box and wraps text where needed. Wide matrices (Contract Types, and the
+     contributions tables if their columns demand it) still overflow their own
+     `.modern-table-container` and scroll there, which is where the scroll
+     belongs. */
   .settings-table {
-    min-width: 640px;
+    min-width: 0;
   }
 }
 
 /* Phone */
 @media (max-width: 599px) {
+  .table-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .table-actions {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .add-btn {
+    width: 100%;
+  }
+
   .table-title {
     font-size: 14px;
   }

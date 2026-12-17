@@ -11,7 +11,7 @@
     :skeleton-rows="6"
     scroll
   >
-    <DashTable :columns="columns" :rows="months" row-key="month" :min-width="480">
+    <DashTable :columns="columns" :rows="months" row-key="month" :min-width="440">
       <!-- A month payroll has not reached yet prints an em dash rather than ₱0.
            Nothing having happened in a month is not the same statement as that
            month's payroll being zero, and a zero is what an admin would read and

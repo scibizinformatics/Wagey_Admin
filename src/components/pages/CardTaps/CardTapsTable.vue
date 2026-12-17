@@ -131,7 +131,7 @@
 <script setup>
 /**
  * Card taps as a table, for laptop and desktop. CardTapsCardList takes over
- * below 1024px.
+ * at 1024px and below.
  *
  * Five columns: the employee (or the date, during a single-employee range) and
  * the four facts that describe a day's tapping — first tap, last tap, duration

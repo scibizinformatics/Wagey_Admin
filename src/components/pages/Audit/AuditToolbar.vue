@@ -653,7 +653,7 @@ const rangeReadout = computed(() => {
   background: var(--dash-n-100);
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 1024px) {
   .aud-toolbar {
     padding: 10px 12px;
   }

@@ -256,7 +256,7 @@
           <q-pagination
             v-model="page"
             :max="totalPages"
-            :max-pages="$q.screen.lt.md ? 3 : 6"
+            :max-pages="isTablet ? 3 : 6"
             boundary-numbers
             direction-links
             :ripple="false"
@@ -275,7 +275,7 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useQuasar } from 'quasar'
+import { useIsTablet } from '@/composables/useBreakpoint'
 import jsPDF from 'jspdf'
 import 'jspdf-autotable'
 import PageShell from 'src/components/layout/PageShell.vue'
@@ -301,7 +301,7 @@ import { emptyCashAdvanceSummary, summariseCashAdvance } from 'src/composables/u
 
 const router = useRouter()
 const route = useRoute()
-const $q = useQuasar()
+const isTablet = useIsTablet()
 
 const toast = useToast()
 const { companyId } = useCompany()
@@ -1914,7 +1914,7 @@ watch(
 }
 
 /* ── Responsive ── */
-@media (max-width: 1023px) {
+@media (max-width: 1024px) {
   .disb-head__title {
     font-size: 20px;
   }

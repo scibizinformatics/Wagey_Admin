@@ -361,7 +361,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
   padding: 0;
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 1024px) {
   .acc-head__title {
     font-size: 20px;
   }

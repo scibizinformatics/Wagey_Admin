@@ -336,7 +336,7 @@ function goBack() {
   background: var(--dash-brand-hover);
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 1024px) {
   .step-head__title {
     font-size: 20px;
   }

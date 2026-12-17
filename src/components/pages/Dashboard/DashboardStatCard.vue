@@ -187,14 +187,17 @@ const markColor = computed(() => props.iconColor || props.valueColor || 'var(--d
 
 @media (max-width: 1024px) {
   .stat {
-    padding: 10px 12px 11px;
+    padding: 11px 12px 12px;
     gap: 4px;
   }
   .stat__label {
     white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
   }
   .stat__value {
-    font-size: 19px;
+    font-size: 18px;
   }
   .stat__value-row {
     min-height: 22px;

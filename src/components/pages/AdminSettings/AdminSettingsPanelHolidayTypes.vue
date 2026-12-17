@@ -51,6 +51,7 @@
           :columns="columns"
           row-key="id"
           flat
+          wrap-cells
           class="dash-qtable settings-table"
           hide-pagination
           :rows-per-page-options="[0]"
@@ -975,7 +976,7 @@ onMounted(fetchHolidayTypes)
   text-transform: none;
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 1024px) {
   .ht-desc,
   .ht-chain-cell {
     max-width: 220px;

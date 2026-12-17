@@ -1156,7 +1156,7 @@ const cellDrawsOnlyHoliday = (userId, dayIdx) =>
 
 /* Tablet: the week no longer fits, so it scrolls horizontally — but with the
    employee column pinned, which is what makes that scroll usable. */
-@media (max-width: 1023px) {
+@media (max-width: 1024px) {
   .grid-wrap {
     --who-w: 152px;
     --day-w: 112px;

@@ -83,12 +83,12 @@
           @refresh="refresh"
         />
 
-        <!-- Cards below 1024px, table above — the same threshold Attendance,
+        <!-- Cards at 1024px and below, table above — the same threshold Attendance,
              Manning and Contributions use. Both renderers take the same source
              descriptor, so a contract change cannot read as a shift one on a
              phone while reading correctly on a desktop. -->
         <AuditCardList
-          v-if="$q.screen.lt.md"
+          v-if="isTablet"
           :rows="displayRows"
           :loading="loading"
           :is-filtered="isFiltered && !needsEmployee"
@@ -132,7 +132,7 @@
           <q-pagination
             v-model="page"
             :max="totalPages"
-            :max-pages="$q.screen.lt.md ? 3 : 6"
+            :max-pages="isTablet ? 3 : 6"
             boundary-numbers
             direction-links
             :ripple="false"
@@ -206,7 +206,7 @@
  * filter left set would show an empty table with no visible reason why.
  */
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { useQuasar } from 'quasar'
+import { useIsTablet } from '@/composables/useBreakpoint'
 import { useCompany } from 'src/composables/page/useCompany'
 import { useAssignmentHistory } from 'src/composables/page/useAssignmentHistory'
 import { useAttendanceHistory } from 'src/composables/page/useAttendanceHistory'
@@ -241,7 +241,7 @@ import AuditToolbar from '@/components/pages/Audit/AuditToolbar.vue'
 import AuditTable from '@/components/pages/Audit/AuditTable.vue'
 import AuditCardList from '@/components/pages/Audit/AuditCardList.vue'
 
-const $q = useQuasar()
+const isTablet = useIsTablet()
 const { companyId } = useCompany()
 const { notifyLoaded } = useLoadedToast()
 
@@ -876,7 +876,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
   background: var(--dash-accent-bg);
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 1024px) {
   .aud-foot {
     padding: 10px 12px;
   }

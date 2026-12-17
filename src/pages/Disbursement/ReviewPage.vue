@@ -2673,7 +2673,7 @@ async function releaseEmployee(row) {
   white-space: nowrap;
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 1024px) {
   .action-note {
     display: none;
   }

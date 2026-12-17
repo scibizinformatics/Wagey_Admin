@@ -115,7 +115,7 @@
 <script setup>
 /**
  * Tablet and phone view of the invitation queue, standing in for InviteTable
- * below 1024px. Same rows, same derived state — the seven columns become one
+ * at 1024px and below. Same rows, same derived state — the seven columns become one
  * card per invite so nothing has to scroll sideways.
  */
 import { chipClass, formatDate, inviteInitials, relativeDay, daysUntil } from './inviteStatus'

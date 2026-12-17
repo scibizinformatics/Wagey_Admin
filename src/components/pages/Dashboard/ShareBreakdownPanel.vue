@@ -10,7 +10,7 @@
     skeleton="table"
     :skeleton-rows="5"
   >
-    <DashTable :columns="columns" :rows="rows" row-key="name" :min-width="380">
+    <DashTable :columns="columns" :rows="rows" row-key="name" :min-width="300">
       <template #cell-name="{ row, index }">
         <span class="name">
           <span class="dash-swatch" :style="{ background: seriesColor(index) }" />

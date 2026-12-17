@@ -98,7 +98,7 @@
 /**
  * Card taps as cards, for tablet width and below.
  *
- * The table answers 1024px up; a panel of cards keeps every reading at full size
+ * The table answers at 1025px and up; a panel of cards keeps every reading at full size
  * without the sideways scroll a seven-column table would demand below that.
  */
 import { durationDecimalHoursLabelOf, tapCount } from '@/composables/utils/cardTaps'

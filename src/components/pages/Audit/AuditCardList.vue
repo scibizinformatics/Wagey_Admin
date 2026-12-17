@@ -158,7 +158,7 @@
 
 <script setup>
 /**
- * Tablet and phone view of an audit trail, swapped in below 1024px.
+ * Tablet and phone view of an audit trail, swapped in at 1024px and below.
  *
  * Reads the same normalised rows as AuditTable, from
  * `composables/utils/auditRows.js` — which is the point of that module: the two

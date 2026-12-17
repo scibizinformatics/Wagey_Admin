@@ -498,7 +498,7 @@ watch(internalShow, (open) => {
   color: var(--dash-critical);
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 1024px) {
   .detail-grid-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

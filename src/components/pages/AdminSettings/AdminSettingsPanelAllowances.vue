@@ -51,6 +51,7 @@
           :columns="columns"
           row-key="id"
           flat
+          wrap-cells
           class="dash-qtable settings-table"
           hide-pagination
           :rows-per-page-options="[0]"

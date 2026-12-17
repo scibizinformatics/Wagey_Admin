@@ -54,6 +54,7 @@
           :columns="columns"
           row-key="id"
           flat
+          wrap-cells
           class="dash-qtable settings-table"
           hide-pagination
           :rows-per-page-options="[0]"
@@ -474,7 +475,7 @@ onMounted(fetchCategories)
   text-transform: none;
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 1024px) {
   .ct-desc {
     max-width: 220px;
   }

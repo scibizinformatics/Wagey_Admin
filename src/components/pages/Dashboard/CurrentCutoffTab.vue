@@ -254,7 +254,16 @@ function onOpenCurrentCutoff() {
   font-weight: 600;
 }
 
+/* Tablet: the pipeline and its four-figure roll-up stay side by side while the
+   content box has room for both — stacking them turned the lead element into a
+   full screen of rows. The rail is the wider of the two. */
 @media (max-width: 1024px) {
+  .cutoff__lead {
+    grid-template-columns: minmax(0, 1.55fr) minmax(230px, 1fr);
+  }
+}
+
+@media (max-width: 840px) {
   .cutoff__lead {
     grid-template-columns: 1fr;
   }

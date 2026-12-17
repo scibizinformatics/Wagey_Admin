@@ -219,7 +219,7 @@
 <script setup>
 /**
  * The employee list as a table, used on laptop and desktop.
- * EmployeeCardList takes over below 1024px.
+ * EmployeeCardList takes over at 1024px and below.
  *
  * The visible leave-balance columns scale with viewport width. With three leave
  * types configured the full table needs roughly 1000px, which does not exist on
@@ -337,7 +337,7 @@ const isLoadingContract = (employee) => props.loadingContractIds.has(employee.id
 const isLoadingBalance = (employee) => props.loadingBalanceIds.has(employee.id)
 
 // Column widths, tightened so the table genuinely fits its narrowest supported
-// viewport. At 1024px the content box is about 728px after the navigation rail
+// viewport. At 1025px the content box is about 728px after the navigation rail
 // and page padding; with one leave column these sum to roughly 664px, which
 // leaves headroom instead of overflowing by a few pixels and re-introducing the
 // horizontal scrollbar this redesign set out to remove.
@@ -539,8 +539,8 @@ const columns = computed(() => [
   background: var(--dash-n-100);
 }
 
-/* Laptop (1024–1279) runs the table at its tightest: one leave column, less cell
-   padding, and a shorter role clamp. Below 1024 the card list takes over, so
+/* Laptop (1025–1279) runs the table at its tightest: one leave column, less cell
+   padding, and a shorter role clamp. At 1024px and below the card list takes over, so
    nothing here has to survive narrower than this. */
 @media (max-width: 1279px) {
   .emp-table-wrap {

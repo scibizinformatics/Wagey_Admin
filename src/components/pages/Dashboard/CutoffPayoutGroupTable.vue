@@ -25,7 +25,14 @@
             <q-icon :name="channelIcon(props.row.disbursement_type)" size="15px" class="group__icon" />
             <div class="group__info">
               <span class="group__name">{{ props.row.payout_group }}</span>
-              <span class="group__range dash-num">{{ props.row.date_range }}</span>
+              <span class="group__meta">
+                <span class="group__range dash-num">{{ props.row.date_range }}</span>
+                <span v-if="isTablet" class="group__channel">· {{ props.row.disbursement_type }}</span>
+              </span>
+              <span v-if="isCompact" class="group__progress dash-num">
+                Reviewed {{ props.row.reviewed ?? 0 }}/{{ props.row.employees ?? 0 }} · Ack
+                {{ props.row.acknowledged ?? 0 }}/{{ props.row.employees ?? 0 }}
+              </span>
             </div>
           </div>
           <div v-if="props.row.notes?.length" class="group__notes">
@@ -70,6 +77,8 @@
 
 <script setup>
 import { ref, computed, watch } from 'vue'
+import { useQuasar } from 'quasar'
+import { useIsTablet } from '@/composables/useBreakpoint'
 import { filterCutoffPayoutGroups } from '@/composables/utils/cutoffPayoutGroups'
 import CutoffStatusBadge from '@/components/pages/Dashboard/CutoffStatusBadge.vue'
 import DashSkeleton from '@/components/pages/Dashboard/DashSkeleton.vue'
@@ -93,15 +102,64 @@ function channelIcon(ch) {
   return map[ch] ?? 'payments'
 }
 
-const columns = [
-  { name: 'payout_group', label: 'Payout group', field: 'payout_group', align: 'left', sortable: true, classes: 'col-group', headerClasses: 'col-group' },
-  { name: 'disbursement_type', label: 'Channel', field: 'disbursement_type', align: 'left', sortable: true, classes: 'col-channel', headerClasses: 'col-channel' },
-  { name: 'employees', label: 'Employees', field: 'employees', align: 'right', sortable: true, classes: 'col-num', headerClasses: 'col-num' },
-  { name: 'reviewed', label: 'Reviewed', field: 'reviewed', align: 'left', sortable: true, classes: 'col-progress', headerClasses: 'col-progress' },
-  { name: 'acknowledged', label: 'Acknowledged', field: 'acknowledged', align: 'left', sortable: true, classes: 'col-progress', headerClasses: 'col-progress' },
-  { name: 'payroll_amount', label: 'Payroll amount', field: 'payroll_amount', align: 'right', sortable: true, classes: 'col-amount', headerClasses: 'col-amount' },
-  { name: 'status', label: 'Status', field: 'status', align: 'left', sortable: true, classes: 'col-status', headerClasses: 'col-status' },
+const $q = useQuasar()
+const isTablet = useIsTablet()
+// Narrower than tablet landscape (a portrait tablet's content box is roughly
+// 500px even with the rail open): keep only the three columns a reader scans
+// first and fold the channel and progress fractions under the group name.
+const isCompact = computed(() => $q.screen.width <= 900)
+
+const column = (name, label, field, align, className) => ({
+  name,
+  label,
+  field,
+  align,
+  sortable: true,
+  classes: className,
+  headerClasses: className,
+})
+
+const GROUP = column('payout_group', 'Payout group', 'payout_group', 'left', 'col-group')
+const CHANNEL = column('disbursement_type', 'Channel', 'disbursement_type', 'left', 'col-channel')
+const EMPLOYEES = column('employees', 'Employees', 'employees', 'right', 'col-num')
+const REVIEWED = column('reviewed', 'Reviewed', 'reviewed', 'left', 'col-progress')
+const ACKNOWLEDGED = column(
+  'acknowledged',
+  'Acknowledged',
+  'acknowledged',
+  'left',
+  'col-progress',
+)
+const AMOUNT = column(
+  'payroll_amount',
+  'Payroll amount',
+  'payroll_amount',
+  'right',
+  'col-amount',
+)
+const STATUS = column('status', 'Status', 'status', 'left', 'col-status')
+
+// Desktop keeps all seven columns. A 1024px tablet has ~724px beside the panel
+// padding, which does not hold all seven at readable widths — dropping Channel
+// (its icon and name move under the group name) is enough for the remaining six
+// to fit without sideways scroll.
+const tabletColumns = [GROUP, EMPLOYEES, REVIEWED, ACKNOWLEDGED, AMOUNT, STATUS]
+const compactColumns = [GROUP, AMOUNT, STATUS]
+const desktopColumns = [
+  GROUP,
+  CHANNEL,
+  EMPLOYEES,
+  REVIEWED,
+  ACKNOWLEDGED,
+  AMOUNT,
+  STATUS,
 ]
+
+const columns = computed(() => {
+  if (isCompact.value) return compactColumns
+  if (isTablet.value) return tabletColumns
+  return desktopColumns
+})
 
 const filteredRows = computed(() =>
   filterCutoffPayoutGroups(props.groups, {
@@ -211,9 +269,26 @@ function onRequest(pp) {
   color: var(--dash-ink);
   font-size: 13px;
 }
+.group__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  font-size: 12px;
+  color: var(--dash-ink-3);
+}
 .group__range {
   font-size: 12px;
   color: var(--dash-ink-3);
+}
+.group__channel {
+  font-size: 12px;
+  color: var(--dash-ink-3);
+  white-space: nowrap;
+}
+.group__progress {
+  font-size: 11.5px;
+  color: var(--dash-ink-4);
+  white-space: nowrap;
 }
 .group__notes {
   display: flex;
@@ -248,10 +323,44 @@ function onRequest(pp) {
   color: var(--dash-ink);
 }
 
+/* The table's own scrollport (`.q-table__middle`) is what actually scrolls on
+   QTable, so the visible track is painted there rather than on the wrapper —
+   the same treatment as `.dash-scroll-x`, for the widths below the compact
+   layout where six columns still overflow. */
+.payout__table :deep(.q-table__middle) {
+  scrollbar-width: thin;
+  scrollbar-color: var(--dash-line-strong) transparent;
+}
+.payout__table :deep(.q-table__middle)::-webkit-scrollbar {
+  height: 8px;
+}
+.payout__table :deep(.q-table__middle)::-webkit-scrollbar-track {
+  background: var(--dash-n-50);
+  border-top: 1px solid var(--dash-line-soft);
+}
+.payout__table :deep(.q-table__middle)::-webkit-scrollbar-thumb {
+  background: var(--dash-line-strong);
+  border-radius: var(--dash-r-pill);
+}
+
 @media (max-width: 1024px) {
   .payout {
     padding: 0 var(--dash-pad-x) 4px;
-    overflow-x: auto;
+  }
+  .payout__table :deep(.col-group) {
+    min-width: 150px;
+  }
+  .payout__table :deep(.col-num) {
+    min-width: 58px;
+  }
+  .payout__table :deep(.col-progress) {
+    min-width: 80px;
+  }
+  .payout__table :deep(.col-amount) {
+    min-width: 92px;
+  }
+  .payout__table :deep(.col-status) {
+    min-width: 104px;
   }
 }
 </style>

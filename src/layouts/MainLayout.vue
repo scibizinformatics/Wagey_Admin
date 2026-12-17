@@ -125,18 +125,6 @@
                       flat
                       round
                       dense
-                      icon="refresh"
-                      size="11px"
-                      class="notif__icon-btn"
-                      :loading="isInitialLoad"
-                      @click="requestRefresh"
-                    >
-                      <q-tooltip>Refresh</q-tooltip>
-                    </q-btn>
-                    <q-btn
-                      flat
-                      round
-                      dense
                       icon="close"
                       size="11px"
                       class="notif__icon-btn"
@@ -551,6 +539,7 @@ import IssueDrawer from '@/components/layout/IssueDrawer.vue'
 import { useToast } from '@/composables/useToast'
 import { useTheme } from '@/composables/useTheme'
 import { useActiveIndicator } from '@/composables/useActiveIndicator'
+import { useIsTablet } from '@/composables/useBreakpoint'
 
 const $q = useQuasar()
 const toast = useToast()
@@ -686,13 +675,11 @@ const currentUserPicture = ref('')
 const {
   sortedNotifications,
   unreadCount,
-  isInitialLoad,
   isMarkingAsRead,
   isConnected,
   connectionState,
   markAsRead,
   markAllAsRead,
-  requestRefresh,
   reconnect,
   clearNotifications,
   cleanup: cleanupNotifications,
@@ -865,11 +852,11 @@ function notifTint(notif) {
   return NOTIF_TINTS[key] ?? 'var(--dash-neutral-mark)'
 }
 
-// Breakpoints: <768 mobile (overlay), 768-1023 tablet, 1024-1439 desktop, >=1440 large desktop
+// Breakpoints: <768 mobile (overlay), 768-1024 tablet, 1025-1439 desktop, >=1440 large desktop
 const drawerWidth = computed(() => {
   const w = $q.screen.width
   if (w < 768) return 272
-  if (w < 1024) return 240
+  if (w <= 1024) return 240
   if (w < 1440) return 264
   return 284
 })
@@ -898,11 +885,12 @@ const issueAriaLabel = computed(() => {
 })
 
 // ─── Collapsing the rail ──────────────────────────────────────────────────────
-// Offered on tablet and below only (Quasar's `lt.md` is < 1024px, matching the
-// breakpoints above). On desktop there is room for the full rail, so trading
-// legible labels for horizontal space nobody needs back is a bad deal — and the
-// collapse control is hidden there rather than merely disabled.
-const canCollapse = computed(() => $q.screen.lt.md)
+// Offered on tablet and below only (the shared inclusive tablet edge: 1024px
+// still counts as tablet, matching the breakpoints above). On desktop there is
+// room for the full rail, so trading legible labels for horizontal space nobody
+// needs back is a bad deal — and the collapse control is hidden there rather
+// than merely disabled.
+const canCollapse = useIsTablet()
 
 // What the rail actually measures right now — the collapse handle is pinned to
 // this so it rides the drawer's edge instead of being re-derived per breakpoint
@@ -1329,7 +1317,7 @@ onUnmounted(() => {
   width: var(--indicator-width);
   height: var(--indicator-height);
   border-radius: 7px;
-  background: var(--dash-surface);
+  background: var(--dash-workspace-active-bg);
   box-shadow: var(--dash-shadow-sm);
   opacity: var(--indicator-opacity);
   pointer-events: none;
@@ -1402,13 +1390,13 @@ onUnmounted(() => {
     0 0 0 4px var(--dash-accent-ring);
 }
 
-/* The chip's white surface and lift live on `.workspaces__indicator`; the
+/* The chip's navy surface and lift live on `.workspaces__indicator`; the
    active button only changes ink. Keeping the font weight unchanged means the
    button keeps its width while the indicator travels between segments. */
 .workspace--active,
 .workspace--active:hover {
   background: transparent;
-  color: var(--dash-ink);
+  color: var(--dash-workspace-active-ink);
 }
 
 .workspace--loading {
@@ -1434,7 +1422,8 @@ onUnmounted(() => {
   color: var(--dash-ink-3);
 }
 .workspace--active .workspace__logo--fallback {
-  background: var(--dash-n-100);
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--dash-workspace-active-ink);
 }
 
 .workspace__name {
@@ -2167,7 +2156,7 @@ onUnmounted(() => {
    glyph rather than a wide rounded rectangle in a 72px rail.
 
    Held at 44px even though the glyph inside is only 19px. Collapsing is offered
-   below 1024px only, which is exactly where the rail is being touched rather
+   at 1024px and below only, which is exactly where the rail is being touched rather
    than clicked, so this is the one place in the shell where the target should
    not shrink with its icon. */
 .nav-item--mini {

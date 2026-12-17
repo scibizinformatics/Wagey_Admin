@@ -114,10 +114,10 @@
           </p>
         </div>
 
-        <!-- Cards below 1024px, table above — the same threshold the Access
+        <!-- Cards at 1024px and below, table above — the same threshold the Access
              Cards and Audit pages switch on. -->
         <DeviceCardList
-          v-if="$q.screen.lt.md"
+          v-if="isTablet"
           :rows="displayRows"
           :loading="loading"
           :is-filtered="isFiltered"
@@ -159,7 +159,7 @@
           <q-pagination
             v-model="page"
             :max="totalPages"
-            :max-pages="$q.screen.lt.md ? 3 : 6"
+            :max-pages="isTablet ? 3 : 6"
             boundary-numbers
             direction-links
             :ripple="false"
@@ -221,7 +221,8 @@
  * at, so the slice is always taken last.
  */
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { useQuasar, copyToClipboard } from 'quasar'
+import { copyToClipboard } from 'quasar'
+import { useIsTablet } from '@/composables/useBreakpoint'
 import PageShell from '@/components/layout/PageShell.vue'
 import DeviceTable from '@/components/pages/Devices/DeviceTable.vue'
 import DeviceCardList from '@/components/pages/Devices/DeviceCardList.vue'
@@ -250,7 +251,7 @@ import {
   getInitials,
 } from 'src/composables/utils/employee'
 
-const $q = useQuasar()
+const isTablet = useIsTablet()
 const toast = useToast()
 const { notifyLoaded } = useLoadedToast()
 const { companyId } = useCompany()
@@ -777,7 +778,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
   background: var(--dash-accent-bg);
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 1024px) {
   .dv-head__title {
     font-size: 20px;
   }

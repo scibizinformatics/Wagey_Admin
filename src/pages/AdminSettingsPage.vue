@@ -60,13 +60,28 @@
           </div>
         </nav>
 
-        <section class="as-surface">
-          <!-- Below the rail's breakpoint the same sections become a
-               wrapping strip. Wrapping, not scrolling: every section stays
-               visible and reachable without a hidden overflow. -->
-          <div class="as-strip" aria-label="Settings sections">
+        <!-- Below the rail's breakpoint the grouped rail becomes a two-tier
+             selector: the groups on top, the active group's sections beneath.
+             It sits outside the surface so it can stay pinned while a long
+             table scrolls, and every section stays visible — wrapping, not
+             hidden behind a scroll. -->
+        <nav class="as-nav" aria-label="Settings sections">
+          <div class="as-nav__groups" role="group" aria-label="Settings groups">
             <button
-              v-for="section in sections"
+              v-for="group in sectionGroups"
+              :key="group.title"
+              type="button"
+              class="as-nav__group"
+              :class="{ 'is-active': activeGroup.title === group.title }"
+              :aria-pressed="activeGroup.title === group.title"
+              @click="selectGroup(group)"
+            >
+              {{ group.title }}
+            </button>
+          </div>
+          <div class="as-nav__sections">
+            <button
+              v-for="section in activeGroup.sections"
               :key="section.name"
               type="button"
               class="as-strip__item"
@@ -78,7 +93,9 @@
               <span>{{ section.label }}</span>
             </button>
           </div>
+        </nav>
 
+        <section class="as-surface">
           <!-- Phone. The pills wrap to several rows of labels
                before the table starts, and dropping the labels leaves icons
                that do not all read on their own — a named picker is one row and
@@ -396,6 +413,21 @@ const activeSection = computed(
   () => sections.find((section) => section.name === activeTab.value) ?? sections[0],
 )
 
+// The group owning the visible section. The tablet selector shows that group's
+// sections, so deep links and picker changes keep the group row in step too.
+const activeGroup = computed(
+  () =>
+    sectionGroups.find((group) => group.sections.some((s) => s.name === activeTab.value)) ??
+    sectionGroups[0],
+)
+
+// Tapping a group lands on its first section; tapping the group already on
+// screen leaves the current section alone rather than jumping to the top of it.
+function selectGroup(group) {
+  if (group.sections.some((s) => s.name === activeTab.value)) return
+  activeTab.value = group.sections[0].name
+}
+
 // A term typed on one section would otherwise carry into the next and hide rows
 // there with no visible cause — the field is per-section, so its value is too.
 watch(activeTab, () => {
@@ -454,7 +486,7 @@ onMounted(applyDeepLink)
 
 /* Every page header in the app carries the same title metrics, including the
    one step down at tablet width. See EmployeesPage's .emp-head__title. */
-@media (max-width: 1023px) {
+@media (max-width: 1024px) {
   .as-head__title {
     font-size: 20px;
   }
@@ -601,8 +633,9 @@ onMounted(applyDeepLink)
 }
 
 /* Only one of the three section pickers is ever on screen: the rail above
-   1280, the strip between 600 and 1279, the select below 600. */
-.as-strip,
+   1280, the grouped two-tier selector between 600 and 1279, the select below
+   600. */
+.as-nav,
 .as-picker {
   display: none;
 }
@@ -622,28 +655,83 @@ onMounted(applyDeepLink)
 
 /* ── Laptop and below ──
    Under 1280 the app's own sidebar plus a 224px rail left the settings tables
-   too little room, so the rail folds into a wrapping strip on the card's top
-   edge and the content takes the full width. */
+   too little room, so the rail folds into a grouped two-tier selector: the
+   groups as a segmented row, the active group's sections underneath. It is its
+   own card above the surface, which keeps the group context the old flat strip
+   dropped. */
 @media (max-width: 1279px) {
   .as-body {
-    grid-template-columns: minmax(0, 1fr);
+    display: flex;
+    flex-direction: column;
+    /* The base grid uses `align-items: start`; in a column flex container that
+       is the horizontal axis, so without this the nav and surface shrink-wrap
+       their content instead of filling the row. */
+    align-items: stretch;
   }
   .as-rail {
     display: none;
   }
-  .as-strip {
+  .as-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    padding: 8px;
+    background: var(--dash-surface);
+    border: 1px solid var(--dash-line);
+    border-radius: var(--dash-r-lg);
+    box-shadow: var(--dash-shadow-xs);
+  }
+  .as-nav__groups {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    background: var(--dash-n-50);
+    border-radius: var(--dash-r-md);
+  }
+  .as-nav__group {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 36px;
+    padding: 6px 8px;
+    border: none;
+    border-radius: var(--dash-r-sm);
+    background: transparent;
+    color: var(--dash-ink-3);
+    font-size: 12.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    transition:
+      background var(--dash-fast) var(--dash-ease),
+      color var(--dash-fast) var(--dash-ease);
+  }
+  .as-nav__group:hover {
+    color: var(--dash-ink-2);
+  }
+  .as-nav__group:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--dash-accent-ring);
+  }
+  .as-nav__group.is-active {
+    background: var(--dash-surface);
+    color: var(--dash-ink);
+    font-weight: 600;
+    box-shadow: var(--dash-shadow-xs);
+  }
+  .as-nav__sections {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    padding: 10px 12px;
-    border-bottom: 1px solid var(--dash-line);
-    background: var(--dash-n-25);
   }
   .as-strip__item {
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    padding: 6px 11px;
+    min-height: 36px;
+    padding: 7px 12px;
     background: var(--dash-surface);
     border: 1px solid var(--dash-line);
     border-radius: var(--dash-r-md);
@@ -671,23 +759,55 @@ onMounted(applyDeepLink)
   }
 }
 
+/* Pin the selector on wider tablet and laptop widths, where its two rows are
+   compact enough to leave the table a full viewport beneath it. On portrait
+   tablets it scrolls away with the page instead of holding a large sticky
+   block over the rows. */
+@media (min-width: 900px) and (max-width: 1279px) {
+  .as-nav {
+    position: sticky;
+    top: calc(var(--header-h, 60px) + 10px);
+    z-index: 6;
+  }
+}
+
 /* ── Tablet ── */
-@media (max-width: 1023px) {
+@media (max-width: 1024px) {
+  .as-head {
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px 14px;
+  }
+  .as-head__titles {
+    flex: 1 1 300px;
+  }
+  .as-head__search {
+    flex: 0 1 300px;
+    min-width: 240px;
+    max-width: 300px;
+    margin-left: auto;
+  }
+  .as-nav {
+    padding: 8px;
+  }
+}
+
+@media (max-width: 700px) {
   .as-head {
     flex-direction: column;
     align-items: stretch;
-    gap: 12px;
   }
   .as-head__search {
     flex: 1 1 auto;
-  }
-  .as-strip {
-    padding: 10px;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    margin-left: 0;
   }
 }
 
 @media (max-width: 599px) {
-  .as-strip {
+  .as-nav {
     display: none;
   }
   .as-picker {
@@ -716,6 +836,7 @@ onMounted(applyDeepLink)
 
 @media (prefers-reduced-motion: reduce) {
   .as-rail__item,
+  .as-nav__group,
   .as-strip__item {
     transition: none;
   }

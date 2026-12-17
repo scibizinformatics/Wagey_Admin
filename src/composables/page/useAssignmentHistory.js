@@ -11,7 +11,7 @@ import { createHistorySource } from 'src/composables/utils/historySource'
  *
  * The row shape and every reading taken from it live in
  * `composables/utils/assignmentHistory.js` — which is also what keeps the table
- * and the card list below 1024px from describing the same change differently.
+ * and the card list at 1024px and below from describing the same change differently.
  *
  * This sits alongside `useAuditLogs.js` rather than inside it. That composable
  * covers the cross-module admin write log (`/audit/admin/logs/`) and one

@@ -61,7 +61,14 @@ export default defineConfig((ctx) => {
     // uses it for inactive items and swaps to the filled variant for the active
     // one, so selection is carried by the glyph's weight rather than by a
     // highlight behind it. Without this extra, every `o_*` icon renders blank.
-    extras: ['roboto-font', 'material-icons', 'material-icons-outlined'],
+    // `material-symbols-outlined` backs the `sym_o_` prefix; its font files are
+    // bundled locally from @quasar/extras, so no CDN download is needed.
+    extras: [
+      'roboto-font',
+      'material-icons',
+      'material-icons-outlined',
+      'material-symbols-outlined',
+    ],
 
     babel: {
       presets: [['@quasar/babel-preset-app', {}]],

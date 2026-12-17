@@ -217,7 +217,7 @@ defineProps({
   color: var(--dash-ink-4);
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 1024px) {
   .man-shifts {
     padding-left: 0;
   }

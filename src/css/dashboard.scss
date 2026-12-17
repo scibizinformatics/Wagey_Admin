@@ -80,6 +80,8 @@
   // light mode and have to diverge in dark, where "dark enough to carry white
   // text" and "light enough to be read as text" are opposite requirements.
   --dash-brand-ink: var(--dash-brand);
+  --dash-workspace-active-bg: #102335;
+  --dash-workspace-active-ink: #ffffff;
   --dash-accent: #2e4fd4;
   --dash-accent-hover: #2743b4;
   --dash-accent-bg: #eef2ff;
@@ -311,6 +313,8 @@ body.body--dark {
   --dash-brand: #2f56c9;
   --dash-brand-hover: #3d66e0;
   --dash-brand-ink: #8fa7ff;
+  --dash-workspace-active-bg: #193d5c;
+  --dash-workspace-active-ink: #ffffff;
   --dash-accent: #8fa7ff;
   --dash-accent-hover: #a6b9ff;
   --dash-accent-bg: #141c33;
@@ -1985,7 +1989,7 @@ body::-webkit-scrollbar {
 // button pair stacks with the primary action on top — at that width a row of
 // two buttons puts the destructive one under the reader thumb.
 
-@media (max-width: 1023px) {
+@media (max-width: 1024px) {
   .dash-modal,
   .dash-modal.q-card {
     width: 100%;

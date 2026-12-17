@@ -3187,7 +3187,7 @@ onUnmounted(() => {
 
 /* Every page header in the app carries the same title metrics, including the
    one step down at tablet width. See EmployeesPage's .emp-head__title. */
-@media (max-width: 1023px) {
+@media (max-width: 1024px) {
   .page-heading {
     font-size: 20px;
   }
@@ -3493,7 +3493,7 @@ onUnmounted(() => {
 }
 
 /* Tablet */
-@media (max-width: 1023px) {
+@media (max-width: 1024px) {
   .page-head {
     flex-direction: column;
     align-items: stretch;

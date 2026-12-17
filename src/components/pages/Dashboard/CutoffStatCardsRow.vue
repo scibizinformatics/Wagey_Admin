@@ -85,15 +85,39 @@ const cardItems = computed(() => [
   gap: var(--dash-gap);
 }
 
+/* Same tablet grid as the page-level KPI row: five cards in 3 + 2 across two
+   rows instead of three rows of two with an orphan. */
 @media (max-width: 1024px) {
   .cutoff-stats-row {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .cutoff-stats-row > * {
+    grid-column: span 2;
+  }
+  .cutoff-stats-row > :nth-child(4):nth-last-child(2),
+  .cutoff-stats-row > :nth-child(5):last-child {
+    grid-column: span 3;
+  }
+}
+
+@media (max-width: 840px) {
+  .cutoff-stats-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cutoff-stats-row > * {
+    grid-column: auto;
+  }
+  .cutoff-stats-row > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 }
 
 @media (max-width: 420px) {
   .cutoff-stats-row {
     grid-template-columns: 1fr;
+  }
+  .cutoff-stats-row > :last-child:nth-child(odd) {
+    grid-column: auto;
   }
 }
 </style>

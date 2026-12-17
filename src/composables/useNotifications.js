@@ -471,10 +471,6 @@ async function markAllAsRead() {
   }
 }
 
-function requestRefresh() {
-  return _ws?.send({ action: 'refresh' })
-}
-
 function clearNotifications() {
   notifications.value = []
   isInitialLoad.value = true
@@ -586,7 +582,6 @@ export function useNotifications() {
     connect,
     disconnect,
     reconnect,
-    requestRefresh,
     clearNotifications,
     cleanup,
 

@@ -122,7 +122,7 @@
 
 <script setup>
 /**
- * Tablet and phone view of the device roll, swapped in below 1024px.
+ * Tablet and phone view of the device roll, swapped in at 1024px and below.
  *
  * Reads the same normalised rows as DeviceTable, from
  * `composables/utils/devices.js` — which is the point of that module: the two

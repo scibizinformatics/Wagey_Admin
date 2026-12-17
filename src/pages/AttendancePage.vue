@@ -227,9 +227,9 @@
           />
         </div>
 
-        <!-- Cards below 1024px, table above. -->
+        <!-- Cards at 1024px and below, table above. -->
         <AttendanceCardList
-          v-if="$q.screen.lt.md"
+          v-if="isTablet"
           :rows="pagedRows"
           :loading="loading || resolvingGroups"
           :employees="employees"
@@ -288,7 +288,7 @@
           <q-pagination
             :model-value="pagination.page"
             :max="totalPages"
-            :max-pages="$q.screen.lt.md ? 3 : 6"
+            :max-pages="isTablet ? 3 : 6"
             boundary-numbers
             direction-links
             :ripple="false"
@@ -404,7 +404,7 @@ import { createRequestToken } from 'src/composables/utils/requestToken'
 import PageShell from '@/components/layout/PageShell.vue'
 import { ref, reactive, onMounted, onUnmounted, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useQuasar } from 'quasar'
+import { useIsTablet } from '@/composables/useBreakpoint'
 import { useAttendance } from '@/composables/page/useAttendance'
 import { useEmployees } from '@/composables/page/useEmployees'
 import {
@@ -454,7 +454,7 @@ import { useEmployeePayoutGroup } from '@/composables/page/useEmployeePayoutGrou
 import { useLoadedToast } from '@/composables/useLoadedToast'
 import { useToast } from '@/composables/useToast'
 
-const $q = useQuasar()
+const isTablet = useIsTablet()
 const toast = useToast()
 
 const { companyId } = useCompany()
@@ -2739,9 +2739,9 @@ onMounted(async () => {
    ----------------------------------------------------------------------------
      >= 1280   table with employee / work type / shift / time in / time out /
                 worked hours
-     1024-1279 work type drops; shift stays — it is load-bearing, and the
+     1025-1279 work type drops; shift stays — it is load-bearing, and the
                 remaining columns still fit the content width without scrolling
-     < 1024    AttendanceCardList replaces the table; no sideways scroll
+     <= 1024   AttendanceCardList replaces the table; no sideways scroll
      < 640     day navigator and filters go full width, footer stacks
 
    The old page had no such staging: it kept nine columns at every width and
@@ -2753,7 +2753,7 @@ onMounted(async () => {
   }
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 1024px) {
   .att-head__title {
     font-size: 20px;
   }

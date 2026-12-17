@@ -312,7 +312,7 @@ function updateFilter(key, value) {
   }
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 1024px) {
   .sched-toolbar {
     padding: 10px 14px;
   }

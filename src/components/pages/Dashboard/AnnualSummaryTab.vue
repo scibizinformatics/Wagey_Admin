@@ -3,19 +3,29 @@
     <!-- Lead: the year's shape, and what it is made of. -->
     <div class="annual__row annual__row--lead">
       <MonthlyPayrollTrendPanel
+        class="annual__trend"
         :title="`Monthly payroll (${annual.year})`"
         :labels="trendLabels"
         :values="trendValues"
         chart-type="bar"
         :loading="loading"
       />
-      <YtdPayrollBreakdownPanel :breakdown="componentBreakdown(annual)" :loading="loading" />
+      <YtdPayrollBreakdownPanel
+        class="annual__breakdown"
+        :breakdown="componentBreakdown(annual)"
+        :loading="loading"
+      />
     </div>
 
     <!-- The year read two ways: month over month, and by payment channel. -->
     <div class="annual__row annual__row--pair">
-      <MonthlyComparisonTablePanel :months="monthlyComparison" :loading="loading" />
+      <MonthlyComparisonTablePanel
+        class="annual__months"
+        :months="monthlyComparison"
+        :loading="loading"
+      />
       <PaymentChannelsPanel
+        class="annual__channels"
         :channels="ytdPaymentChannels"
         :total-row="ytdPaymentChannelsTotal"
         :loading="loading"
@@ -24,16 +34,26 @@
 
     <!-- Derived figures and the year-on-year headline. -->
     <div class="annual__row annual__row--three">
-      <KeyAnnualIndicatorsPanel :indicators="computedIndicators" :loading="loading" />
-      <YtdComparisonPanel :data="ytdComparison" :loading="loading" />
+      <KeyAnnualIndicatorsPanel
+        class="annual__indicators"
+        :indicators="computedIndicators"
+        :loading="loading"
+      />
+      <YtdComparisonPanel class="annual__ytd" :data="ytdComparison" :loading="loading" />
       <OtherEmployeeReleasesPanel
+        class="annual__releases"
         :releases="ytdEmployeeReleases"
         :total="ytdEmployeeReleasesTotal"
         :loading="loading"
       />
     </div>
 
-    <ThirteenthMonthPayPanel :data="thirteenthMonthPay" mode="annual" :loading="loading" />
+    <ThirteenthMonthPayPanel
+      class="annual__thirteenth"
+      :data="thirteenthMonthPay"
+      mode="annual"
+      :loading="loading"
+    />
   </div>
 </template>
 
@@ -138,17 +158,61 @@ const computedIndicators = computed(() =>
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-@media (min-width: 1024px) and (max-width: 1439px) {
+@media (min-width: 1025px) and (max-width: 1439px) {
   .annual__row--three {
     grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   }
 }
 
+/* ── Tablet ──
+   Stack everything below the landscape-tablet width. At 961–1024px the content
+   box still has room for two panels per row, so the rows become a two-column
+   grid: charts pair up, the month-by-month table keeps its own full-width row
+   (it carries five columns), indicators sit beside the year-on-year headline,
+   and channels beside other releases. `order` lays the same panels out in that
+   reading order without disturbing the desktop structure above. */
 @media (max-width: 1024px) {
   .annual__row--lead,
   .annual__row--three,
   .annual__row--pair {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (min-width: 961px) and (max-width: 1024px) {
+  .annual {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--dash-gap);
+  }
+  .annual__row {
+    display: contents;
+  }
+  .annual__trend {
+    order: 1;
+  }
+  .annual__breakdown {
+    order: 2;
+  }
+  .annual__months {
+    order: 3;
+    grid-column: 1 / -1;
+  }
+  .annual__indicators {
+    order: 4;
+  }
+  .annual__ytd {
+    order: 5;
+  }
+  .annual__channels {
+    order: 6;
+  }
+  .annual__releases {
+    order: 7;
+  }
+  .annual__thirteenth {
+    order: 8;
+    grid-column: 1 / -1;
   }
 }
 </style>

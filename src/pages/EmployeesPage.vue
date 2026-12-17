@@ -194,11 +194,11 @@
           />
         </div>
 
-        <!-- Cards below 1024px, table above. The table needs ~1000px with three
+        <!-- Cards at 1024px and below, table above. The table needs ~1000px with three
              leave types configured; below that width it would scroll sideways and
              hide columns behind a gesture. -->
         <EmployeeCardList
-          v-if="$q.screen.lt.md"
+          v-if="isTablet"
           v-model:selected="selectedEmployees"
           :employees="paginatedEmployees"
           :loading="loading || resolvingGroups"
@@ -280,7 +280,7 @@
           <q-pagination
             v-model="employeePage"
             :max="totalPages"
-            :max-pages="$q.screen.lt.md ? 3 : 6"
+            :max-pages="isTablet ? 3 : 6"
             boundary-numbers
             direction-links
             :ripple="false"
@@ -454,7 +454,7 @@
 <script setup>
 import PageShell from '@/components/layout/PageShell.vue'
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
-import { useQuasar } from 'quasar'
+import { useIsTablet } from '@/composables/useBreakpoint'
 import { useEmployees } from '@/composables/page/useEmployees'
 import { useRolesAndPositions } from '@/composables/page/useRolesAndPositions'
 import { useEmployeePayoutGroup } from '@/composables/page/useEmployeePayoutGroup'
@@ -521,7 +521,7 @@ import {
 } from '@/composables/utils/employmentStatuses'
 import { createRequestToken } from '@/composables/utils/requestToken'
 
-const $q = useQuasar()
+const isTablet = useIsTablet()
 const toast = useToast()
 const { notifyLoaded } = useLoadedToast()
 
@@ -2177,7 +2177,7 @@ function onSearchInput() {
   searchTimer = setTimeout(() => filterEmployees({ resetPage: true }), 180)
 }
 
-const showSearchHint = computed(() => !searchFocused.value && !searchTerm.value && !$q.screen.lt.md)
+const showSearchHint = computed(() => !searchFocused.value && !searchTerm.value && !isTablet.value)
 
 // "/" focuses search, the convention in most tools with a list this long.
 // Ignored while the user is already typing somewhere, so it never swallows a
@@ -3014,8 +3014,8 @@ watch(
    to give way at three different widths:
 
      >= 1280   full table, up to 2-3 leave columns, filters and count inline
-     1024-1279 table on a reduced column budget; result count drops
-     < 1024    EmployeeCardList replaces the table entirely — no sideways scroll
+     1025-1279 table on a reduced column budget; result count drops
+     <= 1024   EmployeeCardList replaces the table entirely — no sideways scroll
      < 640     single-column cards, filters two-up, footer stacks
    ========================================================================== */
 
@@ -3027,7 +3027,7 @@ watch(
   }
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 1024px) {
   .emp-head__title {
     font-size: 20px;
   }

@@ -229,7 +229,7 @@
  * happened to inherit that position. It is keyed on the employee now.
  *
  * Column staging matches the annual table: the combined employer+employee total
- * drops at 1440 and the deduction-case count at 1280; below 1024 the page swaps
+ * drops at 1440 and the deduction-case count at 1280; at 1024px and below the page swaps
  * in the card list.
  *
  * The row is the disclosure. It was the chevron alone, which meant the control

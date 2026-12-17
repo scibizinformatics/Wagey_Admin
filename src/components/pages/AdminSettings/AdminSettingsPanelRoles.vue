@@ -46,6 +46,7 @@
           row-key="id"
           flat
           no-data-label="No roles found"
+          wrap-cells
           class="dash-qtable settings-table"
           hide-pagination
           :rows-per-page-options="[0]"

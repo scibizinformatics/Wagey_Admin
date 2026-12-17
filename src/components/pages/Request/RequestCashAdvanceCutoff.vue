@@ -627,7 +627,7 @@ const statusPillClass = (status) => {
     padding: 0 11px;
   }
 }
-@media (max-width: 1023px) {
+@media (max-width: 1024px) {
   .cutoff-card-header {
     padding: 12px 14px;
     gap: 12px;

@@ -196,7 +196,7 @@
 <script setup>
 /**
  * Attendance records as a table, for laptop and desktop. AttendanceCardList
- * takes over below 1024px.
+ * takes over at 1024px and below.
  *
  * Nine columns became six. Each punch's time, selfie and source are now one
  * cell (AttendancePunchCell) instead of three columns repeated twice, worked
@@ -276,7 +276,7 @@ function onPaginationUpdate(value) {
 const keepGivenOrder = (rows) => rows
 
 // Employee, shift, time in, time out and duration are the point of the page and
-// always show — the table only renders at 1024px and up, where all five fit
+// always show — the table only renders at 1025px and up, where all five fit
 // without sideways scroll. Work type is the one piece of context that gives way,
 // and it is also the cell that names a leave day, so a laptop below 1280px reads
 // a leave row as an empty pair of punches.
@@ -617,7 +617,7 @@ function auditTooltip(row) {
 }
 
 /* Laptop runs the table at its tightest — three columns and less cell padding.
-   Below 1024 the card list takes over, so nothing here has to go narrower. */
+   At 1024px and below the card list takes over, so nothing here has to go narrower. */
 @media (max-width: 1279px) {
   .att-table-wrap {
     padding: 0 2px;

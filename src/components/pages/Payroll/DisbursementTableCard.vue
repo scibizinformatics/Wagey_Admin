@@ -101,7 +101,7 @@
       <q-pagination
         :model-value="page"
         :max="maxPages"
-        :max-pages="$q.screen.lt.md ? 3 : 6"
+        :max-pages="isTablet ? 3 : 6"
         boundary-numbers
         direction-links
         :ripple="false"
@@ -130,10 +130,10 @@
  * renders the controls.
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { useQuasar } from 'quasar'
+import { useIsTablet } from '@/composables/useBreakpoint'
 import { createDragScroll, resolveScrollport } from 'src/composables/utils/dragScroll'
 
-const $q = useQuasar()
+const isTablet = useIsTablet()
 
 const props = defineProps({
   title: { type: String, default: '' },
@@ -455,7 +455,7 @@ defineExpose({ focusSearch: () => searchRef.value?.focus() })
   box-shadow: var(--dash-shadow-xs);
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 1024px) {
   .table-card__bar,
   .table-card__tabs,
   .table-card__foot {

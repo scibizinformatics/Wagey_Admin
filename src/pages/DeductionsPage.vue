@@ -260,7 +260,7 @@
  *     with the rest of the app.
  *   - Tablet was unusable: seven to eight numeric columns held at every width
  *     behind a horizontal scrollbar, with the type shrunk to 9–11px to fit.
- *     Below 1024px the tables are replaced by a card list at full size.
+ *     At 1024px and below the tables are replaced by a card list at full size.
  *
  * Fetching: the three endpoints are independent, so all three load on mount and
  * whenever company or period changes, and switching tabs no longer refires the
@@ -269,7 +269,7 @@
  * the three settles.
  */
 import { ref, reactive, watch, computed, onMounted, onUnmounted } from 'vue'
-import { useQuasar } from 'quasar'
+import { useIsTablet } from '@/composables/useBreakpoint'
 import { useCompany } from 'src/composables/page/useCompany'
 import { useDeductions } from 'src/composables/page/useDeductions'
 import { useEmployees } from 'src/composables/page/useEmployees'
@@ -296,7 +296,7 @@ import EmployeeSummaryTable from '@/components/pages/Deductions/EmployeeSummaryT
 import DepartmentSummaryTable from '@/components/pages/Deductions/DepartmentSummaryTable.vue'
 import ContributionCardList from '@/components/pages/Deductions/ContributionCardList.vue'
 
-const $q = useQuasar()
+const isTablet = useIsTablet()
 const { companyId } = useCompany()
 const { employees, fetchEmployees } = useEmployees()
 const {
@@ -315,8 +315,8 @@ const search = ref('')
 const searchRef = ref(null)
 const busy = ref(false)
 
-// Cards below 1024px, tables above — the same threshold Attendance uses.
-const isNarrow = computed(() => $q.screen.lt.md)
+// Cards at 1024px and below, tables above — the same threshold Attendance uses.
+const isNarrow = isTablet
 
 const now = new Date()
 const period = reactive({
@@ -936,9 +936,9 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
      >= 1440   full tables — headcount and the combined employer+employee total
                are visible on annual and employee
      1280-1439 those two columns drop; deduction cases stay
-     1024-1279 cases drop as well, leaving the four figures that matter plus the
+     1025-1279 cases drop as well, leaving the four figures that matter plus the
                collected bar; cell padding tightens
-     < 1024    tablet portrait — the tables give way to the card list, the period
+     <= 1024   tablet — the tables give way to the card list, the period
                selects and the segmented tabs go full width
      < 600     one card per row, tiles two-up, search full width
 
@@ -951,7 +951,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
   }
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 1024px) {
   .ded-head {
     align-items: stretch;
   }

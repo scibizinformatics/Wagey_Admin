@@ -409,7 +409,7 @@ const isBusy = (row) =>
   font-weight: 600;
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 1024px) {
   .grid-footer {
     flex-direction: column;
     align-items: center;

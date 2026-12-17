@@ -56,7 +56,7 @@ defineProps({
   max-width: none;
 }
 
-@media (min-width: 1024px) and (max-width: 1439px) {
+@media (min-width: 1025px) and (max-width: 1439px) {
   .page-shell-container {
     padding: 16px;
   }

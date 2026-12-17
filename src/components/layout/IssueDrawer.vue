@@ -20,19 +20,6 @@
             flat
             round
             dense
-            icon="o_refresh"
-            size="14px"
-            class="issues__icon-btn"
-            aria-label="Refresh needs attention"
-            :loading="loading"
-            @click="emit('refresh')"
-          >
-            <q-tooltip>Refresh</q-tooltip>
-          </q-btn>
-          <q-btn
-            flat
-            round
-            dense
             icon="o_close"
             size="14px"
             class="issues__icon-btn"

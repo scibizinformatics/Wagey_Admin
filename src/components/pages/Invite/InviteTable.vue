@@ -144,7 +144,7 @@
 
 <script setup>
 /**
- * Desktop and laptop view of the invitation queue. Below 1024px the page swaps
+ * Desktop and laptop view of the invitation queue. At 1024px and below the page swaps
  * this for InviteCardList — seven columns inside a tablet's content width meant
  * a sideways scroll on every row.
  *

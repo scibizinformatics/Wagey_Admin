@@ -1383,22 +1383,20 @@ onMounted(async () => {
 }
 
 /* ── Responsive ──
-   The panel header stacks at 1023 with the rest of the settings panels, so the
-   group track gets its own line and spreads across it rather than being squeezed
-   beside a full-width Add button. */
-@media (max-width: 1023px) {
-  /* The shared panel header already gives `.table-actions` the full width and
-     the Add button 100% of it. This panel puts two controls in there, so they
-     stack instead of halving a line neither fits on. */
+   On a tablet the shared header keeps the title and the controls on one row
+   while they fit; the group track and Add button wrap together beneath the
+   title as one right-aligned unit when they do not. The track keeps its own
+   width rather than stretching to the header. */
+@media (max-width: 1024px) {
   .table-actions {
-    flex-direction: column;
-    align-items: stretch;
+    justify-content: flex-end;
   }
   .col-groups {
-    width: 100%;
+    flex: 0 1 auto;
   }
   .col-groups__btn {
-    flex: 1;
+    padding: 6px 10px;
+    min-height: 32px;
   }
 }
 

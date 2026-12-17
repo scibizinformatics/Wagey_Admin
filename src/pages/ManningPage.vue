@@ -60,10 +60,10 @@
           @refresh="refresh"
         />
 
-        <!-- Cards below 1024px, table above — the same threshold Attendance and
+        <!-- Cards at 1024px and below, table above — the same threshold Attendance and
              Contributions use. -->
         <ManningCardList
-          v-if="$q.screen.lt.md"
+          v-if="isTablet"
           :rows="filteredRows"
           :loading="loading"
           :show-required="hasRequirements"
@@ -106,7 +106,7 @@
  * name from the previous workspace means nothing in the next one.
  */
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { useQuasar } from 'quasar'
+import { useIsTablet } from '@/composables/useBreakpoint'
 import { useRoute, useRouter } from 'vue-router'
 import { useCompany } from 'src/composables/page/useCompany'
 import { useManning, todayIso } from 'src/composables/page/useManning'
@@ -118,7 +118,7 @@ import ManningStatsRow from '@/components/pages/Manning/ManningStatsRow.vue'
 import ManningTable from '@/components/pages/Manning/ManningTable.vue'
 import ManningCardList from '@/components/pages/Manning/ManningCardList.vue'
 
-const $q = useQuasar()
+const isTablet = useIsTablet()
 const route = useRoute()
 const router = useRouter()
 const { companyId } = useCompany()

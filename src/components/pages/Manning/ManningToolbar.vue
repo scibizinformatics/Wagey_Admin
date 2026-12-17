@@ -386,7 +386,7 @@ function onDateInput(value) {
   color: var(--dash-ink);
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 1024px) {
   .man-toolbar {
     padding: 10px 14px;
   }

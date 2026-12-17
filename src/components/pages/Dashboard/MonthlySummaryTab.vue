@@ -216,12 +216,24 @@ const currentEmployeeReleasesTotal = computed(
   max-width: 78ch;
 }
 
-/* ── Responsive ── */
+/* ── Responsive ──
+   Below desktop, stack the rows in portrait and on narrow tablets. On a
+   landscape tablet (around 1024px, where the content box still has ~750px to
+   spend) each pair of panels fits in two columns; stacking all three rows there
+   turned the tab into a single column several screens long. */
 @media (max-width: 1024px) {
   .monthly__row--lead,
   .monthly__row--pair,
   .monthly__row--split {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (min-width: 961px) and (max-width: 1024px) {
+  .monthly__row--lead,
+  .monthly__row--pair,
+  .monthly__row--split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 </style>

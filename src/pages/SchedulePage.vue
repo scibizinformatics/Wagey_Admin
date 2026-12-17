@@ -98,7 +98,7 @@
           <q-pagination
             v-model="schedulePage"
             :max="Math.ceil(schedulePagination.count / schedulePageSize) || 1"
-            :max-pages="$q.screen.lt.md ? 3 : 6"
+            :max-pages="isTablet ? 3 : 6"
             boundary-numbers
             direction-links
             :ripple="false"
@@ -210,7 +210,7 @@
 <script setup>
 import PageShell from '@/components/layout/PageShell.vue'
 import { ref, computed, onMounted, watch, nextTick } from 'vue'
-import { useQuasar } from 'quasar'
+import { useIsTablet } from '@/composables/useBreakpoint'
 import { useCompany } from '@/composables/page/useCompany'
 import { useAuthStore } from '@/boot/auth'
 import { readStoredJson, safeParseJson } from '@/composables/utils/storage'
@@ -254,7 +254,7 @@ import {
 } from '@/composables/utils/recurringSchedules'
 import { useToast } from '@/composables/useToast'
 
-const $q = useQuasar()
+const isTablet = useIsTablet()
 const toast = useToast()
 
 const { companyId } = useCompany()
@@ -2704,7 +2704,7 @@ onMounted(async () => {
    size and scrolls horizontally, with the employee column pinned so the row you
    are reading stays identified.
    ========================================================================== */
-@media (max-width: 1023px) {
+@media (max-width: 1024px) {
   .sched-head__title {
     font-size: 20px;
   }

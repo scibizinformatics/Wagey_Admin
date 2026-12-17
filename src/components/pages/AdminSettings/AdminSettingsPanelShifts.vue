@@ -66,6 +66,7 @@
                 row-key="id"
                 flat
                 no-data-label="No shift templates found"
+                wrap-cells
                 class="dash-qtable settings-table"
                 hide-pagination
                 :rows-per-page-options="[0]"
@@ -170,6 +171,7 @@
                 row-key="id"
                 flat
                 no-data-label="No weekly shift templates found"
+                wrap-cells
                 class="dash-qtable settings-table"
                 hide-pagination
                 :rows-per-page-options="[0]"
@@ -263,6 +265,7 @@
                 row-key="id"
                 flat
                 no-data-label="No 24-hour shift templates found"
+                wrap-cells
                 class="dash-qtable settings-table"
                 hide-pagination
                 :rows-per-page-options="[0]"
@@ -1262,21 +1265,31 @@ onMounted(async () => {
   font-size: 15px;
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 1024px) {
+  .tabs-section {
+    padding: 8px 12px;
+  }
   .tab-pills {
-    gap: 5px;
+    gap: 6px;
   }
   /* The sub-tabs split the row rather than shrinking. Labels stay at every
      width; with three of them the row wraps before it crowds. */
   .tab-pill {
-    padding: 7px 12px;
+    min-height: 36px;
+    padding: 8px 12px;
     font-size: 12.5px;
     flex: 1;
     justify-content: center;
   }
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 599px) {
+  .tab-pill {
+    flex: 1 1 100%;
+  }
+}
+
+@media (max-width: 1024px) {
   .week-grid {
     grid-template-columns: repeat(4, 1fr);
   }

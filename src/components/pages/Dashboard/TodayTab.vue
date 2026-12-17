@@ -3,14 +3,14 @@
     <!-- Lead row: the queue you act on, with the open-item counters beside it. -->
     <div class="today__row today__row--lead">
       <PriorityItemsPanel
-        class="today__primary"
+        class="today__primary today__priority"
         :items="priorityItems"
         :loading="loading"
         :date="date"
         :employee-index="employeeIndex"
       />
       <AttentionSummaryPanel
-        class="today__secondary"
+        class="today__secondary today__attention"
         :attention-summary="attentionSummary"
         :loading="loading"
       />
@@ -18,8 +18,16 @@
 
     <!-- Supporting row: where the day stands, once the queue is handled. -->
     <div class="today__row">
-      <WorkforceStatusPanel class="today__primary" :sites="workforceStatus" :loading="loading" />
-      <RequestsPanel class="today__secondary" :requests="pendingRequests" :loading="loading" />
+      <WorkforceStatusPanel
+        class="today__primary today__coverage"
+        :sites="workforceStatus"
+        :loading="loading"
+      />
+      <RequestsPanel
+        class="today__secondary today__requests"
+        :requests="pendingRequests"
+        :loading="loading"
+      />
     </div>
 
     <TodayGuidePanel />
@@ -82,11 +90,60 @@ defineProps({
   min-width: 0;
 }
 
+/* Tablet: keep the action queue and coverage table full-width, but pair the two
+   short counter panels on one row so the tab is not four stacked panels tall.
+   Lifting the row wrappers out of the grid (`display: contents`) lets the
+   panels be placed explicitly without changing the desktop DOM order. */
 @media (max-width: 1024px) {
-  .today__row,
+  .today {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--dash-gap);
+  }
+  .today__row {
+    display: contents;
+  }
   .today__row--lead {
-    grid-template-columns: 1fr;
     min-height: 0;
+  }
+  .today__priority {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  .today__attention {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .today__requests {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .today__coverage {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+  .today > :last-child {
+    grid-column: 1 / -1;
+    grid-row: 4;
+  }
+}
+
+/* Phone: the paired counters go back to a single column. */
+@media (max-width: 700px) {
+  .today {
+    display: flex;
+    flex-direction: column;
+  }
+  .today__row {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .today__priority,
+  .today__attention,
+  .today__coverage,
+  .today__requests {
+    grid-column: auto;
+    grid-row: auto;
   }
 }
 </style>

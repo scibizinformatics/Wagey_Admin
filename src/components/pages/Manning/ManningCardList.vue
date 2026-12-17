@@ -111,7 +111,7 @@
 
 <script setup>
 /**
- * The manning board below 1024px.
+ * The manning board at 1024px and below.
  *
  * One card per site + position, carrying the same readings as the desktop table
  * in the same order — required, assigned, working, then whatever needs

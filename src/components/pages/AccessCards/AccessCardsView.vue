@@ -128,10 +128,10 @@
         </p>
       </div>
 
-      <!-- Cards below 1024px, table above — the same threshold Attendance,
+      <!-- Cards at 1024px and below, table above — the same threshold Attendance,
              Invitations and the Audit trail switch on. -->
       <AccessCardCardList
-        v-if="$q.screen.lt.md"
+        v-if="isTablet"
         :rows="displayRows"
         :loading="loading"
         :is-filtered="isFiltered"
@@ -175,7 +175,7 @@
         <q-pagination
           v-model="page"
           :max="totalPages"
-          :max-pages="$q.screen.lt.md ? 3 : 6"
+          :max-pages="isTablet ? 3 : 6"
           boundary-numbers
           direction-links
           :ripple="false"
@@ -269,7 +269,8 @@
  * figures — see `monthlyHoursByCard`.
  */
 import { computed, onMounted, ref, watch } from 'vue'
-import { useQuasar, copyToClipboard } from 'quasar'
+import { copyToClipboard } from 'quasar'
+import { useIsTablet } from '@/composables/useBreakpoint'
 import AccessCardTable from '@/components/pages/AccessCards/AccessCardTable.vue'
 import AccessCardCardList from '@/components/pages/AccessCards/AccessCardCardList.vue'
 import AccessCardAssignDialog from '@/components/pages/AccessCards/AccessCardAssignDialog.vue'
@@ -319,7 +320,7 @@ const props = defineProps({
   alertRequest: { type: Number, default: 0 },
 })
 
-const $q = useQuasar()
+const isTablet = useIsTablet()
 const toast = useToast()
 const { notifyLoaded } = useLoadedToast()
 const { companyId } = useCompany()
@@ -1211,7 +1212,7 @@ defineExpose({
   background: var(--dash-accent-bg);
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 1024px) {
   .acc-notices {
     padding: 12px 12px 0;
   }

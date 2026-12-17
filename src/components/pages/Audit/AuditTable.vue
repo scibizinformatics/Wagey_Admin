@@ -215,7 +215,7 @@
 
 <script setup>
 /**
- * Desktop view of an audit trail. Below 1024px the page swaps this for
+ * Desktop view of an audit trail. At 1024px and below the page swaps this for
  * AuditCardList — six columns inside a tablet's content width means a sideways
  * scroll on every row.
  *

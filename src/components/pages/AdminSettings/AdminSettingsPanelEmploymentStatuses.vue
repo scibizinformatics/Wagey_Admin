@@ -61,6 +61,7 @@
           row-key="id"
           flat
           no-data-label="No employment statuses found"
+          wrap-cells
           class="dash-qtable settings-table"
           hide-pagination
           :rows-per-page-options="[0]"
@@ -511,10 +512,9 @@ onMounted(fetchStatuses)
   border-top: 1px solid var(--dash-line-soft);
 }
 
-@media (max-width: 1023px) {
-  /* The category filter is a second control in a header the shared rules make
-     full-width at this breakpoint; wrapping keeps the two from splitting the
-     row between them. */
+@media (max-width: 1024px) {
+  /* The category filter is a second control in the header; wrapping keeps the
+     filter and the Add button from splitting the row between them. */
   .table-actions {
     flex-wrap: wrap;
   }

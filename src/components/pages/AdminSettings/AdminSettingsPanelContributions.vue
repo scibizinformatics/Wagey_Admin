@@ -119,6 +119,7 @@
           :columns="columns"
           row-key="id"
           flat
+          wrap-cells
           class="dash-qtable settings-table cb-table"
           hide-pagination
           :rows-per-page-options="[0]"
@@ -270,6 +271,7 @@
           :columns="accountColumns"
           row-key="id"
           flat
+          wrap-cells
           class="dash-qtable settings-table cb-table"
           hide-pagination
           :rows-per-page-options="[0]"
@@ -1397,31 +1399,44 @@ onMounted(() => {
   text-transform: none;
 }
 
-@media (max-width: 1023px) {
-  .cb-view-toggle {
-    width: 100%;
-  }
-
+@media (max-width: 1024px) {
+  /* Touch height on the view switcher without stretching it to the full row;
+     it belongs under the title, not across the header. */
   .cb-view-toggle :deep(.q-btn) {
-    flex: 1;
+    height: 32px;
+    min-height: 32px;
   }
 
+  /* The toolbar keeps its controls as one right-aligned group, wrapping to its
+     own row under the title when the header lacks room. Buttons keep their
+     natural widths so the primary action does not become a full-width banner. */
   .cb-toolbar {
     flex-wrap: wrap;
-    justify-content: stretch;
+    justify-content: flex-end;
+    gap: 8px;
   }
 
   .cb-filter,
-  .cb-manage-btn {
-    flex: 1 1 auto;
+  .cb-status-filter {
+    flex: 0 0 160px;
+    width: 160px;
   }
 
+  .cb-manage-btn,
   .cb-toolbar .add-btn {
-    flex: 1 1 100%;
+    flex: 0 0 auto;
   }
 
   .cb-type-cell {
-    max-width: 160px;
+    max-width: 150px;
+  }
+}
+
+@media (max-width: 599px) {
+  .cb-filter,
+  .cb-status-filter {
+    flex: 1 1 100%;
+    width: auto;
   }
 }
 </style>

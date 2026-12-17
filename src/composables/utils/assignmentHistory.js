@@ -8,7 +8,7 @@
  *     updated_at }
  *
  * Everything the page shows is derived here rather than in the table, because
- * the table and the card list below 1024px render the same rows and must agree
+ * the table and the card list at 1024px and below render the same rows and must agree
  * on what each one *says* — which of the two shift names is current, whether the
  * row is an assignment or a removal, and how it sorts. Two renderers deriving
  * that separately is how one change ends up labelled "Reassigned" in the table

@@ -2,7 +2,7 @@
  * What the audit page is showing, per source.
  *
  * ONE source of truth for a choice the reader makes with a dropdown. The table,
- * the card list below 1024px and the toolbar all read this descriptor, so
+ * the card list at 1024px and below and the toolbar all read this descriptor, so
  * switching sources cannot leave one of them describing contract changes in the
  * words for shift changes — the failure this module exists to prevent. The
  * alternative, threading `isContract` booleans through three components, is how

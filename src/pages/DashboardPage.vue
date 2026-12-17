@@ -1,5 +1,5 @@
 <template>
-  <PageShell full-height flex-column>
+  <PageShell :full-height="!isTablet" flex-column>
     <!-- ── Header: tab rail + the controls that belong to the active tab ──── -->
     <header class="dash-header">
       <div class="dash-header__lead">
@@ -200,6 +200,7 @@ import { todayIso } from '@/composables/utils/calendarDate'
 import { useNotifications } from 'src/composables/useNotifications'
 import { useDashboardSummary } from '@/composables/page/useDashboardSummary'
 import { useActiveIndicator } from '@/composables/useActiveIndicator'
+import { useIsTablet } from '@/composables/useBreakpoint'
 import { buildEmployeeNameIndex } from '@/composables/utils/employee'
 
 import DashboardStatsRow from '@/components/pages/Dashboard/DashboardStatsRow.vue'
@@ -270,6 +271,10 @@ const {
 } = useDashboardSummary()
 
 const activeView = ref('today')
+// Tablet drops the fixed-height shell: on a 768px-tall landscape screen the
+// header and two KPI rows left only a sliver for the tab to scroll in, so the
+// whole page scrolls as one document there. Desktop keeps the pinned chrome.
+const isTablet = useIsTablet()
 
 const viewToggleRef = ref(null)
 const { style: viewIndicatorStyle, ready: viewIndicatorReady } = useActiveIndicator(
@@ -603,48 +608,81 @@ onMounted(async () => {
   scrollbar-gutter: stable;
 }
 
-/* ── Responsive ── */
+/* ── Responsive ──
+   Tablet (at 1024px and below): the tab rail claims its own full-width row,
+   then the controls sit beneath it at their natural widths instead of a single
+   field stretching across the tablet. The freshness stamp stays on the row with
+   the status chip rather than disappearing, since there is room for it on a
+   tablet and it is the only thing saying how old the figures are. The summary
+   region stops owning a scrollport here — the page itself scrolls (see the
+   shell prop above), so the header and KPI row can move out of the way. */
 @media (max-width: 1024px) {
   .dash-header {
     flex-direction: column;
     align-items: stretch;
     gap: 10px;
   }
-  .dash-header__lead,
-  .dash-header__controls {
+  .dash-header__lead {
     width: 100%;
   }
   .view-toggle-shell {
     width: 100%;
   }
   .dash-header__controls {
-    justify-content: space-between;
-    /* Back to the stacked layout below, which is bottom-aligned: a control is a
-       label over a full-width field again, so its column is taller than the
-       toggle and the row lines them up on the bottom edge as it always has. */
-    align-items: flex-end;
+    width: 100%;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 10px 14px;
+  }
+  .control {
+    flex: 0 1 auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+  .control__field--date {
+    width: 220px;
+  }
+  .control__field--select {
+    width: 260px;
+  }
+  .control__toggle {
+    padding-bottom: 0;
+  }
+  .header-meta {
+    display: flex;
+    flex-wrap: wrap;
+    margin-left: auto;
+    gap: 8px 12px;
+  }
+  .last-sync {
+    display: flex;
+    font-size: 11.5px;
+  }
+  .summary-section {
+    flex: none;
+    min-height: auto;
+    overflow: visible;
+    scrollbar-gutter: auto;
+    padding-bottom: 12px;
+  }
+}
+
+/* Phone: the freshness stamp is the first thing to give way when the controls
+   wrap, and fields take the full row so they stay tappable. */
+@media (max-width: 599px) {
+  .control {
+    flex: 1 1 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 3px;
   }
   .control__field--date,
   .control__field--select {
     width: 100%;
   }
-  .control {
-    flex: 1;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 3px;
-  }
-  .control__toggle {
-    /* The lift onto the field's centre, which the stacked layout needs and the
-       beside-the-field layout does not. */
-    padding-bottom: 7px;
-  }
-  /* Narrow: the freshness stamp drops out and the row is space-between, where
-     an empty wrapper would still claim a slot and push the controls apart.
-     `display: contents` retires the wrapper's box so the chip — if the active
-     tab has one — sits in the row directly, as it did before it was grouped. */
   .header-meta {
-    display: contents;
+    margin-left: 0;
   }
   .last-sync {
     display: none;
@@ -733,9 +771,18 @@ onMounted(async () => {
     width: 100%;
   }
   .view-toggle .q-btn {
-    font-size: 11px;
-    padding: 6px 10px;
+    min-height: 38px;
+    font-size: 12.5px;
+    padding: 8px 10px;
     flex: 1;
+  }
+}
+
+@media (max-width: 599px) {
+  .view-toggle .q-btn {
+    min-height: 34px;
+    font-size: 11px;
+    padding: 6px 6px;
   }
 }
 </style>

@@ -354,10 +354,10 @@ const steps = computed(() => {
   height: 10px;
 }
 
-/* Below 1024 the five steps cannot all carry a label, so they compress to nodes
+/* At 1024px and below the five steps cannot all carry a label, so they compress to nodes
    and rails — the current step keeps its label, since that is the one the reader
    needs. */
-@media (max-width: 1023px) {
+@media (max-width: 1024px) {
   .steps {
     padding: 12px 14px;
   }
