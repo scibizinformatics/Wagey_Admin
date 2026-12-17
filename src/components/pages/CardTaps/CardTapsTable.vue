@@ -6,6 +6,7 @@
       row-key="key"
       flat
       :loading="loading"
+      :hide-header="!loading && !rows.length"
       class="dash-qtable ct-table"
       hide-pagination
       :rows-per-page-options="[0]"
