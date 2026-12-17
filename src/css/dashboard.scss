@@ -236,6 +236,10 @@
   --dash-ease: cubic-bezier(0.2, 0.8, 0.3, 1);
   --dash-fast: 0.12s;
   --dash-slow: 0.24s;
+  // Longer than the selection motions: the light/dark circle has to cross the
+  // whole viewport, and anything much quicker reads as a flash rather than a
+  // reveal. Still short enough that the page never feels blocked.
+  --dash-theme-reveal: 0.42s;
 }
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -513,6 +517,7 @@ body::-webkit-scrollbar {
   :root {
     --dash-fast: 0.01ms;
     --dash-slow: 0.01ms;
+    --dash-theme-reveal: 0.01ms;
   }
 }
 
@@ -1148,7 +1153,7 @@ body::-webkit-scrollbar {
 
    The floor goes on the empty state rather than on the region so that it also
    reaches the empties that are NESTED — rendered inside QTable's `no-data` slot
-   on Manning, Card Taps, Attendance, Employees and the Deductions tables. A
+   on Manning, Card taps, Attendance, Employees and the Deductions tables. A
    descendant selector covers both placements in one rule.
 
    Specificity (0,2,0) beats `.dash-empty`'s own (0,1,0), so this wins without
@@ -2705,4 +2710,49 @@ body::-webkit-scrollbar {
   border-radius: 0;
   background: var(--dash-hover);
   box-shadow: inset 0 0 0 2px var(--dash-accent);
+}
+
+// ============================================================================
+// THEME ACTIVATION
+// ----------------------------------------------------------------------------
+// Interactive light/dark changes run through a View Transition started by
+// `composables/useTheme.js` only when the browser supports it and the reader
+// has not asked for reduced motion (that path applies the class immediately,
+// so these rules never run under reduced motion anyway; the guard below is a
+// belt-and-braces fallback).
+//
+// Hold the outgoing theme static underneath and grow the new theme's snapshot
+// as a circle clipped from the toggle button. Origin and radius arrive as inline
+// custom properties on <html>; the fallbacks keep the reveal centred if they
+// are ever absent. The old snapshot needs `animation: none` too, otherwise the
+// UA cross-fade would wash both themes together instead of showing one inside
+// the circle.
+// ============================================================================
+
+::view-transition-old(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  animation: dash-theme-reveal var(--dash-theme-reveal) var(--dash-ease) both;
+  mix-blend-mode: normal;
+}
+
+@keyframes dash-theme-reveal {
+  from {
+    clip-path: circle(0 at var(--theme-origin-x, 50%) var(--theme-origin-y, 50%));
+  }
+  to {
+    clip-path: circle(
+      var(--theme-reveal-radius, 150vmax) at var(--theme-origin-x, 50%) var(--theme-origin-y, 50%)
+    );
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
 }
