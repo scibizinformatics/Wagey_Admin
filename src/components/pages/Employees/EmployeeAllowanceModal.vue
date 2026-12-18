@@ -428,7 +428,7 @@ watch(
   justify-content: center;
   gap: 9px;
   padding: 34px 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-3);
 }
 
@@ -481,7 +481,7 @@ watch(
 }
 
 .alw-row__name {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
   line-height: 1.35;
@@ -491,7 +491,7 @@ watch(
 }
 
 .alw-row__meta {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -500,7 +500,7 @@ watch(
 
 .alw-row__amount {
   flex: none;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
 }
@@ -552,14 +552,14 @@ watch(
 
 .alw-empty__title {
   margin: 8px 0 2px;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink-2);
 }
 
 .alw-empty__sub {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-4);
 }
 </style>
