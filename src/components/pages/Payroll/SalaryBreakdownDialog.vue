@@ -67,13 +67,37 @@
         <template v-else>
           <div v-if="bd.hasDays">
             <div class="dash-modal__section-title">Daily earnings</div>
-            <div class="modal-table-wrap">
+            <div
+              ref="dayScrollEl"
+              class="modal-table-wrap dash-sticky-table dash-scroll-x--reveal"
+              :class="{
+                'is-pannable': dayPannable,
+                'is-scrolling': dayScrolling,
+                'is-dragging': dayDragging,
+              }"
+              :style="{ '--dash-grid-min': `${DAY_MIN_WIDTH}px` }"
+              role="region"
+              aria-label="Daily earnings"
+              @pointerenter="measureDayPannable"
+              @pointerdown.capture="onDayPointerDown"
+              @pointermove="onDayPointerMove"
+              @pointerup="onDayPointerUp"
+              @pointercancel="onDayPointerCancel"
+              @scroll.passive.capture="onDayScroll"
+            >
+              <StickyTableHead
+                compact
+                :columns="dayColumns"
+                :scroll-left="dayHeaderScrollLeft"
+                :min-width="DAY_MIN_WIDTH"
+              />
               <q-table
                 :rows="bd.daily"
                 :columns="dayColumns"
                 row-key="key"
                 flat
                 dense
+                hide-header
                 :pagination="{ rowsPerPage: 0 }"
                 hide-pagination
                 hide-no-data
@@ -143,7 +167,30 @@
 
           <template v-if="bd.issues.length">
             <div class="dash-modal__section-title">Issues</div>
-            <div class="modal-table-wrap">
+            <div
+              ref="issueScrollEl"
+              class="modal-table-wrap dash-sticky-table dash-scroll-x--reveal"
+              :class="{
+                'is-pannable': issuePannable,
+                'is-scrolling': issueScrolling,
+                'is-dragging': issueDragging,
+              }"
+              :style="{ '--dash-grid-min': `${ISSUE_MIN_WIDTH}px` }"
+              role="region"
+              aria-label="Attendance issues"
+              @pointerenter="measureIssuePannable"
+              @pointerdown.capture="onIssuePointerDown"
+              @pointermove="onIssuePointerMove"
+              @pointerup="onIssuePointerUp"
+              @pointercancel="onIssuePointerCancel"
+              @scroll.passive.capture="onIssueScroll"
+            >
+              <StickyTableHead
+                compact
+                :columns="issueColumns"
+                :scroll-left="issueHeaderScrollLeft"
+                :min-width="ISSUE_MIN_WIDTH"
+              />
               <q-table
                 :rows="bd.issues"
                 :columns="issueColumns"
@@ -152,6 +199,7 @@
                 dense
                 hide-pagination
                 hide-no-data
+                hide-header
                 class="dash-qtable dash-qtable--compact detail-table"
               />
             </div>
@@ -204,6 +252,11 @@ import { ABSENT_SHIFTS_TIP, absentDaySpanLabel } from 'src/components/pages/Payr
 import { decimalHoursLabel } from 'src/composables/utils/format'
 import { extractErrorMessage } from 'src/composables/utils/http'
 import { avatarFor } from 'src/composables/utils/employee'
+import StickyTableHead from '@/components/common/StickyTableHead.vue'
+import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
+
+const DAY_MIN_WIDTH = 620
+const ISSUE_MIN_WIDTH = 360
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -299,43 +352,74 @@ const messageTone = computed(() => {
  * templates that could drift out of step with each other. One formatter keeps the
  * em-dash-for-`null` rule in a single place.
  */
-const moneyColumn = (name, label) => ({
+const moneyColumn = (name, label, width) => ({
   name,
   label,
   field: name,
   align: 'right',
+  width,
   classes: 'day__amount',
   format: money,
 })
 
-const dayColumns = [
-  { name: 'date', label: 'Day', field: 'date', align: 'left' },
+const dayColumns = withFluidColumnWidths([
+  { name: 'date', label: 'Day', field: 'date', align: 'left', width: 25 },
   {
     name: 'hours',
     label: 'Hours',
     field: 'hours',
     align: 'right',
+    width: 13,
     classes: 'day__amount',
     format: hours,
   },
-  moneyColumn('gross', 'Gross'),
-  moneyColumn('ot', 'OT'),
-  moneyColumn('nd', 'Night diff'),
-  moneyColumn('undertime', 'Undertime'),
-  moneyColumn('net', 'Net'),
-]
+  moneyColumn('gross', 'Gross', 13),
+  moneyColumn('ot', 'OT', 9),
+  moneyColumn('nd', 'Night diff', 12),
+  moneyColumn('undertime', 'Undertime', 14),
+  moneyColumn('net', 'Net', 14),
+])
 
-const issueColumns = [
-  { name: 'type', label: 'Type', field: 'type', align: 'left' },
+const issueColumns = withFluidColumnWidths([
+  { name: 'type', label: 'Type', field: 'type', align: 'left', width: 18 },
   {
     name: 'description',
     label: 'Description',
     field: 'description',
     align: 'left',
+    width: 54,
     format: (v) => v || '-',
   },
-  { name: 'date', label: 'Date', field: 'date', align: 'left' },
-]
+  { name: 'date', label: 'Date', field: 'date', align: 'left', width: 28 },
+])
+
+const {
+  scrollEl: dayScrollEl,
+  dragging: dayDragging,
+  scrolling: dayScrolling,
+  pannable: dayPannable,
+  headerScrollLeft: dayHeaderScrollLeft,
+  measurePannable: measureDayPannable,
+  onScroll: onDayScroll,
+  onPointerDown: onDayPointerDown,
+  onPointerMove: onDayPointerMove,
+  onPointerUp: onDayPointerUp,
+  onPointerCancel: onDayPointerCancel,
+} = useStickyTable(() => [props.modelValue, loading.value, data.value])
+
+const {
+  scrollEl: issueScrollEl,
+  dragging: issueDragging,
+  scrolling: issueScrolling,
+  pannable: issuePannable,
+  headerScrollLeft: issueHeaderScrollLeft,
+  measurePannable: measureIssuePannable,
+  onScroll: onIssueScroll,
+  onPointerDown: onIssuePointerDown,
+  onPointerMove: onIssuePointerMove,
+  onPointerUp: onIssuePointerUp,
+  onPointerCancel: onIssuePointerCancel,
+} = useStickyTable(() => [props.modelValue, loading.value, data.value])
 
 watch(
   () => props.modelValue,
@@ -366,7 +450,7 @@ watch(internalShow, (open) => {
 .loading-section {
   gap: 10px;
   padding: 40px 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-3);
 }
 
@@ -398,7 +482,7 @@ watch(internalShow, (open) => {
 
 .detail-card-label {
   margin-bottom: 3px;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
@@ -406,7 +490,7 @@ watch(internalShow, (open) => {
 }
 
 .detail-card-value {
-  font-size: 16px;
+  font-size: var(--wg-t-md);
   font-weight: 600;
   color: var(--dash-ink);
   font-variant-numeric: tabular-nums;
@@ -417,7 +501,7 @@ watch(internalShow, (open) => {
    rule, including the type sizes — the two dialogs are read side by side. */
 .detail-card-note {
   margin-top: 2px;
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   line-height: 1.3;
   color: var(--dash-ink-3);
 }
@@ -438,7 +522,7 @@ watch(internalShow, (open) => {
 .modal-table-wrap {
   border: 1px solid var(--dash-line);
   border-radius: var(--dash-r-md);
-  overflow: hidden;
+  overflow: clip;
   margin-bottom: 4px;
 }
 
@@ -452,11 +536,11 @@ watch(internalShow, (open) => {
   padding: 6px 4px 2px;
 }
 .brk__subtotal .dash-modal__label {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-3);
 }
 .brk__subtotal .dash-modal__value {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink-2);
 }
@@ -473,7 +557,7 @@ watch(internalShow, (open) => {
 
 .brk__empty {
   padding: 20px 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-3);
   text-align: center;
 }
@@ -486,7 +570,7 @@ watch(internalShow, (open) => {
   margin-top: 4px;
   padding: 9px 11px;
   border-radius: var(--dash-r-md);
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   line-height: 1.45;
 }
 .brk__check--good {
