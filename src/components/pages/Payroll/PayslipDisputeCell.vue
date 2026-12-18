@@ -147,7 +147,7 @@ function onView() {
 }
 
 .dispute__reason {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-2);
   min-width: 0;
   overflow: hidden;
@@ -162,13 +162,13 @@ function onView() {
   padding: 1px 6px;
   border-radius: var(--dash-r-pill);
   background: var(--dash-n-200);
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   color: var(--dash-ink-3);
 }
 
 .dispute__status {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-3);
 }
 
