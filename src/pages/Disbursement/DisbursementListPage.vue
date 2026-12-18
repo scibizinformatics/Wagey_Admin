@@ -1582,7 +1582,7 @@ watch(
 
 .disb-head__title {
   margin: 0;
-  font-size: 22px;
+  font-size: var(--wg-t-xl);
   font-weight: 600;
   letter-spacing: -0.025em;
   color: var(--dash-ink);
@@ -1591,7 +1591,7 @@ watch(
 
 .disb-head__sub {
   margin: 3px 0 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-3);
 }
 
@@ -1599,7 +1599,7 @@ watch(
   height: 38px;
   padding: 0 14px;
   border-radius: var(--dash-r-md);
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink-2);
 }
@@ -1641,7 +1641,7 @@ watch(
 }
 
 .disb-stat__label {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   min-width: 0;
   overflow: hidden;
@@ -1650,7 +1650,7 @@ watch(
 }
 
 .disb-stat__value {
-  font-size: 18px;
+  font-size: var(--wg-t-lg);
   font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.15;
@@ -1664,7 +1664,7 @@ watch(
 
 /* ── List card ── */
 .disb-list {
-  overflow: hidden;
+  overflow: clip;
 }
 
 .disb-toolbar {
@@ -1689,7 +1689,7 @@ watch(
   background: var(--dash-surface);
 }
 .disb-search :deep(.q-field__native) {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink);
 }
 .disb-search :deep(.q-field__marginal) {
@@ -1716,7 +1716,7 @@ watch(
   border-color: var(--dash-line-strong);
 }
 .disb-view :deep(.q-field__native) {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
   padding: 0;
@@ -1817,7 +1817,7 @@ watch(
   background: var(--dash-surface);
 }
 .disb-filter :deep(.q-field__native) {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink);
   padding: 0;
@@ -1835,7 +1835,7 @@ watch(
 
 .disb-toolbar__count {
   margin-left: auto;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -1844,8 +1844,8 @@ watch(
 /* The progress column carries five step nodes, so the table needs room to
    scroll sideways on a laptop rather than crushing them. */
 .disb-table-wrap {
-  overflow-x: auto;
-  padding: 0 6px;
+  overflow: visible;
+  padding: 0;
 }
 
 /* ── Footer ── */
@@ -1868,7 +1868,7 @@ watch(
 }
 
 .disb-foot__range {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   white-space: nowrap;
 }
@@ -1883,7 +1883,7 @@ watch(
   background: var(--dash-surface);
 }
 .disb-foot__size :deep(.q-field__native) {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
   min-height: 32px;
   padding: 0;
@@ -1897,7 +1897,7 @@ watch(
   min-width: 30px;
   min-height: 30px;
   border-radius: var(--dash-r-sm);
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink-3);
 }
@@ -1916,7 +1916,7 @@ watch(
 /* ── Responsive ── */
 @media (max-width: 1024px) {
   .disb-head__title {
-    font-size: 20px;
+    font-size: var(--wg-t-xl);
   }
   .disb-toolbar,
   .disb-foot {
@@ -1979,7 +1979,7 @@ watch(
   min-height: 32px;
   padding: 0 9px;
   border-radius: var(--dash-r-sm);
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
 }
 .disb-popup .q-item:hover {
