@@ -62,6 +62,7 @@
       <DisbursementStatRow :tiles="statTiles" :loading="loading" />
 
       <DisbursementTableCard
+        :columns="columns"
         v-model:search="searchTerm"
         v-model:page="page"
         v-model:page-size="pageSize"
@@ -113,6 +114,7 @@
           v-if="loading"
           :columns="columns"
           :rows="pageSize"
+          :min-width="TABLE_MIN_WIDTH"
           aria-label="Loading cash advance releases"
           wrap-class="dash-page-body"
         />
@@ -141,6 +143,7 @@
           row-key="epiId"
           flat
           hide-pagination
+          hide-header
         >
           <template #body-cell-employee="props">
             <q-td :props="props">
@@ -282,6 +285,7 @@ import StatusPill from 'src/components/common/StatusPill.vue'
 import CashAdvanceStepShell from 'src/components/pages/CashAdvance/CashAdvanceStepShell.vue'
 import DisbursementStatRow from 'src/components/pages/Payroll/DisbursementStatRow.vue'
 import DisbursementTableCard from 'src/components/pages/Payroll/DisbursementTableCard.vue'
+import { resolveFluidColumns } from 'src/composables/useStickyTable'
 import {
   buildCashAdvanceDisburseConfirm,
   buildCashAdvanceDisburseOneConfirm,
@@ -516,33 +520,35 @@ watch(
 )
 
 const columns = [
-  { name: 'employee', label: 'Employee', field: 'name', align: 'left', style: 'min-width: 220px' },
+  { name: 'employee', label: 'Employee', field: 'name', align: 'left', minWidth: 220 },
   {
     name: 'cash_advance_amount',
     label: 'Cash advance',
     field: 'amount',
     align: 'right',
-    style: 'width: 138px',
+    minWidth: 138,
   },
   {
     name: 'payout_method',
     label: 'Method',
     field: 'method',
     align: 'left',
-    style: 'width: 132px',
+    minWidth: 132,
   },
   {
     name: 'claim_status',
     label: 'Claim status',
     field: 'claimStatus',
     align: 'left',
-    style: 'width: 124px',
+    minWidth: 124,
   },
-  { name: 'claimed_on', label: 'Claimed', field: 'claimedOn', align: 'left' },
-  { name: 'reference', label: 'Reference', field: 'reference', align: 'left' },
-  { name: 'proof', label: 'Proof', field: 'proof', align: 'left', style: 'width: 82px' },
-  { name: 'actions', label: '', field: 'actions', align: 'right', style: 'width: 52px' },
+  { name: 'claimed_on', label: 'Claimed', field: 'claimedOn', align: 'left', minWidth: 150 },
+  { name: 'reference', label: 'Reference', field: 'reference', align: 'left', minWidth: 160 },
+  { name: 'proof', label: 'Proof', field: 'proof', align: 'left', minWidth: 82 },
+  { name: 'actions', label: '', field: 'actions', align: 'right', minWidth: 52 },
 ]
+
+const TABLE_MIN_WIDTH = resolveFluidColumns(columns)
 
 const showConfirm = ref(false)
 const confirm = ref(null)
@@ -692,7 +698,7 @@ onMounted(async () => {
   border-radius: var(--dash-r-md);
   background: var(--dash-brand);
   color: #fff;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   box-shadow: var(--dash-shadow-xs);
 }
@@ -710,7 +716,7 @@ onMounted(async () => {
   height: 30px;
   padding: 0 12px;
   border-radius: var(--dash-r-md);
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink-2);
   flex-shrink: 0;
@@ -724,7 +730,7 @@ onMounted(async () => {
   border: 1px solid var(--dash-info-line);
   border-radius: var(--dash-r-md);
   background: var(--dash-accent-bg);
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-2);
 }
 .ca-notice__icon {
@@ -739,7 +745,7 @@ onMounted(async () => {
 /* Sits immediately left of the toolbar action, so the button's precondition is
    readable beside the button rather than only in a disabled tooltip. */
 .action-note {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   white-space: nowrap;
 }
@@ -770,7 +776,7 @@ onMounted(async () => {
 }
 
 .claimed {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
   white-space: nowrap;
 }
@@ -826,12 +832,12 @@ onMounted(async () => {
   object-fit: cover;
 }
 .identity-initials {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   color: #fff;
 }
 .identity-name {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
   white-space: nowrap;
@@ -851,7 +857,7 @@ onMounted(async () => {
   min-height: 32px;
   padding: 0 9px;
   border-radius: var(--dash-r-sm);
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
 }
 .disb-popup .q-item:hover {
