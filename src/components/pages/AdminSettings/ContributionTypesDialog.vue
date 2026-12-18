@@ -330,13 +330,13 @@ watch(
   height: 34px;
   padding: 0 16px;
   border-radius: var(--dash-r-md);
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   text-transform: none;
 }
 
 .ct-count {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   font-weight: 500;
   color: var(--dash-ink-3);
   font-variant-numeric: tabular-nums;
@@ -347,7 +347,7 @@ watch(
   align-items: center;
   gap: 8px;
   padding: 18px 12px;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
 }
 
@@ -368,7 +368,7 @@ watch(
 .ct-table th {
   padding: 10px 10px 8px;
   text-align: left;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   color: var(--dash-ink-4);
   border-bottom: 1px solid var(--dash-line);
@@ -376,7 +376,7 @@ watch(
 
 .ct-table td {
   padding: 9px 10px;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
   border-bottom: 1px solid var(--dash-line-soft);
   vertical-align: middle;
@@ -408,7 +408,7 @@ watch(
   background: var(--dash-n-50);
   border: 1px solid var(--dash-line);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-2);
 }
 
@@ -426,7 +426,7 @@ watch(
 
 .ct-note {
   margin: 0;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   line-height: 1.45;
   color: var(--dash-ink-4);
 }
