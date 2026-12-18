@@ -80,7 +80,7 @@ const isBatch = computed(() => props.emails.length > 1)
 
 .inv-sent__title {
   margin: 0;
-  font-size: 16.5px;
+  font-size: var(--wg-t-md);
   font-weight: 600;
   letter-spacing: -0.015em;
   color: var(--dash-ink);
@@ -89,7 +89,7 @@ const isBatch = computed(() => props.emails.length > 1)
 .inv-sent__text {
   margin: 6px auto 0;
   max-width: 36ch;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   line-height: 1.55;
   color: var(--dash-ink-3);
 }
@@ -110,7 +110,7 @@ const isBatch = computed(() => props.emails.length > 1)
   border-radius: var(--dash-r-md);
   background: var(--dash-n-25);
   border: 1px solid var(--dash-line);
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   line-height: 1.65;
   color: var(--dash-ink-2);
 }
