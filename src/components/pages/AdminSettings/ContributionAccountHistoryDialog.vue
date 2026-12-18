@@ -113,7 +113,7 @@ function close() {
 }
 
 .ca-history__type {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   color: var(--dash-ink);
 }
@@ -121,7 +121,7 @@ function close() {
 .ca-history__number {
   margin-top: 6px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink);
   word-break: break-all;
 }
@@ -131,7 +131,7 @@ function close() {
   flex-wrap: wrap;
   gap: 4px 12px;
   margin-top: 6px;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
 }
 
@@ -145,12 +145,12 @@ function close() {
   border-radius: var(--dash-r-md);
   background: var(--dash-n-25);
   color: var(--dash-ink-4);
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
 }
 
 .ca-history__note {
   margin: 14px 0 0;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   line-height: 1.5;
   color: var(--dash-ink-4);
 }
