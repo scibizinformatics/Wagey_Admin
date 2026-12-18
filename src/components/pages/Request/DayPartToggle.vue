@@ -92,7 +92,7 @@ const options = computed(() => props.options)
   border-radius: var(--dash-r-pill);
   background: transparent;
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   letter-spacing: -0.005em;
   color: var(--dash-ink-3);
