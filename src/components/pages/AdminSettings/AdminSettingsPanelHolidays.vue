@@ -14,7 +14,7 @@
       <!-- Built from the live `columns`, so the placeholder shares the real
            table's columns, labels and alignment. -->
       <template v-if="loading">
-        <TableSkeleton :columns="columns" />
+        <TableSkeleton :columns="columns" :min-width="tableMinWidth" />
       </template>
       <template v-else-if="!filteredHolidays.length">
         <div class="dash-empty hd-empty">
@@ -39,42 +39,58 @@
           />
         </div>
       </template>
-      <template v-else>
+      <div
+        v-else
+        ref="scrollEl"
+        class="dash-sticky-table dash-scroll-x--reveal"
+        :class="{
+          'is-pannable': pannable,
+          'is-scrolling': scrolling,
+          'is-dragging': dragging,
+        }"
+        :style="{ '--dash-grid-min': `${tableMinWidth}px` }"
+        role="region"
+        aria-label="Holidays table"
+        @pointerenter="measurePannable"
+        @pointerdown.capture="onPointerDown"
+        @pointermove="onPointerMove"
+        @pointerup="onPointerUp"
+        @pointercancel="onPointerCancel"
+        @scroll.passive.capture="onScroll"
+      >
+        <StickyTableHead
+          v-if="!loading"
+          :columns="columns"
+          :scroll-left="headerScrollLeft"
+          :min-width="tableMinWidth"
+        />
         <q-table
           :rows="filteredHolidays"
           :columns="columns"
           row-key="id"
           flat
           wrap-cells
+          hide-header
           class="dash-qtable settings-table"
           hide-pagination
           :rows-per-page-options="[0]"
         >
-          <template v-slot:header>
-            <q-tr class="table-header-row">
-              <q-th class="table-header-cell">Holiday</q-th>
-              <q-th class="table-header-cell">Date</q-th>
-              <q-th class="table-header-cell">Type</q-th>
-              <q-th class="table-header-cell">Repeats</q-th>
-              <q-th class="table-header-cell actions-header">Actions</q-th>
-            </q-tr>
-          </template>
           <template v-slot:body="props">
             <q-tr class="table-body-row">
-              <q-td class="table-body-cell">
+              <q-td key="name" :props="props" class="table-body-cell">
                 <span class="item-name">{{ props.row.name }}</span>
               </q-td>
 
               <!-- Long form, not the ISO the payload carries: this is the
                    column a reader scans to place a holiday in the year. -->
-              <q-td class="table-body-cell">
+              <q-td key="date" :props="props" class="table-body-cell">
                 <span class="hd-date">{{ props.row.date ? longLabel(props.row.date) : '—' }}</span>
               </q-td>
 
               <!-- A holiday names its type by code. The name is what a reader
                    knows it by; the code is shown when no type carries it, since
                    that is the fact worth seeing rather than a blank. -->
-              <q-td class="table-body-cell">
+              <q-td key="type" :props="props" class="table-body-cell">
                 <span
                   class="hd-type"
                   :class="{ 'hd-type--orphan': typeFor(props.row).isOrphan }"
@@ -88,11 +104,11 @@
                 </span>
               </q-td>
 
-              <q-td class="table-body-cell">
+              <q-td key="repeats" :props="props" class="table-body-cell">
                 <span class="hd-repeats">{{ recurringLabel(props.row.isRecurring) }}</span>
               </q-td>
 
-              <q-td class="table-body-cell actions-cell">
+              <q-td key="actions" :props="props" class="table-body-cell actions-cell">
                 <q-btn flat round dense icon="more_horiz" class="action-menu-btn">
                   <q-menu anchor="bottom right" self="top right" class="action-dropdown">
                     <q-list dense style="min-width: 150px">
@@ -123,7 +139,7 @@
             </q-tr>
           </template>
         </q-table>
-      </template>
+      </div>
     </div>
 
     <!-- ── Add / edit ────────────────────────────────────────────────────────-->
@@ -169,8 +185,10 @@
  */
 import { computed, onMounted, ref, watch } from 'vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
+import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import HolidayDialog from './HolidayDialog.vue'
+import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
 import { buildHolidayDeleteConfirm, buildHolidayLeaveWarning } from './holidayConfirm.js'
 import { useAdminHolidays } from '@/composables/admin/useAdminHolidays'
 import { useAdminHolidayTypes } from '@/composables/admin/useAdminHolidayTypes'
@@ -201,13 +219,22 @@ const {
 // For the Add dialog's picker and for the Type column's names.
 const { holidayTypes, fetchHolidayTypes } = useAdminHolidayTypes()
 
-const columns = [
-  { name: 'name', label: 'Holiday', field: 'name', align: 'left' },
-  { name: 'date', label: 'Date', field: 'date', align: 'left' },
-  { name: 'type', label: 'Type', field: 'holidayTypeCode', align: 'left' },
-  { name: 'repeats', label: 'Repeats', field: 'isRecurring', align: 'left' },
-  { name: 'actions', label: 'Actions', field: 'actions', align: 'center' },
-]
+const columns = withFluidColumnWidths([
+  { name: 'name', label: 'Holiday', field: 'name', align: 'left', width: 200 },
+  { name: 'date', label: 'Date', field: 'date', align: 'left', width: 150 },
+  { name: 'type', label: 'Type', field: 'holidayTypeCode', align: 'left', width: 160 },
+  { name: 'repeats', label: 'Repeats', field: 'isRecurring', align: 'left', width: 120 },
+  {
+    name: 'actions',
+    label: 'Actions',
+    field: 'actions',
+    align: 'center',
+    width: 56,
+    headerClasses: 'text-right',
+  },
+])
+
+const tableMinWidth = 700
 
 // ─── Table ──────────────────────────────────────────────────────────────────
 
@@ -225,6 +252,20 @@ const filteredHolidays = computed(() => {
     return typeFor(holiday).label.toLowerCase().includes(query)
   })
 })
+
+const {
+  scrollEl,
+  dragging,
+  scrolling,
+  pannable,
+  headerScrollLeft,
+  measurePannable,
+  onScroll,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+} = useStickyTable(() => [loading.value, filteredHolidays.value.length])
 
 function typeFor(holiday) {
   return holidayTypeLabel(holiday.holidayTypeCode, holidayTypes.value)
@@ -362,13 +403,13 @@ onMounted(load)
 @import './AdminSettingsPanelShared.scss';
 
 .hd-date {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-2);
   white-space: nowrap;
 }
 
 .hd-type {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-2);
 }
 
@@ -377,12 +418,12 @@ onMounted(load)
    the one thing wrong with the row, and a blank cell would read as a bug here. */
 .hd-type--orphan {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
 }
 
 .hd-repeats {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-3);
   white-space: nowrap;
 }
@@ -396,7 +437,7 @@ onMounted(load)
   height: 34px;
   padding: 0 16px;
   border-radius: var(--dash-r-md);
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   text-transform: none;
 }
