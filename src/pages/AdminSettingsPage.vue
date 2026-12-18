@@ -477,7 +477,7 @@ onMounted(applyDeepLink)
 
 .as-head__title {
   margin: 0;
-  font-size: 22px;
+  font-size: var(--wg-t-xl);
   font-weight: 600;
   letter-spacing: -0.025em;
   line-height: 1.2;
@@ -488,7 +488,7 @@ onMounted(applyDeepLink)
    one step down at tablet width. See EmployeesPage's .emp-head__title. */
 @media (max-width: 1024px) {
   .as-head__title {
-    font-size: 20px;
+    font-size: var(--wg-t-xl);
   }
 }
 
@@ -498,7 +498,7 @@ onMounted(applyDeepLink)
   flex-wrap: wrap;
   gap: 0 6px;
   margin: 3px 0 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-3);
 }
 
@@ -517,7 +517,7 @@ onMounted(applyDeepLink)
   background: var(--dash-surface);
 }
 .as-head__search :deep(.q-field__native) {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink);
 }
 .as-head__search :deep(.q-field__marginal) {
@@ -563,7 +563,7 @@ onMounted(applyDeepLink)
 .as-rail__group-title {
   margin: 0 0 4px;
   padding: 0 10px;
-  font-size: 10.5px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -613,7 +613,7 @@ onMounted(applyDeepLink)
   color: rgba(255, 255, 255, 0.85);
 }
 .as-rail__label {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   line-height: 1.3;
   min-width: 0;
@@ -629,7 +629,7 @@ onMounted(applyDeepLink)
   border: 1px solid var(--dash-line);
   border-radius: var(--dash-r-lg);
   box-shadow: var(--dash-shadow-xs);
-  overflow: hidden;
+  overflow: clip;
 }
 
 /* Only one of the three section pickers is ever on screen: the rail above
@@ -698,7 +698,7 @@ onMounted(applyDeepLink)
     border-radius: var(--dash-r-sm);
     background: transparent;
     color: var(--dash-ink-3);
-    font-size: 12.5px;
+    font-size: var(--wg-t-xs);
     font-weight: 500;
     white-space: nowrap;
     overflow: hidden;
@@ -736,7 +736,7 @@ onMounted(applyDeepLink)
     border: 1px solid var(--dash-line);
     border-radius: var(--dash-r-md);
     color: var(--dash-ink-2);
-    font-size: 12.5px;
+    font-size: var(--wg-t-xs);
     font-weight: 500;
     cursor: pointer;
     transition:
@@ -823,7 +823,7 @@ onMounted(applyDeepLink)
     background: var(--dash-surface);
   }
   .as-picker :deep(.q-field__native) {
-    font-size: 13px;
+    font-size: var(--wg-t-sm);
     font-weight: 500;
     color: var(--dash-ink);
     min-height: 38px;
