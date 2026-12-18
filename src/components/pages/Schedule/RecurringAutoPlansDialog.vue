@@ -361,7 +361,7 @@ async function commitPending() {
   padding: 34px 12px;
   text-align: center;
   color: var(--dash-ink-3);
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
 }
 
 /* The spinner's default colour is the stock Quasar primary; re-point it to the
@@ -372,7 +372,7 @@ async function commitPending() {
 
 .plans-intro {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   line-height: 1.5;
   color: var(--dash-ink-3);
 }
@@ -409,7 +409,7 @@ async function commitPending() {
 }
 
 .plan-row__name {
-  font-size: 13.5px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
 }
@@ -419,7 +419,7 @@ async function commitPending() {
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
 }
 
@@ -431,7 +431,7 @@ async function commitPending() {
 
 .plan-row__roster {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   line-height: 1.45;
   color: var(--dash-ink-4);
   overflow: hidden;
@@ -454,7 +454,7 @@ async function commitPending() {
   border: 1px solid var(--dash-line-strong);
   background: var(--dash-n-50);
   color: var(--dash-ink-3);
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -485,7 +485,7 @@ async function commitPending() {
 .plans-foot__hint {
   flex: 1 1 220px;
   min-width: 0;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
 }
 </style>
