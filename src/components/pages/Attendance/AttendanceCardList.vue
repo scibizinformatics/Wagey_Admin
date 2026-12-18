@@ -269,7 +269,7 @@ const hasDuration = (row) => attendanceDurationOf(row) != null
 }
 
 .card__initials {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   color: #fff;
 }
@@ -281,7 +281,7 @@ const hasDuration = (row) => attendanceDurationOf(row) != null
 
 .card__name {
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   letter-spacing: -0.008em;
   color: var(--dash-ink);
@@ -296,7 +296,7 @@ const hasDuration = (row) => attendanceDurationOf(row) != null
   gap: 6px;
   min-width: 0;
   margin: 1px 0 0;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-4);
 }
 
@@ -411,13 +411,13 @@ const hasDuration = (row) => attendanceDurationOf(row) != null
 .punch-slot__label {
   display: block;
   margin-bottom: 5px;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
 }
 
 .punch-slot__duration {
   display: block;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink-2);
   white-space: nowrap;
