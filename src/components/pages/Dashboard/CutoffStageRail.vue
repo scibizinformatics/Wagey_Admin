@@ -269,7 +269,7 @@ defineExpose({ reset })
 
 .rail__row-label {
   grid-area: label;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   white-space: nowrap;
   overflow: hidden;
@@ -293,7 +293,7 @@ defineExpose({ reset })
 
 .rail__row-value {
   grid-area: value;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   color: var(--dash-ink);
   text-align: right;
@@ -301,7 +301,7 @@ defineExpose({ reset })
 
 .rail__row-sub {
   grid-area: sub;
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
 }
 
@@ -327,7 +327,7 @@ defineExpose({ reset })
   background: var(--dash-n-50);
   border: 1px solid var(--dash-line);
   border-radius: var(--dash-r-md);
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   line-height: 1.5;
   color: var(--dash-ink-2);
 }
