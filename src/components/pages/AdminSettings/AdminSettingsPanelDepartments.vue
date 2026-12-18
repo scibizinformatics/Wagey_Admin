@@ -20,7 +20,7 @@
       <!-- Built from the live `departmentColumns`, so the placeholder shares the
            real table's columns, labels and alignment. -->
       <template v-if="loadingDepartments">
-        <TableSkeleton :columns="departmentColumns" />
+        <TableSkeleton :columns="departmentColumns" :min-width="tableMinWidth" />
       </template>
       <template v-else-if="!filteredDepartments.length">
         <div class="dash-empty">
@@ -37,7 +37,31 @@
           </p>
         </div>
       </template>
-      <template v-else>
+      <div
+        v-else
+        ref="scrollEl"
+        class="dash-sticky-table dash-scroll-x--reveal"
+        :class="{
+          'is-pannable': pannable,
+          'is-scrolling': scrolling,
+          'is-dragging': dragging,
+        }"
+        :style="{ '--dash-grid-min': `${tableMinWidth}px` }"
+        role="region"
+        aria-label="Departments table"
+        @pointerenter="measurePannable"
+        @pointerdown.capture="onPointerDown"
+        @pointermove="onPointerMove"
+        @pointerup="onPointerUp"
+        @pointercancel="onPointerCancel"
+        @scroll.passive.capture="onScroll"
+      >
+        <StickyTableHead
+          v-if="!loadingDepartments"
+          :columns="departmentColumns"
+          :scroll-left="headerScrollLeft"
+          :min-width="tableMinWidth"
+        />
         <q-table
           :rows="filteredDepartments"
           :columns="departmentColumns"
@@ -45,28 +69,23 @@
           flat
           no-data-label="No departments found"
           wrap-cells
+          hide-header
           class="dash-qtable settings-table"
           hide-pagination
           :rows-per-page-options="[0]"
         >
-          <template v-slot:header>
-            <q-tr class="table-header-row">
-              <q-th class="table-header-cell">Department Name</q-th>
-              <q-th class="table-header-cell">Policies</q-th>
-              <q-th class="table-header-cell">Location rule</q-th>
-              <q-th class="table-header-cell actions-header">Actions</q-th>
-            </q-tr>
-          </template>
           <template v-slot:body="props">
             <q-tr class="table-body-row">
-              <q-td class="table-body-cell"
+              <q-td key="name" :props="props" class="table-body-cell"
                 ><span class="item-name">{{ props.row.name }}</span></q-td
               >
-              <q-td class="table-body-cell">{{ getPolicyNames(props.row.policies) }}</q-td>
+              <q-td key="policies" :props="props" class="table-body-cell">{{
+                getPolicyNames(props.row.policies)
+              }}</q-td>
               <!-- The endpoint answers per department, so this column is a
                    batch of one request each; until it lands the cell shimmers
                    rather than claiming the department has no rule. -->
-              <q-td class="table-body-cell">
+              <q-td key="location_rule" :props="props" class="table-body-cell">
                 <span v-if="loadingRules" class="dash-shimmer rule-shimmer" />
                 <button
                   v-else-if="ruleSummary(props.row).state === 'active'"
@@ -108,7 +127,7 @@
                 >
                 <span v-else class="rule-none" aria-label="No location rule set">—</span>
               </q-td>
-              <q-td class="table-body-cell actions-cell">
+              <q-td key="actions" :props="props" class="table-body-cell actions-cell">
                 <q-btn flat round dense icon="more_horiz" class="action-menu-btn">
                   <q-menu anchor="bottom right" self="top right" class="action-dropdown">
                     <q-list dense style="min-width: 150px">
@@ -150,7 +169,7 @@
             </q-tr>
           </template>
         </q-table>
-      </template>
+      </div>
     </div>
 
     <q-dialog v-model="departmentDialog" persistent>
@@ -248,7 +267,9 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
+import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import DepartmentLocationRuleDialog from './DepartmentLocationRuleDialog.vue'
+import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
 import { useAdminDepartments } from '@/composables/admin/useAdminDepartments'
 import { useAdminCostCenters } from '@/composables/admin/useAdminCostCenters'
 import { useAdminDepartmentPolicies } from '@/composables/admin/useAdminDepartmentPolicies'
@@ -286,18 +307,49 @@ const getPolicyNames = (ids) => {
     .join(', ')
 }
 
-const departmentColumns = ref([
-  { name: 'name', label: 'Department Name', field: 'name', align: 'left' },
-  { name: 'policies', label: 'Policies', field: 'policies', align: 'left' },
-  { name: 'location_rule', label: 'Location rule', field: 'location_rule', align: 'left' },
-  { name: 'actions', label: 'Actions', field: 'actions', align: 'center' },
-])
+const departmentColumns = ref(
+  withFluidColumnWidths([
+    { name: 'name', label: 'Department Name', field: 'name', align: 'left', width: 220 },
+    { name: 'policies', label: 'Policies', field: 'policies', align: 'left', width: 180 },
+    {
+      name: 'location_rule',
+      label: 'Location rule',
+      field: 'location_rule',
+      align: 'left',
+      width: 180,
+    },
+    {
+      name: 'actions',
+      label: 'Actions',
+      field: 'actions',
+      align: 'center',
+      width: 56,
+      headerClasses: 'text-right',
+    },
+  ]),
+)
+
+const tableMinWidth = 640
 
 const filteredDepartments = computed(() => {
   if (!props.searchQuery) return departments.value
   const q = props.searchQuery.toLowerCase()
   return departments.value.filter((d) => (d.name || '').toLowerCase().includes(q))
 })
+
+const {
+  scrollEl,
+  dragging,
+  scrolling,
+  pannable,
+  headerScrollLeft,
+  measurePannable,
+  onScroll,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+} = useStickyTable(() => [loadingDepartments.value, filteredDepartments.value.length])
 
 // ─── Location rules ────────────────────────────────────────────────────────
 /*
@@ -408,14 +460,14 @@ onMounted(async () => {
 }
 
 .rule-primary {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
   font-variant-numeric: tabular-nums;
 }
 
 .rule-secondary {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-3);
 }
 
@@ -426,7 +478,7 @@ onMounted(async () => {
 }
 
 .rule-unknown {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-style: italic;
   color: var(--dash-ink-4);
 }
