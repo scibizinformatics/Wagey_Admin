@@ -227,9 +227,9 @@
           />
         </div>
 
-        <!-- Cards at 1024px and below, table above. -->
+        <!-- Cards below 768px, table at tablet landscape and above. -->
         <AttendanceCardList
-          v-if="isTablet"
+          v-if="useCardList"
           :rows="pagedRows"
           :loading="loading || resolvingGroups"
           :employees="employees"
@@ -404,6 +404,7 @@ import { createRequestToken } from 'src/composables/utils/requestToken'
 import PageShell from '@/components/layout/PageShell.vue'
 import { ref, reactive, onMounted, onUnmounted, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useQuasar } from 'quasar'
 import { useIsTablet } from '@/composables/useBreakpoint'
 import { useAttendance } from '@/composables/page/useAttendance'
 import { useEmployees } from '@/composables/page/useEmployees'
@@ -455,6 +456,10 @@ import { useLoadedToast } from '@/composables/useLoadedToast'
 import { useToast } from '@/composables/useToast'
 
 const isTablet = useIsTablet()
+const $q = useQuasar()
+// The attendance table is fluid down to phone width now (horizontal scroll is
+// its safety net), so only replace it with the card list below 768px.
+const useCardList = computed(() => $q.screen.width < 768)
 const toast = useToast()
 
 const { companyId } = useCompany()
@@ -2376,7 +2381,7 @@ onMounted(async () => {
 
 .att-head__title {
   margin: 0;
-  font-size: 22px;
+  font-size: var(--wg-t-xl);
   font-weight: 600;
   letter-spacing: -0.025em;
   color: var(--dash-ink);
@@ -2385,7 +2390,7 @@ onMounted(async () => {
 
 .att-head__sub {
   margin: 3px 0 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-3);
 }
 
@@ -2396,7 +2401,7 @@ onMounted(async () => {
   border-radius: var(--dash-r-md);
   background: var(--dash-brand);
   color: #fff;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   box-shadow: var(--dash-shadow-xs);
 }
@@ -2405,7 +2410,7 @@ onMounted(async () => {
 }
 
 .btn-quiet {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink-3);
   padding: 0 8px;
@@ -2413,10 +2418,10 @@ onMounted(async () => {
 
 /* ── List card ── */
 .att-list {
-  /* Corners are clipped on all four sides. The old wrapper set
-     `overflow: visible`, which let the footer paint square over the bottom
-     radius while the top stayed round. */
-  overflow: hidden;
+  /* Corners are clipped on all four sides. `clip` (not `hidden`) keeps the
+     rounded clipping without creating a scroll container — `hidden` would stop
+     the attendance table's sticky column strip from pinning to the viewport. */
+  overflow: clip;
 }
 
 /* ── Toolbar ──
@@ -2491,7 +2496,7 @@ onMounted(async () => {
   background: var(--dash-surface);
 }
 .daynav__field :deep(.q-field__native) {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink);
   font-variant-numeric: tabular-nums;
@@ -2525,7 +2530,7 @@ onMounted(async () => {
   background: var(--dash-surface);
 }
 .att-search :deep(.q-field__native) {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink);
 }
 .att-search :deep(.q-field__marginal) {
@@ -2551,7 +2556,7 @@ onMounted(async () => {
   background: var(--dash-surface);
 }
 .att-filter :deep(.q-field__native) {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink);
   padding: 0;
@@ -2611,7 +2616,7 @@ onMounted(async () => {
 
 .att-toolbar__count {
   margin-left: auto;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -2629,7 +2634,7 @@ onMounted(async () => {
 }
 
 .att-applied__label {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-4);
   white-space: nowrap;
 }
@@ -2644,7 +2649,7 @@ onMounted(async () => {
   border: 1px solid var(--dash-line-strong);
   background: var(--dash-surface);
   font-family: inherit;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink-2);
   cursor: pointer;
@@ -2689,7 +2694,7 @@ onMounted(async () => {
 }
 
 .att-foot__range {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   white-space: nowrap;
 }
@@ -2704,7 +2709,7 @@ onMounted(async () => {
   background: var(--dash-surface);
 }
 .att-foot__size :deep(.q-field__native) {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
   min-height: 32px;
   padding: 0;
@@ -2718,7 +2723,7 @@ onMounted(async () => {
   min-width: 30px;
   min-height: 30px;
   border-radius: var(--dash-r-sm);
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink-3);
 }
@@ -2741,7 +2746,7 @@ onMounted(async () => {
                 worked hours
      1025-1279 work type drops; shift stays — it is load-bearing, and the
                 remaining columns still fit the content width without scrolling
-     <= 1024   AttendanceCardList replaces the table; no sideways scroll
+     <= 767    AttendanceCardList replaces the table; no sideways scroll
      < 640     day navigator and filters go full width, footer stacks
 
    The old page had no such staging: it kept nine columns at every width and
@@ -2755,7 +2760,7 @@ onMounted(async () => {
 
 @media (max-width: 1024px) {
   .att-head__title {
-    font-size: 20px;
+    font-size: var(--wg-t-xl);
   }
   .att-toolbar {
     padding: 10px 14px;
@@ -2834,7 +2839,7 @@ onMounted(async () => {
   min-height: 32px;
   padding: 0 9px;
   border-radius: var(--dash-r-sm);
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
 }
 .att-popup .q-item:hover {
