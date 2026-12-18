@@ -174,7 +174,7 @@ function submit() {
    it qualifies the action rather than warning about it. */
 .tax-revert-note {
   margin: 12px 0 0;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   line-height: 1.45;
   color: var(--dash-ink-3);
 }
