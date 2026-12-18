@@ -1,5 +1,41 @@
 <template>
-  <div class="att-table-wrap dash-scroll-x dash-page-body">
+  <!-- The table pans sideways the same way the audit trail does: click-and-drag,
+       a track drawn on contact, and a grab cursor only while there is somewhere
+       to go. The overflow has to live in Quasar's `.q-table__middle` scrollport,
+       so the minimum width is set on the inner <table> via `--att-grid-min`
+       rather than on the QTable root. -->
+  <div
+    ref="scrollEl"
+    class="att-table-wrap dash-sticky-table dash-scroll-x--reveal dash-page-body"
+    :class="{
+      'is-pannable': pannable,
+      'is-scrolling': scrolling,
+      'is-dragging': dragging,
+    }"
+    :style="{ '--att-grid-min': `${attTableMinWidth}px`, '--dash-grid-min': `${attTableMinWidth}px` }"
+    role="region"
+    aria-label="Attendance table"
+    @pointerenter="measurePannable"
+    @pointerdown.capture="onPointerDown"
+    @pointermove="onPointerMove"
+    @pointerup="onPointerUp"
+    @pointercancel="onPointerCancel"
+    @scroll.passive.capture="onScroll"
+  >
+    <!-- The column strip lives outside the QTable body so only the headings
+         can be sticky (position: sticky below) — the body table never sticks.
+         It is built from the same `columns` descriptor and mirrors the body's
+         horizontal scrollLeft so headings stay over their cells while panning. -->
+    <StickyTableHead
+      v-if="!loading"
+      :columns="columns"
+      :scroll-left="headerScrollLeft"
+      :min-width="attTableMinWidth"
+      :sort-by="props.sortBy"
+      :descending="props.descending"
+      @update:sort="$emit('update:sort', $event)"
+    />
+
     <!-- Built from the same `columns` the table renders, so the placeholder's
          column edges are the table's and nothing shifts on load. -->
     <TableSkeleton
@@ -18,26 +54,13 @@
       flat
       class="dash-qtable att-table"
       hide-pagination
+      hide-header
       :rows-per-page-options="[0]"
       separator="none"
       :pagination="tablePagination"
       :sort-method="keepGivenOrder"
       @update:pagination="onPaginationUpdate"
     >
-      <template v-slot:header="props">
-        <q-tr class="att-table__head-row">
-          <q-th
-            v-for="col in columns"
-            :key="col.name"
-            :props="props"
-            class="att-table__th"
-            :class="col.headerClasses"
-          >
-            {{ col.label }}
-          </q-th>
-        </q-tr>
-      </template>
-
       <template v-slot:body="props">
         <q-tr class="dash-qtable__row att-table__row">
           <!-- Every row is the same person while a single-employee range is
@@ -75,7 +98,7 @@
             <span class="when">{{ rowDateLabel(props.row) }}</span>
           </q-td>
 
-          <q-td v-if="showWorkType" key="work_type" :props="props" class="att-table__td">
+          <q-td key="work_type" :props="props" class="att-table__td">
             <!-- The leave type leads when the row is a leave day: it is what says
                  why there are no punches here. Work type is the fallback, and the
                  tone stays that of the record's own work type either way. -->
@@ -91,7 +114,12 @@
 
           <q-td key="shift_name" :props="props" class="att-table__td">
             <div class="shift-cell">
-              <span class="shift">{{ getShiftName(props.row) }}</span>
+              <span class="shift" :class="{ 'shift--empty': getShiftName(props.row) === '-' }">
+                {{ getShiftName(props.row) }}
+                <q-tooltip v-if="getShiftName(props.row) !== '-'" :delay="250">
+                  {{ getShiftName(props.row) }}
+                </q-tooltip>
+              </span>
               <AttendanceLocationBadge :location="props.row._location" />
             </div>
           </q-td>
@@ -207,10 +235,11 @@
  * that shrank its own type to 10px on tablet — both of which this replaces.
  */
 import { computed } from 'vue'
-import { useQuasar } from 'quasar'
 import AttendancePunchCell from '@/components/pages/Attendance/AttendancePunchCell.vue'
 import AttendanceLocationBadge from '@/components/pages/Attendance/AttendanceLocationBadge.vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
+import StickyTableHead from '@/components/common/StickyTableHead.vue'
+import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
 import {
   getEmployeeName,
   getEmployeePhoto,
@@ -223,8 +252,6 @@ import {
   attendanceDecimalHoursOf,
   attendanceDurationOf,
 } from '@/composables/utils/attendance'
-
-const $q = useQuasar()
 
 const props = defineProps({
   rows: { type: Array, default: () => [] },
@@ -275,12 +302,29 @@ function onPaginationUpdate(value) {
 
 const keepGivenOrder = (rows) => rows
 
-// Employee, shift, time in, time out and duration are the point of the page and
-// always show — the table only renders at 1025px and up, where all five fit
-// without sideways scroll. Work type is the one piece of context that gives way,
-// and it is also the cell that names a leave day, so a laptop below 1280px reads
-// a leave row as an empty pair of punches.
-const showWorkType = computed(() => $q.screen.width >= 1280)
+// Every column is always rendered. The table now scrolls sideways like the
+// audit trail, so a narrower viewport pans to Work type rather than dropping it
+// and reading a leave row as an empty pair of punches.
+
+// Shared horizontal-pan + detached sticky header behaviour.
+const {
+  scrollEl,
+  dragging,
+  scrolling,
+  pannable,
+  headerScrollLeft,
+  measurePannable,
+  onScroll,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+} = useStickyTable(() => [
+  props.loading,
+  props.rows.length,
+  props.singleEmployee,
+  props.rangeActive,
+])
 
 const nameOf = (row) => getEmployeeName(row.employee, props.employees)
 const photoOf = (row) => getEmployeePhoto(row.employee, props.employees)
@@ -315,8 +359,10 @@ const columns = computed(() => {
       label: 'Employee',
       field: (row) => nameOf(row),
       align: 'left',
-      style: 'min-width: 190px',
-      width: 190,
+      // `width` is a proportional weight, not a fixed pixel size — the final
+      // percentage is derived below from the active column set so the table
+      // scales fluidly with its panel at every viewport.
+      width: 184,
       sortable: true,
     })
   }
@@ -330,31 +376,28 @@ const columns = computed(() => {
       // Narrower than the employee column it can sit beside: "Mon, Dec 14, 2026"
       // is a fixed-width string, so 190px of lead column would only push the
       // punches off a 1280px laptop.
-      style: 'min-width: 156px',
       width: 156,
       sortable: true,
     })
   }
 
-  if (showWorkType.value) {
-    cols.push({
-      name: 'work_type',
-      label: 'Work type',
-      field: 'work_type',
-      align: 'left',
-      style: 'width: 118px',
-      width: 118,
-      sortable: true,
-    })
-  }
+  cols.push({
+    name: 'work_type',
+    label: 'Work type',
+    field: 'work_type',
+    align: 'left',
+    // Wide enough for a long leave chip ("Absent Without Leave") at desktop
+    // sizes without spilling into the Shift column.
+    width: 160,
+    sortable: true,
+  })
 
   cols.push({
     name: 'shift_name',
     label: 'Shift',
     field: (row) => getShiftName(row),
     align: 'left',
-    style: 'width: 148px',
-    width: 148,
+    width: 152,
   })
 
   cols.push(
@@ -363,8 +406,7 @@ const columns = computed(() => {
       label: 'Time in',
       field: 'time_in',
       align: 'left',
-      style: 'width: 164px',
-      width: 164,
+      width: 150,
       sortable: true,
     },
     {
@@ -372,8 +414,7 @@ const columns = computed(() => {
       label: 'Time out',
       field: 'time_out',
       align: 'left',
-      style: 'width: 164px',
-      width: 164,
+      width: 150,
       sortable: true,
     },
     {
@@ -381,8 +422,7 @@ const columns = computed(() => {
       label: 'Worked Hours',
       field: (row) => attendanceDecimalHoursOf(row),
       align: 'left',
-      style: 'width: 104px',
-      width: 104,
+      width: 102,
       sortable: true,
     },
     {
@@ -390,21 +430,19 @@ const columns = computed(() => {
       label: 'Audit',
       field: 'id',
       align: 'center',
-      style: 'width: 62px',
-      width: 62,
-      headerClasses: 'att-table__th--audit',
+      width: 56,
+      headerClasses: 'text-center',
     },
   )
 
-  return cols
+  return withFluidColumnWidths(cols)
 })
 
-// The live table sizes itself to its content; the skeleton has none, so it
-// takes the summed column widths as its own min-width to reproduce the same
-// grid.
-const attTableMinWidth = computed(() =>
-  columns.value.reduce((total, col) => total + (col.width ?? 0), 0),
-)
+// A comfort floor rather than the sum of the weights: above this the columns
+// stay fluid and fill the panel (fits at 1440); below it the table pans
+// horizontally instead of crushing the Work type / punch columns.
+const ATT_TABLE_MIN_WIDTH = 860
+const attTableMinWidth = computed(() => ATT_TABLE_MIN_WIDTH)
 
 // ─── Audit ────────────────────────────────────────────────────────────────────
 function hasAuditFlags(row) {
@@ -438,8 +476,19 @@ function auditTooltip(row) {
 
 <style scoped>
 .att-table-wrap {
-  overflow-x: auto;
   padding: 0 6px;
+}
+
+/* Horizontal gutter matches the sticky header strip's 8px so header labels and
+   body cells share the same edges at every width. Shared strip chrome lives in
+   dashboard.scss (`.dash-sticky-table*`). */
+.att-table-wrap :deep(.dash-sticky-table__th) {
+  padding: 13px 8px 11px;
+}
+
+.att-table :deep(.att-table__td) {
+  padding-left: 8px;
+  padding-right: 8px;
 }
 
 /* The card reset, header strip, row rhythm, hover plate and dividers all come
@@ -462,13 +511,13 @@ function auditTooltip(row) {
 }
 
 .who__initials {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   color: #fff;
 }
 
 .who__name {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
   white-space: nowrap;
@@ -478,7 +527,7 @@ function auditTooltip(row) {
 
 /* ── Duration ── */
 .duration {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink-2);
   white-space: nowrap;
@@ -576,13 +625,18 @@ function auditTooltip(row) {
 
 /* Stands in for .who__name in the lead column during a single-employee range */
 .when {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
   white-space: nowrap;
 }
 
 .work-type {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
   text-transform: capitalize;
 }
 
@@ -601,6 +655,12 @@ function auditTooltip(row) {
   overflow: hidden;
   text-overflow: ellipsis;
   display: block;
+  cursor: help;
+}
+
+/* The empty placeholder has nothing to reveal, so it carries no help cursor. */
+.shift--empty {
+  cursor: default;
 }
 
 .muted {
@@ -622,11 +682,11 @@ function auditTooltip(row) {
   .att-table-wrap {
     padding: 0 2px;
   }
-  .att-table :deep(.att-table__th) {
-    padding: 12px 9px 10px !important;
+  .att-table-wrap :deep(.dash-sticky-table__th) {
+    padding: 12px 6px 10px;
   }
   .att-table :deep(.att-table__td) {
-    padding: 10px 9px !important;
+    padding: 10px 6px !important;
   }
 }
 </style>
