@@ -87,7 +87,7 @@ const tabs = [
   border-radius: var(--dash-r-sm);
   background: transparent;
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink-3);
   white-space: nowrap;
@@ -133,7 +133,7 @@ const tabs = [
   padding: 0 5px;
   border-radius: var(--dash-r-xs);
   background: var(--dash-n-100);
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   color: var(--dash-ink-3);
   line-height: 17px;
