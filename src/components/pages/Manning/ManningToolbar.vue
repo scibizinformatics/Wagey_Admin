@@ -265,7 +265,7 @@ function onDateInput(value) {
   border: none;
 }
 .daynav__field :deep(.q-field__native) {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink);
   font-variant-numeric: tabular-nums;
@@ -285,7 +285,7 @@ function onDateInput(value) {
   background: var(--dash-accent-bg);
   border: 1px solid var(--dash-info-line);
   color: var(--dash-accent);
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -311,7 +311,7 @@ function onDateInput(value) {
   background: var(--dash-surface);
 }
 .man-search :deep(.q-field__native) {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink);
 }
 .man-search :deep(.q-field__marginal) {
@@ -331,7 +331,7 @@ function onDateInput(value) {
   background: var(--dash-surface);
 }
 .man-filter :deep(.q-field__native) {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink);
   padding: 0;
@@ -372,7 +372,7 @@ function onDateInput(value) {
 /* ── Meta ── */
 .man-toolbar__count {
   margin-left: auto;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -431,7 +431,7 @@ function onDateInput(value) {
   min-height: 32px;
   padding: 0 9px;
   border-radius: var(--dash-r-sm);
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
 }
 .man-popup .q-item:hover {
