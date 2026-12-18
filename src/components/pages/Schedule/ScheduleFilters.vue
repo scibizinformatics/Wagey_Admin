@@ -199,7 +199,7 @@ function updateFilter(key, value) {
   min-width: 104px;
   padding: 0 6px;
   text-align: center;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--dash-ink);
@@ -215,7 +215,7 @@ function updateFilter(key, value) {
   background: var(--dash-accent-bg);
   border: 1px solid var(--dash-info-line);
   color: var(--dash-accent);
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -251,7 +251,7 @@ function updateFilter(key, value) {
   background: var(--dash-surface);
 }
 .sched-search :deep(.q-field__native) {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink);
 }
 .sched-search :deep(.q-field__marginal) {
@@ -274,7 +274,7 @@ function updateFilter(key, value) {
   background: var(--dash-surface);
 }
 .sched-filter :deep(.q-field__native) {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink);
   padding: 0;
@@ -301,7 +301,7 @@ function updateFilter(key, value) {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-4);
   white-space: nowrap;
 }
@@ -356,7 +356,7 @@ function updateFilter(key, value) {
   min-height: 32px;
   padding: 0 9px;
   border-radius: var(--dash-r-sm);
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
 }
 .sched-popup .q-item:hover {
