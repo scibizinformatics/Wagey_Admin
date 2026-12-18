@@ -1,5 +1,22 @@
 <template>
-  <div class="payout-tbl dash-page-body">
+  <div
+    ref="scrollEl"
+    class="payout-tbl dash-sticky-table dash-scroll-x--reveal dash-page-body"
+    :class="{
+      'is-pannable': pannable,
+      'is-scrolling': scrolling,
+      'is-dragging': dragging,
+    }"
+    :style="{ '--dash-grid-min': `${tableMinWidth}px` }"
+    role="region"
+    aria-label="Payout groups table"
+    @pointerenter="measurePannable"
+    @pointerdown.capture="onPointerDown"
+    @pointermove="onPointerMove"
+    @pointerup="onPointerUp"
+    @pointercancel="onPointerCancel"
+    @scroll.passive.capture="onScroll"
+  >
     <!-- First paint, when there is nothing to keep on screen. Built from the
          same `columns` the table renders, so the placeholder shares its column
          edges, labels and alignment. -->
@@ -7,7 +24,7 @@
       v-if="loading"
       :columns="columns"
       :rows="SKELETON_ROWS"
-      :min-width="760"
+      :min-width="tableMinWidth"
       aria-label="Loading payout groups"
     />
 
@@ -24,20 +41,29 @@
       </p>
     </div>
 
-    <q-table
-      v-else
-      :rows="rows"
-      :columns="columns"
-      :pagination="{ rowsPerPage: 0 }"
-      row-key="id"
-      flat
-      hide-pagination
-      class="dash-qtable dash-qtable--flush payout-table"
-    >
-      <template #body="props">
-        <!-- The whole row opens the run. It used to take a click on one specific
-             cell, which on a 7-column row meant most of the target did nothing. -->
-        <q-tr
+    <template v-else>
+      <StickyTableHead
+        :columns="tableColumns"
+        :scroll-left="headerScrollLeft"
+        :min-width="tableMinWidth"
+        :sort-by="sortBy"
+        :descending="descending"
+        @update:sort="onSortUpdate"
+      />
+      <q-table
+        :rows="rows"
+        :columns="tableColumns"
+        :pagination="tablePagination"
+        row-key="id"
+        flat
+        hide-pagination
+        hide-header
+        class="dash-qtable dash-qtable--flush payout-table"
+      >
+        <template #body="props">
+          <!-- The whole row opens the run. It used to take a click on one specific
+               cell, which on a 7-column row meant most of the target did nothing. -->
+          <q-tr
           :props="props"
           class="dash-qtable__row dash-qtable__row--clickable run"
           tabindex="0"
@@ -83,12 +109,13 @@
             />
           </q-td>
 
-          <q-td key="open" :props="props" class="col-open">
-            <q-icon name="chevron_right" size="18px" class="run__chevron" />
-          </q-td>
-        </q-tr>
-      </template>
-    </q-table>
+            <q-td key="open" :props="props" class="col-open">
+              <q-icon name="chevron_right" size="18px" class="run__chevron" />
+            </q-td>
+          </q-tr>
+        </template>
+      </q-table>
+    </template>
   </div>
 </template>
 
@@ -106,16 +133,49 @@
  * a table that already did not fit a laptop. A trailing chevron replaces them as
  * the affordance that the row opens.
  */
+import { computed, ref } from 'vue'
 import TableSkeleton from 'src/components/common/TableSkeleton.vue'
+import StickyTableHead from 'src/components/common/StickyTableHead.vue'
 import PayoutProgressStepper from 'src/components/pages/Payroll/PayoutProgressStepper.vue'
 import { isPayrollPausedByStatus } from 'src/composables/utils/payoutProgress'
+import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
 
-defineProps({
+const props = defineProps({
   rows: { type: Array, default: () => [] },
   loading: { type: Boolean, default: false },
 })
 
 defineEmits(['view'])
+
+const tableMinWidth = 760
+
+const {
+  scrollEl,
+  dragging,
+  scrolling,
+  pannable,
+  headerScrollLeft,
+  measurePannable,
+  onScroll,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+} = useStickyTable(() => [props.loading, props.rows.length])
+
+const sortBy = ref('')
+const descending = ref(false)
+
+const tablePagination = computed(() => ({
+  rowsPerPage: 0,
+  sortBy: sortBy.value || null,
+  descending: descending.value,
+}))
+
+function onSortUpdate(next) {
+  sortBy.value = next.sortBy
+  descending.value = next.descending
+}
 
 /**
  * How many placeholder rows the loading skeleton draws — the list page's default
@@ -171,7 +231,7 @@ const columns = [
     sortable: true,
     style: 'width: 100px',
     width: 100,
-    headerClasses: 'col-num',
+    headerClasses: 'col-num text-right',
   },
   {
     name: 'netAmount',
@@ -181,7 +241,7 @@ const columns = [
     sortable: true,
     style: 'width: 132px',
     width: 132,
-    headerClasses: 'col-num',
+    headerClasses: 'col-num text-right',
   },
   {
     name: 'progress',
@@ -193,6 +253,10 @@ const columns = [
   },
   { name: 'open', label: '', field: 'open', align: 'right', style: 'width: 40px', width: 40 },
 ]
+
+const tableColumns = withFluidColumnWidths(
+  columns.map((col) => ({ ...col, width: col.width ?? col.minWidth ?? 1 })),
+)
 
 const METHOD_ICONS = {
   cash: 'o_payments',
@@ -226,17 +290,10 @@ function formatPeso(value) {
 .payout-table {
   width: 100%;
 }
-.payout-table :deep(thead .col-num) {
+.payout-table :deep(thead .col-num),
+.payout-tbl :deep(.dash-sticky-table__th.col-num) {
   text-align: right;
-}
-
-/* `dash-qtable--flush` zeroes the header's top padding, on the theory that the
-   band above already supplies the space. Under the runs toolbar it does not:
-   the column labels came up against its hairline and read as a second line of
-   the bar rather than as the top of the table. Matched to the five step tables,
-   so the flow's list and its steps share one header strip. */
-.payout-table :deep(.q-table thead tr th) {
-  padding-top: 14px;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ── Identity ── */
@@ -248,7 +305,7 @@ function formatPeso(value) {
 }
 
 .run__name {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
   white-space: nowrap;
@@ -257,7 +314,7 @@ function formatPeso(value) {
 }
 
 .run__cutoff {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-4);
   white-space: nowrap;
   overflow: hidden;
@@ -284,7 +341,7 @@ function formatPeso(value) {
 }
 
 .run__amount {
-  font-size: 14px;
+  font-size: var(--wg-t-base);
   font-weight: 600;
   letter-spacing: -0.015em;
   color: var(--dash-ink);
@@ -308,11 +365,6 @@ function formatPeso(value) {
 }
 
 @media (max-width: 1279px) {
-  /* Same selector shape as the rule above, so the laptop step still wins on
-     order rather than losing the top padding back to zero. */
-  .payout-table :deep(.q-table thead tr th) {
-    padding: 12px 9px 10px;
-  }
   .payout-table :deep(.q-table tbody td) {
     padding: 12px 9px;
   }
