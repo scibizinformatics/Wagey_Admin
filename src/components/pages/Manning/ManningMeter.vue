@@ -155,7 +155,7 @@ const readout = computed(() => {
 }
 
 .meter__value {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--dash-ink);
@@ -176,7 +176,7 @@ const readout = computed(() => {
 }
 
 .meter__extra {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   color: var(--dash-good);
 }
