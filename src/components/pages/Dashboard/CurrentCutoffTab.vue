@@ -5,8 +5,6 @@
          where the reader starts. -->
     <CutoffOverdueBanner :overdue="previousCutoffIncomplete" @open-cutoff="onOpenPreviousCutoff" />
 
-    <CutoffStatCardsRow :stats="cutoffStats" :loading="loading" :fmt-currency="fmtCurrency" />
-
     <!-- Lead: the pipeline, and the roll-up that explains it. -->
     <div class="cutoff__lead">
       <CutoffStatusSummaryPanel
@@ -77,16 +75,16 @@
 /**
  * Current Cutoff tab layout.
  *
- * Reading order now follows urgency: anything overdue, then the headline
- * figures, then the pipeline showing where the cutoff is stuck, then the groups
- * themselves. Selecting a stage on the rail narrows the table below it, so the
- * lead element does real work rather than only reporting.
+ * Reading order now follows urgency: the headline figures sit at page level
+ * above this tab (matching Today), then anything overdue, then the pipeline
+ * showing where the cutoff is stuck, then the groups themselves. Selecting a
+ * stage on the rail narrows the table below it, so the lead element does real
+ * work rather than only reporting.
  */
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { cutoffEmptyReason } from '@/composables/utils/cutoffPayoutGroups'
 import DashPanel from '@/components/pages/Dashboard/DashPanel.vue'
-import CutoffStatCardsRow from '@/components/pages/Dashboard/CutoffStatCardsRow.vue'
 import CutoffPayoutGroupTable from '@/components/pages/Dashboard/CutoffPayoutGroupTable.vue'
 import CutoffStatusSummaryPanel from '@/components/pages/Dashboard/CutoffStatusSummaryPanel.vue'
 import CutoffSummaryPanel from '@/components/pages/Dashboard/CutoffSummaryPanel.vue'
@@ -95,7 +93,6 @@ import CutoffOverdueBanner from '@/components/pages/Dashboard/CutoffOverdueBanne
 const props = defineProps({
   fmtCurrency: { type: Function, required: true },
   loading: { type: Boolean, default: false },
-  cutoffStats: { type: Object, default: () => ({}) },
   payoutGroupDetails: { type: Array, default: () => [] },
   cutoffSummaryRollup: { type: Object, default: () => ({}) },
   cutoffStatusSummary: { type: Object, default: () => ({}) },
