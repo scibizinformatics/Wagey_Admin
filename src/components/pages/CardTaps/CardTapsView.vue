@@ -664,7 +664,7 @@ defineExpose({
   flex: 1;
   min-width: 0;
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   line-height: 1.45;
 }
 .ctp-alert__btn {
@@ -740,7 +740,7 @@ defineExpose({
   background: var(--dash-surface);
 }
 .ctp-daynav__field :deep(.q-field__native) {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink);
   font-variant-numeric: tabular-nums;
@@ -771,7 +771,7 @@ defineExpose({
   background: var(--dash-surface);
 }
 .ctp-search :deep(.q-field__native) {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink);
 }
 .ctp-search :deep(.q-field__marginal) {
@@ -836,7 +836,7 @@ defineExpose({
 
 .ctp-toolbar__count {
   margin-left: auto;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -844,7 +844,7 @@ defineExpose({
 
 /* Total hours beside the record count during a range review. */
 .ctp-toolbar__hours {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   color: var(--dash-ink-2);
   font-variant-numeric: tabular-nums;
@@ -863,7 +863,7 @@ defineExpose({
 }
 
 .ctp-applied__label {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-4);
   white-space: nowrap;
 }
@@ -878,7 +878,7 @@ defineExpose({
   border: 1px solid var(--dash-line-strong);
   background: var(--dash-surface);
   font-family: inherit;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink-2);
   cursor: pointer;
@@ -923,7 +923,7 @@ defineExpose({
 }
 
 .ctp-foot__range {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   white-space: nowrap;
 }
@@ -938,7 +938,7 @@ defineExpose({
   background: var(--dash-surface);
 }
 .ctp-foot__size :deep(.q-field__native) {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
   min-height: 32px;
   padding: 0;
@@ -952,7 +952,7 @@ defineExpose({
   min-width: 30px;
   min-height: 30px;
   border-radius: var(--dash-r-sm);
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink-3);
 }
@@ -969,7 +969,7 @@ defineExpose({
 }
 
 .btn-quiet {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink-3);
   padding: 0 8px;
