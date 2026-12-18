@@ -298,7 +298,7 @@ watch(
 
 .dlr-intro {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   line-height: 1.55;
   color: var(--dash-ink-3);
 }
@@ -315,7 +315,7 @@ watch(
   align-items: flex-start;
   gap: 6px;
   margin: -6px 0 0;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   line-height: 1.45;
   color: var(--dash-ink-4);
 }
@@ -336,7 +336,7 @@ watch(
   border: 1px solid var(--dash-good-line);
   border-radius: var(--dash-r-md);
   background: var(--dash-good-bg);
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   line-height: 1.5;
   color: var(--dash-good);
 }
@@ -349,7 +349,7 @@ watch(
 
 .dlr-note {
   margin: 0;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   line-height: 1.5;
   color: var(--dash-ink-4);
 }
