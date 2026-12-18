@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="aud-tbl dash-page-body">
     <!-- Built from the same column list the table renders, so the placeholder's
          column edges are the table's and nothing shifts on load. -->
@@ -29,7 +29,7 @@
 
     <!-- The table pans sideways, the way the disbursement review table does:
          click-and-drag, a track drawn on contact, and a grab cursor only while
-         there is somewhere to go. Three pieces have to agree for that to work —
+         there is somewhere to go. Three pieces have to agree for that to work â€”
          see `DisbursementTableCard.vue` and `utils/dragScroll.js`:
 
            - the overflow must be inside Quasar's `.q-table__middle` scrollport, so
@@ -45,13 +45,13 @@
     <div
       v-else
       ref="scrollEl"
-      class="dash-scroll-x dash-scroll-x--reveal aud-tbl__scroll"
+      class="dash-sticky-table dash-scroll-x--reveal aud-tbl__scroll"
       :class="{
         'is-pannable': pannable,
         'is-scrolling': scrolling,
         'is-dragging': dragging,
       }"
-      :style="{ '--aud-grid-min': `${tableMinWidth}px` }"
+      :style="{ '--dash-grid-min': `${tableMinWidth}px` }"
       role="region"
       :aria-label="`${source.label} table`"
       @pointerenter="measurePannable"
@@ -61,33 +61,27 @@
       @pointercancel="onPointerCancel"
       @scroll.passive.capture="onScroll"
     >
+      <StickyTableHead
+        :columns="columns"
+        :scroll-left="headerScrollLeft"
+        :min-width="tableMinWidth"
+      />
+
       <q-table
         :rows="rows"
         :columns="columns"
         row-key="key"
         flat
         hide-pagination
+        hide-header
         :rows-per-page-options="[0]"
         class="dash-qtable aud-grid"
       >
         <!-- Header and body both iterate the descriptor's columns rather than
-             naming six of them here. The sources no longer share a column set —
-             attendance has no before/after "move" and adds a reason and a punch —
+             naming six of them here. The sources no longer share a column set â€”
+             attendance has no before/after "move" and adds a reason and a punch â€”
              so a hardcoded row would put the wrong heading above the wrong cell
              with nothing failing. -->
-        <template v-slot:header="props">
-          <q-tr :props="props">
-            <q-th
-              v-for="column in columns"
-              :key="column.name"
-              :props="props"
-              :class="cellClass(column)"
-            >
-              {{ column.label }}
-            </q-th>
-          </q-tr>
-        </template>
-
         <template v-slot:body="props">
           <q-tr :props="props" class="dash-qtable__row">
             <q-td
@@ -141,7 +135,7 @@
               </span>
 
               <!-- The server-composed sentence, verbatim. Wrapped rather than
-                   nowrap — it is the primary content of the row, and a single
+                   nowrap â€” it is the primary content of the row, and a single
                    line would push the other columns off the panel. Shared by the
                    two sentence-shaped sources: payroll transfers and the employee
                    activity feed. -->
@@ -150,23 +144,23 @@
                 class="transfer"
                 :title="props.row.message || undefined"
               >
-                {{ props.row.message || '—' }}
+                {{ props.row.message || 'â€”' }}
               </span>
 
               <!-- Which module the activity came from. Secondary to the sentence,
                    which is why it is a plain label rather than a second chip: the
                    chip is already saying what happened. -->
               <template v-else-if="column.name === 'module'">
-                <span class="module">{{ props.row.moduleLabel || '—' }}</span>
+                <span class="module">{{ props.row.moduleLabel || 'â€”' }}</span>
               </template>
 
               <!-- Attendance's "what happened". The reason is the label the
                    server already words; beneath it comes the attendance date
                    and the note parsed out of `details`, not that string
-                   verbatim — see `parseDetails` in `attendanceHistory.js`. The
+                   verbatim â€” see `parseDetails` in `attendanceHistory.js`. The
                    full string (including `Source:`) stays on the title. -->
               <div v-else-if="column.name === 'reason'" class="reason">
-                <span class="reason__label">{{ props.row.reasonLabel || '—' }}</span>
+                <span class="reason__label">{{ props.row.reasonLabel || 'â€”' }}</span>
                 <span
                   v-if="reasonSummary(props.row)"
                   class="reason__detail"
@@ -181,18 +175,18 @@
                    is "no punch" rather than "00:00". -->
               <div v-else-if="column.name === 'punch'" class="punch">
                 <span v-if="props.row.timeIn || props.row.timeOut" class="punch__times">
-                  <span class="punch__value">{{ props.row.timeIn || '—' }}</span>
+                  <span class="punch__value">{{ props.row.timeIn || 'â€”' }}</span>
                   <q-icon name="arrow_right_alt" size="16px" class="punch__arrow" />
-                  <span class="punch__value">{{ props.row.timeOut || '—' }}</span>
+                  <span class="punch__value">{{ props.row.timeOut || 'â€”' }}</span>
                 </span>
                 <span v-else class="punch__none">{{ source.punchNoneLabel }}</span>
                 <span v-if="props.row.shiftStart || props.row.shiftEnd" class="punch__scheduled">
-                  Scheduled {{ props.row.shiftStart || '—' }} – {{ props.row.shiftEnd || '—' }}
+                  Scheduled {{ props.row.shiftStart || 'â€”' }} â€“ {{ props.row.shiftEnd || 'â€”' }}
                 </span>
               </div>
 
               <template v-else-if="column.name === 'date'">
-                {{ props.row.dateLabel || '—' }}
+                {{ props.row.dateLabel || 'â€”' }}
               </template>
 
               <template v-else-if="column.name === 'updater'">
@@ -200,7 +194,7 @@
               </template>
 
               <template v-else-if="column.name === 'recorded'">
-                <span class="stamp">{{ props.row.updatedAtDay || '—' }}</span>
+                <span class="stamp">{{ props.row.updatedAtDay || 'â€”' }}</span>
                 <span v-if="props.row.updatedAtTime" class="stamp__time">
                   {{ props.row.updatedAtTime }}
                 </span>
@@ -216,14 +210,14 @@
 <script setup>
 /**
  * Desktop view of an audit trail. At 1024px and below the page swaps this for
- * AuditCardList — six columns inside a tablet's content width means a sideways
+ * AuditCardList â€” six columns inside a tablet's content width means a sideways
  * scroll on every row.
  *
  * Rows arrive already normalised by `composables/utils/auditRows.js`, which is
  * also what the card list reads, so the two cannot disagree about what a change
  * was. Nothing here is clickable: a trail entry is a statement of what happened,
  * and there is no record behind it to open. The table can be dragged sideways
- * though — that is navigation of the columns, not an action on a row.
+ * though â€” that is navigation of the columns, not an action on a row.
  *
  * The `source` prop is a descriptor from `composables/utils/auditSources.js`, and
  * it supplies the columns, the labels, the empty state and the "nothing here"
@@ -233,16 +227,17 @@
  * transfers and employee activity draw a message, and the activity feed adds the
  * module beside it. No branch here names a source key.
  *
- * `emptyTitle` / `emptySub` let the page state a condition the descriptor cannot —
- * the activity feed with nobody picked yet — without this component learning what
+ * `emptyTitle` / `emptySub` let the page state a condition the descriptor cannot â€”
+ * the activity feed with nobody picked yet â€” without this component learning what
  * an employee picker is.
  */
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed } from 'vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
+import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import { chipClass } from 'src/composables/utils/auditRows'
 import { reasonSummary } from 'src/composables/utils/attendanceHistory'
 import { AUDIT_TABLE_MIN_WIDTH } from 'src/composables/utils/auditSources'
-import { createDragScroll, resolveScrollport } from 'src/composables/utils/dragScroll'
+import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
 
 const props = defineProps({
   rows: { type: Array, default: () => [] },
@@ -253,8 +248,8 @@ const props = defineProps({
   /**
    * Empty-state wording that overrides the descriptor's own.
    *
-   * The employee-activity feed has states the descriptor cannot describe — nobody
-   * picked yet, or a roster that did not load — and those must not be reported as
+   * The employee-activity feed has states the descriptor cannot describe â€” nobody
+   * picked yet, or a roster that did not load â€” and those must not be reported as
    * "no activity", which is a different statement.
    */
   emptyTitle: { type: String, default: '' },
@@ -268,10 +263,17 @@ const shownTitle = computed(() => props.emptyTitle || props.source.emptyTitle)
 const shownSub = computed(() => props.emptySub || props.source.emptySub)
 
 // Sorting is the page's job, over the whole trail, so no column declares
-// `sortable` — a header click here would only reorder the page slice on screen
+// `sortable` â€” a header click here would only reorder the page slice on screen
 // and quietly answer a narrower question than it appears to. The columns come
 // from the descriptor so their labels follow the selected source.
-const columns = computed(() => props.source.columns)
+const columns = computed(() =>
+  withFluidColumnWidths(
+    props.source.columns.map((col) => ({
+      ...col,
+      width: col.width ?? col.minWidth ?? 1,
+    })),
+  ),
+)
 
 /**
  * The table's minimum width, per source.
@@ -283,69 +285,28 @@ const columns = computed(() => props.source.columns)
  */
 const tableMinWidth = computed(() => props.source.minWidth ?? AUDIT_TABLE_MIN_WIDTH)
 
-// ─── Horizontal pan ───────────────────────────────────────────────────────────
+// â”€â”€â”€ Horizontal pan â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 /**
  * The same treatment `DisbursementTableCard` gives the review table, and for the
  * same reason: a wide table whose scrollbar the platform hides looks like a table
  * that simply ends. The class lives on the wrapper, but the element that actually
- * scrolls is Quasar's `.q-table__middle` — `resolveScrollport` is the one place
+ * scrolls is Quasar's `.q-table__middle` â€” `resolveScrollport` is the one place
  * that knowledge lives, shared with the pan handler so the cursor and the gesture
  * cannot disagree.
  */
-const scrollEl = ref(null)
-
-const { dragging, onPointerDown, onPointerMove, onPointerUp, onPointerCancel } = createDragScroll(
-  () => scrollEl.value,
-)
-
-// A trackpad flick or touch swipe never hovers the wrapper, and a drag of the
-// thumb leaves it halfway through; a beat of grace after the last scroll event is
-// what keeps the track visible for the gestures that need it most.
-const SCROLL_IDLE_MS = 500
-const scrolling = ref(false)
-let scrollIdleTimer = null
-
-function onScroll() {
-  scrolling.value = true
-  clearTimeout(scrollIdleTimer)
-  scrollIdleTimer = setTimeout(() => {
-    scrolling.value = false
-  }, SCROLL_IDLE_MS)
-}
-
-/**
- * Whether the table is actually wider than the box that scrolls it.
- *
- * Only the grab cursor depends on this — the pan itself always runs, because a
- * `scrollLeft` write clamps when there is nowhere to go. Measured again on
- * contact, so the hand is honest at the moment of the press rather than whenever
- * the last box happened to change.
- */
-const pannable = ref(false)
-
-function measurePannable() {
-  const box = resolveScrollport(scrollEl.value)
-  if (!box) return
-  pannable.value = box.scrollWidth > box.clientWidth
-}
-
-// The wrapper only exists once rows have landed (the skeleton renders in its
-// place), so the first measurement may find no element at all. Watching the ref
-// catches the moment the table replaces the skeleton; the resize listener covers
-// the window and the nav rail.
-onMounted(() => {
-  measurePannable()
-  window.addEventListener('resize', measurePannable)
-})
-
-watch(scrollEl, (element) => {
-  if (element) measurePannable()
-})
-
-onBeforeUnmount(() => {
-  clearTimeout(scrollIdleTimer)
-  window.removeEventListener('resize', measurePannable)
-})
+const {
+  scrollEl,
+  dragging,
+  scrolling,
+  pannable,
+  headerScrollLeft,
+  measurePannable,
+  onScroll,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+} = useStickyTable(() => [props.loading, props.rows.length, props.source])
 
 /**
  * Cell classes, derived from the column rather than the position.
@@ -362,8 +323,8 @@ function cellClass(column) {
 /**
  * The empty state under an active filter.
  *
- * One sentence for every source: it describes what the reader did — typed, chose
- * a kind, picked dates — and none of those three controls mean anything specific
+ * One sentence for every source: it describes what the reader did â€” typed, chose
+ * a kind, picked dates â€” and none of those three controls mean anything specific
  * to shifts, contracts or attendance.
  */
 const FILTERED_SUB =
@@ -377,19 +338,15 @@ const FILTERED_SUB =
 
    It has to sit on the <table>, not on the QTable root: Quasar's
    `.q-table__middle` is the scrollport (`.scroll`, `overflow: auto`), so a
-   min-width on the root overflows the wrapper above it instead — where the
+   min-width on the root overflows the wrapper above it instead â€” where the
    reveal rules paint on an element that is not scrolling and `dragScroll` writes
    `scrollLeft` to a box with no overflow. On the table, the middle scrolls itself
    and both the track and the pan land where the reader expects. */
-.aud-tbl__scroll :deep(.q-table__middle > table) {
-  min-width: var(--aud-grid-min);
-}
-
 .aud-grid {
   width: 100%;
 }
 
-/* ── Employee ── */
+/* â”€â”€ Employee â”€â”€ */
 .who {
   display: flex;
   align-items: center;
@@ -400,12 +357,12 @@ const FILTERED_SUB =
   flex-shrink: 0;
 }
 .who__initials {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   color: #fff;
 }
 .who__name {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
   overflow: hidden;
@@ -413,7 +370,7 @@ const FILTERED_SUB =
   white-space: nowrap;
 }
 
-/* ── Shift move ── */
+/* â”€â”€ Shift move â”€â”€ */
 .move {
   display: inline-flex;
   align-items: center;
@@ -423,7 +380,7 @@ const FILTERED_SUB =
 /* The shift being left is dimmed rather than struck through: it was real, it
    is simply no longer current, and a strikethrough reads as cancelled. */
 .move__from {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-4);
   white-space: nowrap;
 }
@@ -432,19 +389,19 @@ const FILTERED_SUB =
   flex: none;
 }
 .move__to {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink);
   white-space: nowrap;
 }
 .move__none {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-style: italic;
   color: var(--dash-ink-4);
   white-space: nowrap;
 }
 
-/* ── Transfer message ──
+/* â”€â”€ Transfer message â”€â”€
    A sentence rather than a value, so it wraps to two lines and is clamped; the
    full text stays on the cell's title so a verbose message cannot set the row
    height for the whole table. */
@@ -453,22 +410,22 @@ const FILTERED_SUB =
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   line-height: 1.45;
   color: var(--dash-ink);
   word-break: break-word;
 }
 
-/* ── Module ──
+/* â”€â”€ Module â”€â”€
    A plain label, not a chip: the chip in the neighbouring column already says what
    happened, and two chips per row compete for the eye. */
 .module {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
   white-space: nowrap;
 }
 
-/* ── Reason ──
+/* â”€â”€ Reason â”€â”€
    The label is the fact; the details are free text and clamped, with the full
    value on the cell's title, so one long audit note cannot set the row height
    for the whole table. */
@@ -479,7 +436,7 @@ const FILTERED_SUB =
   min-width: 0;
 }
 .reason__label {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink);
 }
 .reason__detail {
@@ -487,13 +444,13 @@ const FILTERED_SUB =
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   line-height: 1.4;
   color: var(--dash-ink-4);
   word-break: break-word;
 }
 
-/* ── Punch ── */
+/* â”€â”€ Punch â”€â”€ */
 .punch {
   display: flex;
   flex-direction: column;
@@ -506,7 +463,7 @@ const FILTERED_SUB =
   gap: 7px;
 }
 .punch__value {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink);
   font-variant-numeric: tabular-nums;
@@ -517,27 +474,27 @@ const FILTERED_SUB =
   flex: none;
 }
 .punch__none {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-style: italic;
   color: var(--dash-ink-4);
 }
 .punch__scheduled {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   white-space: nowrap;
 }
 
-/* ── Recorded ── */
+/* â”€â”€ Recorded â”€â”€ */
 .stamp {
   display: block;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
   white-space: nowrap;
 }
 .stamp__time {
   display: block;
   margin-top: 1px;
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   white-space: nowrap;
 }
