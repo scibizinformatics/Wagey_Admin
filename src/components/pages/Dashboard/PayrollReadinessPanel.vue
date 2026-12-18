@@ -119,7 +119,7 @@ function statusColor(status) {
   border-bottom: 1px solid #f1f3f5;
 }
 .panel-title {
-  font-size: 15px;
+  font-size: var(--wg-t-base);
   font-weight: 600;
   color: #111827;
 }
@@ -151,7 +151,7 @@ function statusColor(status) {
   flex-shrink: 0;
 }
 .readiness-label {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: #374151;
 }
 .readiness-right {
@@ -161,7 +161,7 @@ function statusColor(status) {
   flex-shrink: 0;
 }
 .readiness-count {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: #1a73e8;
 }
@@ -172,7 +172,7 @@ function statusColor(status) {
   color: #ef4444;
 }
 .readiness-message {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: #9ca3af;
 }
 .readiness-blocked {
@@ -181,7 +181,7 @@ function statusColor(status) {
   background: #fff7ed;
   border: 1px solid #fed7aa;
   border-radius: 8px;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: #c2410c;
   display: flex;
   align-items: center;
@@ -189,7 +189,7 @@ function statusColor(status) {
 
 @media (max-width: 1024px) {
   .readiness-label {
-    font-size: 12.5px;
+    font-size: var(--wg-t-xs);
   }
   .readiness-item {
     flex-wrap: wrap;
