@@ -168,7 +168,7 @@ defineEmits(['copy', 'clear-filters', 'action'])
 .dv-card__name {
   flex: 1;
   min-width: 0;
-  font-size: 13.5px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
   overflow: hidden;
@@ -197,7 +197,7 @@ defineEmits(['copy', 'clear-filters', 'action'])
   align-items: center;
   gap: 7px;
   margin: 0;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   line-height: 1.45;
   color: var(--dash-ink-3);
 }
@@ -219,14 +219,14 @@ defineEmits(['copy', 'clear-filters', 'action'])
   flex-shrink: 0;
 }
 .dv-card__icon {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   color: #fff;
 }
 .dv-card__owner-name {
   flex: 1;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
   overflow: hidden;
@@ -237,7 +237,7 @@ defineEmits(['copy', 'clear-filters', 'action'])
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   letter-spacing: 0.04em;
   color: var(--dash-ink-4);
   flex-shrink: 0;
@@ -251,7 +251,7 @@ defineEmits(['copy', 'clear-filters', 'action'])
   gap: 9px;
 }
 .dv-card__when {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   white-space: nowrap;
 }
@@ -271,7 +271,7 @@ defineEmits(['copy', 'clear-filters', 'action'])
   border-color: var(--dash-line);
 }
 .uuid__text {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   letter-spacing: 0.01em;
   color: var(--dash-ink-3);
   max-width: 190px;
