@@ -1,48 +1,75 @@
 <template>
-  <div class="grid-wrap dash-page-body">
-    <div
-      class="grid"
-      :class="{ 'grid--empty': !users.length && !loading }"
-      :style="gridStyle"
-      role="table"
-      aria-label="Weekly schedule"
-    >
-      <!-- ── Header: day name, date, and that day's totals ────────────────── -->
-      <div class="grid__corner cell cell--head" role="columnheader">
-        <span class="grid__corner-label">Employee</span>
-      </div>
-
+  <div
+    ref="scrollEl"
+    class="grid-wrap dash-page-body dash-scroll-x--reveal"
+    :class="{
+      'is-pannable': pannable,
+      'is-scrolling': scrolling,
+      'is-dragging': dragging,
+    }"
+    role="table"
+    aria-label="Weekly schedule"
+    @pointerenter="measurePannable"
+    @pointerdown.capture="onPointerDown"
+    @pointermove="onPointerMove"
+    @pointerup="onPointerUp"
+    @pointercancel="onPointerCancel"
+    @scroll.passive.capture="onScroll"
+  >
+    <!-- ── Detached sticky header: day name, date, and totals ───────────────
+         Kept outside the body scroller so it pins under the app header while
+         the page scrolls, and mirrors the body's horizontal pan through its
+         own transform. The employee corner counter-translates so it stays
+         pinned left like the body's sticky employee column. -->
+    <div class="sched-head dash-sticky-table__head">
       <div
-        v-for="(day, i) in days"
-        :key="`h-${i}`"
-        class="cell cell--head day-head"
-        :class="{ 'day-head--today': isToday(i), 'day-head--weekend': isWeekend(i) }"
-        role="columnheader"
+        class="sched-head__track"
+        :style="[gridStyle, { '--sched-head-scroll': `${headerScrollLeft}px` }]"
       >
-        <div class="day-head__top">
-          <span class="day-head__name">{{ day }}</span>
-          <span class="day-head__date dash-num">{{ dateNumber(i) }}</span>
+        <div class="grid__corner cell cell--head" role="columnheader">
+          <span class="grid__corner-label">Employee</span>
         </div>
-        <!-- The holiday is a property of the day, not of the row, so it is
-             declared once in the column rather than repeated in every cell that
-             happens to be on leave. Read from the company's holidays, because the
-             schedule payload carries no holiday field of its own. -->
-        <div v-if="dayHolidayNames[i]" class="day-head__holiday" :title="dayHolidayNames[i]">
-          <q-icon name="o_celebration" size="12px" />
-          <span class="day-head__holiday-name">{{ dayHolidayNames[i] }}</span>
-        </div>
-        <!-- Per-day roll-up. A scheduler's first question is "is Thursday
-             covered?", which a bare column of day names cannot answer. -->
-        <div class="day-head__totals">
-          <span v-if="loading" class="dash-shimmer day-head__sk-bar" />
-          <span v-else-if="dayTotals[i].shifts">
-            {{ dayTotals[i].shifts }} {{ dayTotals[i].shifts === 1 ? 'shift' : 'shifts' }}
-            <span class="day-head__hours dash-num">· {{ formatHours(dayTotals[i].hours) }}</span>
-          </span>
-          <span v-else class="day-head__empty">Unassigned</span>
+
+        <div
+          v-for="(day, i) in days"
+          :key="`h-${i}`"
+          class="cell cell--head day-head"
+          :class="{ 'day-head--today': isToday(i), 'day-head--weekend': isWeekend(i) }"
+          role="columnheader"
+        >
+          <div class="day-head__top">
+            <span class="day-head__name">{{ day }}</span>
+            <span class="day-head__date dash-num">{{ dateNumber(i) }}</span>
+          </div>
+          <!-- The holiday is a property of the day, not of the row, so it is
+               declared once in the column rather than repeated in every cell that
+               happens to be on leave. Read from the company's holidays, because the
+               schedule payload carries no holiday field of its own. -->
+          <div v-if="dayHolidayNames[i]" class="day-head__holiday" :title="dayHolidayNames[i]">
+            <q-icon name="o_celebration" size="12px" />
+            <span class="day-head__holiday-name">{{ dayHolidayNames[i] }}</span>
+          </div>
+          <!-- Per-day roll-up. A scheduler's first question is "is Thursday
+               covered?", which a bare column of day names cannot answer. -->
+          <div class="day-head__totals">
+            <span v-if="loading" class="dash-shimmer day-head__sk-bar" />
+            <span v-else-if="dayTotals[i].shifts">
+              {{ dayTotals[i].shifts }} {{ dayTotals[i].shifts === 1 ? 'shift' : 'shifts' }}
+              <span class="day-head__hours dash-num">· {{ formatHours(dayTotals[i].hours) }}</span>
+            </span>
+            <span v-else class="day-head__empty">Unassigned</span>
+          </div>
         </div>
       </div>
+    </div>
 
+    <div class="grid-scroll dash-sticky-table__scroll">
+      <div
+        class="grid"
+        :class="{ 'grid--empty': !users.length && !loading }"
+        :style="gridStyle"
+        role="presentation"
+      >
       <!-- ── Rows ─────────────────────────────────────────────────────────── -->
       <!-- While the week loads, the header stays live — day names and dates are
            known before the fetch — and shimmer rows mirror the real grid
@@ -304,6 +331,7 @@
           />
         </div>
       </div>
+      </div>
     </div>
   </div>
 </template>
@@ -337,6 +365,7 @@ import {
 } from '@/composables/utils/schedule'
 import { toIso } from '@/composables/utils/calendarDate'
 import { holidayForDate } from '@/composables/utils/holidays'
+import { useStickyTable } from 'src/composables/useStickyTable'
 
 const props = defineProps({
   users: { type: Array, default: () => [] },
@@ -401,8 +430,12 @@ function onAvatarError(user) {
   if (user.photo) brokenAvatars.add(user.photo)
 }
 
+// Shared by the detached header track and the body grid so their column edges
+// stay locked together. The explicit min-width replaces `min-content` now that
+// the two live in separate scroll containers.
 const gridStyle = computed(() => ({
   gridTemplateColumns: `var(--who-w) repeat(${props.days.length}, minmax(var(--day-w), 1fr))`,
+  minWidth: `calc(var(--who-w) + (${props.days.length} * var(--day-w)))`,
 }))
 
 // ─── Lookups ────────────────────────────────────────────────────────────────
@@ -615,6 +648,25 @@ const cellDrawsOnlyHoliday = (userId, dayIdx) =>
 // Chip class and rail are applied directly in the template now that the three
 // kinds render from separate loops — `special` knows it is leave or a day off,
 // and a working card's rail depends only on how many shifts share its cell.
+
+const {
+  scrollEl,
+  dragging,
+  scrolling,
+  pannable,
+  headerScrollLeft,
+  measurePannable,
+  onScroll,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+} = useStickyTable(() => [
+  props.loading,
+  props.users.length,
+  props.shifts.length,
+  props.days.length,
+])
 </script>
 
 <style scoped>
@@ -628,14 +680,15 @@ const cellDrawsOnlyHoliday = (userId, dayIdx) =>
    across a wide week. */
 .grid-wrap {
   position: relative;
-  overflow-x: auto;
   --who-w: 208px;
   --day-w: 132px;
 }
 
-.grid {
+/* Detached sticky strip. Shared `.dash-sticky-table__head` provides the pin,
+   surface, hairline and z-index; only the synced column track is local. */
+.sched-head__track {
   display: grid;
-  min-width: min-content;
+  width: 100%;
   /* Pack rows at the top; never let surplus height go to them.
      `align-content` defaults to `stretch`, which hands leftover height to every
      auto-sized row. That is invisible while the grid is sized by its content, but
@@ -643,6 +696,59 @@ const cellDrawsOnlyHoliday = (userId, dayIdx) =>
      the header row grew and dragged the vertically-centred "Employee" corner label
      into the middle of the screen. Held explicitly so that a future height on this
      grid cannot do it again. */
+  align-content: start;
+  transform: translate3d(calc(-1 * var(--sched-head-scroll, 0px)), 0, 0);
+  will-change: transform;
+}
+
+.grid-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+.grid-scroll::-webkit-scrollbar {
+  height: 8px;
+}
+
+.grid-scroll::-webkit-scrollbar-track {
+  background: transparent;
+  border-top: 1px solid transparent;
+}
+
+.grid-scroll::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: var(--dash-r-pill);
+}
+
+.grid-wrap:hover .grid-scroll,
+.grid-wrap:focus-within .grid-scroll,
+.grid-wrap.is-scrolling .grid-scroll {
+  scrollbar-color: var(--dash-line-strong) var(--dash-n-50);
+}
+
+.grid-wrap:hover .grid-scroll::-webkit-scrollbar-track,
+.grid-wrap:focus-within .grid-scroll::-webkit-scrollbar-track,
+.grid-wrap.is-scrolling .grid-scroll::-webkit-scrollbar-track {
+  background: var(--dash-n-50);
+  border-top-color: var(--dash-line-soft);
+}
+
+.grid-wrap:hover .grid-scroll::-webkit-scrollbar-thumb,
+.grid-wrap:focus-within .grid-scroll::-webkit-scrollbar-thumb,
+.grid-wrap.is-scrolling .grid-scroll::-webkit-scrollbar-thumb {
+  background: var(--dash-line-strong);
+}
+
+.grid-wrap:hover .grid-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--dash-n-400);
+}
+
+.grid {
+  display: grid;
+  width: 100%;
+  /* Pack rows at the top; never let surplus height go to them. */
   align-content: start;
 }
 
@@ -666,27 +772,25 @@ const cellDrawsOnlyHoliday = (userId, dayIdx) =>
   border-right: none;
 }
 
-/* No `top: 0` sticky here: with the grid unconstrained in height it never
-   scrolls vertically, so a vertical sticky would be inert. */
 .cell--head {
   background: var(--dash-surface);
-  border-bottom: 1px solid var(--dash-line);
 }
 
-/* The corner sits in the header row and is pinned left, so it has to outrank the
-   day headers it slides over. */
+/* The corner is the first column of the translated header track, so it
+   counter-translates by the same scroll offset to stay pinned over the body's
+   sticky employee column while the day headings slide behind it. */
 .grid__corner {
-  position: sticky;
-  left: 0;
+  position: relative;
   z-index: 4;
   display: flex;
   align-items: flex-end;
   padding: 10px 14px;
   background: var(--dash-surface);
-  border-bottom: 1px solid var(--dash-line);
+  transform: translate3d(var(--sched-head-scroll, 0px), 0, 0);
+  will-change: transform;
 }
 .grid__corner-label {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink-3);
 }
@@ -711,7 +815,7 @@ const cellDrawsOnlyHoliday = (userId, dayIdx) =>
   gap: 6px;
 }
 .day-head__name {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink-3);
 }
@@ -719,7 +823,7 @@ const cellDrawsOnlyHoliday = (userId, dayIdx) =>
   color: var(--dash-accent);
 }
 .day-head__date {
-  font-size: 16px;
+  font-size: var(--wg-t-md);
   font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--dash-ink);
@@ -730,7 +834,7 @@ const cellDrawsOnlyHoliday = (userId, dayIdx) =>
 
 .day-head__totals {
   margin-top: 3px;
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   white-space: nowrap;
   overflow: hidden;
@@ -757,7 +861,7 @@ const cellDrawsOnlyHoliday = (userId, dayIdx) =>
   justify-content: center;
   gap: 3px;
   margin-top: 3px;
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   /* Ink, not the gold the glyph below wears: same reason the chip's title is ink
      — cat-5 is a mark colour, and this line is 11px type. */
   color: var(--dash-ink-2);
@@ -804,7 +908,7 @@ const cellDrawsOnlyHoliday = (userId, dayIdx) =>
   object-fit: cover;
 }
 .who__initials {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   color: #fff;
 }
@@ -815,7 +919,7 @@ const cellDrawsOnlyHoliday = (userId, dayIdx) =>
   flex-direction: column;
 }
 .who__name {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
   white-space: nowrap;
@@ -825,7 +929,7 @@ const cellDrawsOnlyHoliday = (userId, dayIdx) =>
 /* The week total per person, which is what makes over- and under-scheduling
    visible without adding a column. */
 .who__total {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
 }
 
@@ -913,7 +1017,7 @@ const cellDrawsOnlyHoliday = (userId, dayIdx) =>
 }
 
 .chip__time {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   line-height: 15px;
   font-weight: 600;
   color: var(--dash-ink);
@@ -927,7 +1031,7 @@ const cellDrawsOnlyHoliday = (userId, dayIdx) =>
   align-items: center;
   gap: 3px;
   min-width: 0;
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   line-height: 14px;
   color: var(--dash-ink-3);
 }
@@ -950,7 +1054,7 @@ const cellDrawsOnlyHoliday = (userId, dayIdx) =>
   color: var(--dash-ink);
 }
 .chip__title {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   line-height: 15px;
   font-weight: 600;
   white-space: nowrap;
@@ -1162,13 +1266,13 @@ const cellDrawsOnlyHoliday = (userId, dayIdx) =>
     --day-w: 112px;
   }
   .who__name {
-    font-size: 12.5px;
+    font-size: var(--wg-t-xs);
   }
   .day-head__date {
-    font-size: 15px;
+    font-size: var(--wg-t-base);
   }
   .day-head__totals {
-    font-size: 10.5px;
+    font-size: var(--wg-t-2xs);
   }
 }
 </style>
@@ -1179,7 +1283,7 @@ const cellDrawsOnlyHoliday = (userId, dayIdx) =>
 .chip-tip {
   background: var(--dash-ink);
   color: #fff;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   border-radius: var(--dash-r-sm);
   padding: 5px 9px;
