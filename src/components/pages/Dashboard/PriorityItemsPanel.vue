@@ -239,8 +239,8 @@ function onAvatarError(row) {
 }
 
 .emp__initials {
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--wg-t-2xs);
+  font-weight: 600;
   color: #fff;
   letter-spacing: 0.02em;
 }
