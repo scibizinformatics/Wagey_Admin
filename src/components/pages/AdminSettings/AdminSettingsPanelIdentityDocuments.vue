@@ -20,7 +20,7 @@
 
     <div class="modern-table-container">
       <template v-if="loading">
-        <TableSkeleton :columns="columns" />
+        <TableSkeleton :columns="columns" :min-width="tableMinWidth" />
       </template>
       <template v-else-if="!filteredTypes.length">
         <div class="dash-empty">
@@ -39,7 +39,31 @@
           </p>
         </div>
       </template>
-      <template v-else>
+      <div
+        v-else
+        ref="scrollEl"
+        class="dash-sticky-table dash-scroll-x--reveal"
+        :class="{
+          'is-pannable': pannable,
+          'is-scrolling': scrolling,
+          'is-dragging': dragging,
+        }"
+        :style="{ '--dash-grid-min': `${tableMinWidth}px` }"
+        role="region"
+        aria-label="Identity documents table"
+        @pointerenter="measurePannable"
+        @pointerdown.capture="onPointerDown"
+        @pointermove="onPointerMove"
+        @pointerup="onPointerUp"
+        @pointercancel="onPointerCancel"
+        @scroll.passive.capture="onScroll"
+      >
+        <StickyTableHead
+          v-if="!loading"
+          :columns="columns"
+          :scroll-left="headerScrollLeft"
+          :min-width="tableMinWidth"
+        />
         <q-table
           :rows="filteredTypes"
           :columns="columns"
@@ -47,35 +71,26 @@
           flat
           no-data-label="No document types found"
           wrap-cells
+          hide-header
           class="dash-qtable settings-table"
           hide-pagination
           :rows-per-page-options="[0]"
         >
-          <template v-slot:header>
-            <q-tr class="table-header-row">
-              <q-th class="table-header-cell">Name</q-th>
-              <q-th class="table-header-cell">Code</q-th>
-              <q-th class="table-header-cell">Expiry</q-th>
-              <q-th class="table-header-cell">Required</q-th>
-              <q-th class="table-header-cell">Status</q-th>
-              <q-th class="table-header-cell actions-header">Actions</q-th>
-            </q-tr>
-          </template>
           <template v-slot:body="props">
             <q-tr class="table-body-row">
-              <q-td class="table-body-cell">
+              <q-td key="name" :props="props" class="table-body-cell">
                 <span class="item-name">{{ props.row.name }}</span>
               </q-td>
-              <q-td class="table-body-cell">
+              <q-td key="code" :props="props" class="table-body-cell">
                 <span class="doc-code">{{ props.row.code || '—' }}</span>
               </q-td>
-              <q-td class="table-body-cell">
+              <q-td key="expiry" :props="props" class="table-body-cell">
                 {{ props.row.requiresExpiry ? 'Expiry required' : 'No expiry' }}
               </q-td>
-              <q-td class="table-body-cell">
+              <q-td key="required" :props="props" class="table-body-cell">
                 {{ props.row.isRequired ? 'Required' : 'Optional' }}
               </q-td>
-              <q-td class="table-body-cell">
+              <q-td key="is_active" :props="props" class="table-body-cell">
                 <div
                   :class="[
                     'status-badge',
@@ -85,7 +100,7 @@
                   {{ props.row.isActive ? 'Active' : 'Inactive' }}
                 </div>
               </q-td>
-              <q-td class="table-body-cell actions-cell">
+              <q-td key="actions" :props="props" class="table-body-cell actions-cell">
                 <q-btn flat round dense icon="more_horiz" class="action-menu-btn">
                   <q-menu anchor="bottom right" self="top right" class="action-dropdown">
                     <q-list dense style="min-width: 170px">
@@ -122,7 +137,7 @@
             </q-tr>
           </template>
         </q-table>
-      </template>
+      </div>
     </div>
 
     <!-- Create / edit. `is_active` is on the form because a type is retired
@@ -228,6 +243,8 @@
 <script setup>
 import { computed, onMounted } from 'vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
+import StickyTableHead from '@/components/common/StickyTableHead.vue'
+import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
 import { useAdminIdentityDocumentTypes } from '@/composables/admin/useAdminIdentityDocumentTypes'
 
 const props = defineProps({
@@ -251,14 +268,23 @@ const {
 
 // Passed to TableSkeleton as well as the live table, so the placeholder and the
 // loaded grid share their column edges and labels.
-const columns = [
-  { name: 'name', label: 'Name', field: 'name', align: 'left' },
-  { name: 'code', label: 'Code', field: 'code', align: 'left' },
-  { name: 'expiry', label: 'Expiry', field: 'requiresExpiry', align: 'left' },
-  { name: 'required', label: 'Required', field: 'isRequired', align: 'left' },
-  { name: 'is_active', label: 'Status', field: 'isActive', align: 'left' },
-  { name: 'actions', label: '', field: 'actions', align: 'center' },
-]
+const columns = withFluidColumnWidths([
+  { name: 'name', label: 'Name', field: 'name', align: 'left', width: 210 },
+  { name: 'code', label: 'Code', field: 'code', align: 'left', width: 110 },
+  { name: 'expiry', label: 'Expiry', field: 'requiresExpiry', align: 'left', width: 150 },
+  { name: 'required', label: 'Required', field: 'isRequired', align: 'left', width: 110 },
+  { name: 'is_active', label: 'Status', field: 'isActive', align: 'left', width: 110 },
+  {
+    name: 'actions',
+    label: 'Actions',
+    field: 'actions',
+    align: 'center',
+    width: 56,
+    headerClasses: 'text-right',
+  },
+])
+
+const tableMinWidth = 760
 
 const filteredTypes = computed(() => {
   const term = props.searchQuery.trim().toLowerCase()
@@ -268,6 +294,20 @@ const filteredTypes = computed(() => {
   )
 })
 
+const {
+  scrollEl,
+  dragging,
+  scrolling,
+  pannable,
+  headerScrollLeft,
+  measurePannable,
+  onScroll,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+} = useStickyTable(() => [loading.value, filteredTypes.value.length])
+
 onMounted(fetchDocumentTypes)
 </script>
 
@@ -276,7 +316,7 @@ onMounted(fetchDocumentTypes)
 
 .doc-code {
   font-family: var(--dash-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   letter-spacing: 0.04em;
   color: var(--dash-ink-2);
 }
@@ -284,7 +324,7 @@ onMounted(fetchDocumentTypes)
 .doc-hint {
   display: block;
   margin-top: 4px;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   line-height: 1.4;
   color: var(--dash-ink-4);
 }
