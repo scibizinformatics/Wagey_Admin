@@ -80,9 +80,9 @@ const markColor = computed(() => props.iconColor || props.valueColor || 'var(--d
 .stat {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
-  padding: 13px 15px 14px;
+  padding: 16px 18px 18px;
   background: var(--dash-surface);
   border: 1px solid var(--dash-line);
   border-radius: var(--dash-r-lg);
@@ -92,7 +92,7 @@ const markColor = computed(() => props.iconColor || props.valueColor || 'var(--d
 .stat__head {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -108,7 +108,7 @@ const markColor = computed(() => props.iconColor || props.valueColor || 'var(--d
   margin: 0;
   flex: 1 1 auto;
   min-width: 0;
-  font-size: 11.5px;
+  font-size: var(--wg-t-xs);
   line-height: 1.35;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -116,7 +116,7 @@ const markColor = computed(() => props.iconColor || props.valueColor || 'var(--d
 }
 
 .stat__icon {
-  color: var(--dash-n-300);
+  color: var(--dash-n-400);
   flex-shrink: 0;
 }
 
@@ -133,10 +133,11 @@ const markColor = computed(() => props.iconColor || props.valueColor || 'var(--d
 
 .stat__value {
   margin: 0;
-  /* One step down from .dash-metric: at 24px the figure set the whole tile's
-     height, and 21px still reads as the loudest thing on the card. */
-  font-size: 21px;
+  /* One step down from .dash-metric so the figure is the loudest thing on the
+     card without setting the whole tile's height. */
+  font-size: var(--wg-t-xl);
   line-height: 1.18;
+  letter-spacing: -0.028em;
   /* Never shrinks — the meta beside it wraps away instead of the number
      truncating. */
   flex: 0 0 auto;
@@ -160,7 +161,7 @@ const markColor = computed(() => props.iconColor || props.valueColor || 'var(--d
   margin: 0;
   flex: 0 1 auto;
   min-width: 0;
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-3);
   line-height: 1.4;
   white-space: nowrap;
@@ -178,17 +179,17 @@ const markColor = computed(() => props.iconColor || props.valueColor || 'var(--d
 
 @media (min-width: 1441px) {
   .stat {
-    padding: 14px 17px 15px;
+    padding: 17px 20px 19px;
   }
   .stat__value {
-    font-size: 22px;
+    font-size: var(--wg-t-xl);
   }
 }
 
 @media (max-width: 1024px) {
   .stat {
-    padding: 11px 12px 12px;
-    gap: 4px;
+    padding: 12px 13px 13px;
+    gap: 5px;
   }
   .stat__label {
     white-space: normal;
@@ -197,7 +198,7 @@ const markColor = computed(() => props.iconColor || props.valueColor || 'var(--d
     -webkit-box-orient: vertical;
   }
   .stat__value {
-    font-size: 18px;
+    font-size: var(--wg-t-lg);
   }
   .stat__value-row {
     min-height: 22px;
