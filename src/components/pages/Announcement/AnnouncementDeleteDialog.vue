@@ -73,7 +73,7 @@ defineEmits(['update:modelValue', 'confirm'])
 
 .ann-del__title {
   margin: 0;
-  font-size: 16.5px;
+  font-size: var(--wg-t-md);
   font-weight: 600;
   letter-spacing: -0.015em;
   color: var(--dash-ink);
@@ -82,7 +82,7 @@ defineEmits(['update:modelValue', 'confirm'])
 .ann-del__text {
   margin: 6px auto 0;
   max-width: 38ch;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   line-height: 1.55;
   color: var(--dash-ink-3);
 }
