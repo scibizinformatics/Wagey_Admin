@@ -99,7 +99,7 @@ const statusActions = computed(() => statusActionsFor(props.card))
   min-height: 34px;
   padding: 0 9px;
   border-radius: var(--dash-r-sm);
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-2);
 }
 .row-menu__item:hover {
