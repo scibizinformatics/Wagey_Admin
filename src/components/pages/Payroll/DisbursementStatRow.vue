@@ -75,7 +75,7 @@ defineProps({
 }
 
 .stat__label {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   min-width: 0;
   overflow: hidden;
@@ -84,7 +84,7 @@ defineProps({
 }
 
 .stat__value {
-  font-size: 18px;
+  font-size: var(--wg-t-lg);
   font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.2;
@@ -103,7 +103,7 @@ defineProps({
 /* Optional sub-line. Recedes under the value rather than competing with the
    label: it qualifies the figure above it, it is not a second figure. */
 .stat__note {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   line-height: 1.3;
   color: var(--dash-ink-4);
   min-width: 0;
@@ -117,7 +117,7 @@ defineProps({
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .stat__value {
-    font-size: 17px;
+    font-size: var(--wg-t-lg);
   }
 }
 </style>
