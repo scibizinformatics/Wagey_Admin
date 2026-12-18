@@ -178,13 +178,13 @@ const option = computed(() => {
 }
 
 .donut__center-label {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 400;
   color: var(--dash-ink-3);
 }
 
 .donut__center-value {
-  font-size: 17px;
+  font-size: var(--wg-t-lg);
   font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--dash-ink);
@@ -195,7 +195,7 @@ const option = computed(() => {
     height: 218px;
   }
   .donut__center-value {
-    font-size: 16px;
+    font-size: var(--wg-t-md);
   }
 }
 
