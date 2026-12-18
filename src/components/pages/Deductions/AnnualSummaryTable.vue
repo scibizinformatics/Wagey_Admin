@@ -6,7 +6,34 @@
     wrap-class="dash-page-body"
   />
 
-  <div v-else class="tbl-wrap dash-page-body">
+  <div
+    v-else
+    ref="scrollEl"
+    class="tbl-wrap dash-page-body dash-sticky-table dash-scroll-x--reveal"
+    :class="{
+      'is-pannable': pannable,
+      'is-scrolling': scrolling,
+      'is-dragging': dragging,
+    }"
+    :style="{ '--dash-grid-min': `${TABLE_MIN_WIDTH}px` }"
+    role="region"
+    aria-label="Annual contributions"
+    @pointerenter="measurePannable"
+    @pointerdown.capture="onPointerDown"
+    @pointermove="onPointerMove"
+    @pointerup="onPointerUp"
+    @pointercancel="onPointerCancel"
+    @scroll.passive.capture="onScroll"
+  >
+    <StickyTableHead
+      :columns="columns"
+      :scroll-left="headerScrollLeft"
+      :min-width="TABLE_MIN_WIDTH"
+      :sort-by="pagination.sortBy || ''"
+      :descending="pagination.descending"
+      @update:sort="onSort"
+    />
+
     <q-table
       :rows="rows"
       :columns="columns"
@@ -14,26 +41,12 @@
       flat
       :loading="loading"
       hide-pagination
+      hide-header
+      v-model:pagination="pagination"
       :rows-per-page-options="[0]"
       separator="none"
       class="dash-qtable"
     >
-      <template v-slot:header="props">
-        <q-tr>
-          <q-th
-            v-for="col in columns"
-            :key="col.name"
-            :props="props"
-            :class="col.align === 'right' ? 'num' : ''"
-          >
-            {{ col.label }}
-            <q-tooltip v-if="col.hint" anchor="bottom middle" self="top middle" class="ded-tip">
-              {{ col.hint }}
-            </q-tooltip>
-          </q-th>
-        </q-tr>
-      </template>
-
       <template v-slot:body="props">
         <q-tr :props="props" class="dash-qtable__row">
           <q-td key="month" :props="props" class="strong">
@@ -99,7 +112,7 @@
  * 10px to cope. At 1024px and below the page swaps this table for a card list, so nothing
  * here needs to survive a phone.
  */
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useQuasar } from 'quasar'
 import { formatCurrency } from 'src/composables/utils/format'
 import {
@@ -109,14 +122,17 @@ import {
   dueOf,
   num,
 } from 'src/composables/utils/contributions'
+import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import ContributionRateBar from '@/components/pages/Deductions/ContributionRateBar.vue'
 import ContributionTableSkeleton from '@/components/pages/Deductions/ContributionTableSkeleton.vue'
+import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
 
-defineProps({
+const props = defineProps({
   rows: { type: Array, default: () => [] },
   loading: { type: Boolean, default: false },
 })
 
+const TABLE_MIN_WIDTH = 720
 const $q = useQuasar()
 
 const showEmployees = computed(() => $q.screen.width >= 1440)
@@ -125,7 +141,7 @@ const showCases = computed(() => $q.screen.width >= 1280)
 
 const columns = computed(() => {
   const cols = [
-    { name: 'month', label: 'Month', field: 'month', align: 'left', style: 'min-width: 96px' },
+    { name: 'month', label: 'Month', field: 'month', align: 'left', width: 14 },
   ]
 
   if (showEmployees.value) {
@@ -134,7 +150,7 @@ const columns = computed(() => {
       label: 'Employees',
       field: 'employees',
       align: 'right',
-      style: 'width: 96px',
+      width: 11,
       sortable: true,
     })
   }
@@ -145,6 +161,7 @@ const columns = computed(() => {
       label: 'Total due',
       field: 'total_contributions_due',
       align: 'right',
+      width: 14,
       hint: 'Employer and employee share combined',
       sortable: true,
     })
@@ -156,6 +173,7 @@ const columns = computed(() => {
       label: 'Employee share',
       field: 'total_contribution_due_employee_share',
       align: 'right',
+      width: 15,
       hint: 'The employee’s share of what was due this month',
       sortable: true,
     },
@@ -164,6 +182,7 @@ const columns = computed(() => {
       label: 'Deducted',
       field: 'total_deduction_employee_share',
       align: 'right',
+      width: 15,
       hint: 'Employee share actually withheld through payroll',
       sortable: true,
     },
@@ -172,6 +191,7 @@ const columns = computed(() => {
       label: 'Undeducted',
       field: 'undeducted_balance_employee_share',
       align: 'right',
+      width: 15,
       hint: 'Employee share still outstanding',
       sortable: true,
     },
@@ -180,7 +200,7 @@ const columns = computed(() => {
       label: 'Collected',
       field: (row) => collectedPct(deductedOf(row), dueOf(row)) ?? -1,
       align: 'left',
-      style: 'width: 150px',
+      width: 15,
       hint: 'Deducted as a share of the employee share due',
       sortable: true,
     },
@@ -192,23 +212,43 @@ const columns = computed(() => {
       label: 'Cases',
       field: 'no_of_payroll_deduction_cases',
       align: 'right',
-      style: 'width: 84px',
+      width: 10,
       hint: 'Payroll runs that carried a deduction',
       sortable: true,
     })
   }
 
-  return cols
+  return withFluidColumnWidths(cols)
 })
+
+const pagination = ref({ rowsPerPage: 0, sortBy: null, descending: false })
+
+function onSort({ sortBy, descending }) {
+  pagination.value = { ...pagination.value, sortBy: sortBy || null, descending }
+}
 
 function pctOf(row) {
   return collectedPct(deductedOf(row), dueOf(row))
 }
+
+const {
+  scrollEl,
+  dragging,
+  scrolling,
+  pannable,
+  headerScrollLeft,
+  measurePannable,
+  onScroll,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+} = useStickyTable(() => [props.loading, props.rows.length, showEmployees.value, showTotalDue.value, showCases.value])
 </script>
 
 <style scoped>
 .tbl-wrap {
-  overflow-x: auto;
+  overflow: visible;
   padding: 0 6px;
 }
 
@@ -222,9 +262,6 @@ function pctOf(row) {
 @media (max-width: 1279px) {
   .tbl-wrap {
     padding: 0 2px;
-  }
-  .dash-qtable :deep(.q-table th) {
-    padding: 12px 9px 10px;
   }
   .dash-qtable :deep(.q-table td) {
     padding: var(--dash-row-y) 9px;
