@@ -85,7 +85,7 @@ function fmtCurrency(n) {
 
 .lead__amount {
   margin: 4px 0 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
@@ -122,14 +122,14 @@ function fmtCurrency(n) {
 
 .row__label {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   min-width: 0;
 }
 
 .row__value {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
   flex-shrink: 0;
