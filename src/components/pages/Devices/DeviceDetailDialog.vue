@@ -171,7 +171,7 @@ const ownerName = computed(() => shown.value?.employeeName || 'Unknown employee'
 
 <style scoped>
 .dv-empty {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-3);
 }
 
@@ -204,7 +204,7 @@ const ownerName = computed(() => shown.value?.employeeName || 'Unknown employee'
   border-color: var(--dash-line);
 }
 .uuid__text {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   letter-spacing: 0.02em;
   color: var(--dash-ink);
@@ -225,7 +225,7 @@ const ownerName = computed(() => shown.value?.employeeName || 'Unknown employee'
   gap: 11px;
 }
 .dv-owner__initials {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   color: #fff;
 }
@@ -234,14 +234,14 @@ const ownerName = computed(() => shown.value?.employeeName || 'Unknown employee'
 }
 .dv-owner__name {
   display: block;
-  font-size: 13.5px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
 }
 .dv-owner__sub {
   display: block;
   margin-top: 1px;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   line-height: 1.45;
 }
@@ -259,12 +259,12 @@ const ownerName = computed(() => shown.value?.employeeName || 'Unknown employee'
   gap: 14px;
 }
 .dv-row__label {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   flex: none;
 }
 .dv-row__value {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink);
   text-align: right;
   min-width: 0;
