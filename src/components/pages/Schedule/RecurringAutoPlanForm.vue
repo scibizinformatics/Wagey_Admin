@@ -214,7 +214,7 @@ function submit() {
   border-radius: var(--dash-r-md);
   background: var(--dash-info-bg);
   color: var(--dash-info);
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   line-height: 1.55;
 }
 
