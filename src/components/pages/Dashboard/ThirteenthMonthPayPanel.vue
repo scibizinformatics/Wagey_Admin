@@ -115,7 +115,7 @@ function fmtCurrency(n) {
 }
 
 .summary__label {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   margin: 0;
   min-width: 0;
@@ -123,7 +123,7 @@ function fmtCurrency(n) {
 
 .summary__value {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
   flex-shrink: 0;
