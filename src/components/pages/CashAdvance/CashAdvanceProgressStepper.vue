@@ -240,7 +240,7 @@ function goToStep(index) {
 }
 
 .prog__stage {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   letter-spacing: -0.006em;
   color: var(--dash-ink);
@@ -253,14 +253,14 @@ function goToStep(index) {
 }
 
 .prog__pos {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   white-space: nowrap;
 }
 
 .prog__caption--empty {
   color: var(--dash-ink-4);
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
 }
 </style>
 
@@ -268,7 +268,7 @@ function goToStep(index) {
 .ca-prog-tip {
   background: var(--dash-ink);
   color: #fff;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   border-radius: var(--dash-r-sm);
   padding: 5px 9px;
