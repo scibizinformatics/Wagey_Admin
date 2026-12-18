@@ -387,7 +387,7 @@ onMounted(async () => {
 
 .inv-head__title {
   margin: 0;
-  font-size: 22px;
+  font-size: var(--wg-t-xl);
   font-weight: 600;
   letter-spacing: -0.025em;
   line-height: 1.2;
@@ -398,7 +398,7 @@ onMounted(async () => {
    one step down at tablet width. See EmployeesPage's .emp-head__title. */
 @media (max-width: 1024px) {
   .inv-head__title {
-    font-size: 20px;
+    font-size: var(--wg-t-xl);
   }
 }
 
@@ -408,7 +408,7 @@ onMounted(async () => {
   flex-wrap: wrap;
   gap: 0 6px;
   margin: 3px 0 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-3);
 }
 
@@ -448,7 +448,7 @@ onMounted(async () => {
   border-radius: var(--dash-r-md);
   background: var(--dash-brand);
   color: #ffffff;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   letter-spacing: -0.005em;
 }
@@ -474,7 +474,7 @@ onMounted(async () => {
   flex: 1;
   min-width: 0;
   margin: 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-critical);
 }
 .inv-alert__btn {
@@ -489,7 +489,7 @@ onMounted(async () => {
   border: 1px solid var(--dash-line);
   border-radius: var(--dash-r-lg);
   box-shadow: var(--dash-shadow-xs);
-  overflow: hidden;
+  overflow: clip;
 }
 
 .inv-toolbar {
@@ -514,7 +514,7 @@ onMounted(async () => {
   background: var(--dash-surface);
 }
 .inv-toolbar__search :deep(.q-field__native) {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink);
 }
 .inv-toolbar__search :deep(.q-field__marginal) {
@@ -534,7 +534,7 @@ onMounted(async () => {
   background: var(--dash-surface);
 }
 .inv-toolbar__filter :deep(.q-field__native) {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink);
   padding: 0;
@@ -556,7 +556,7 @@ onMounted(async () => {
 .inv-toolbar__count {
   margin: 0 0 0 auto;
   padding-left: 8px;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
