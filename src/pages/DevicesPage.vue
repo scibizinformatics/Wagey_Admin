@@ -585,7 +585,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
 
 .dv-head__title {
   margin: 0;
-  font-size: 22px;
+  font-size: var(--wg-t-xl);
   font-weight: 600;
   letter-spacing: -0.025em;
   color: var(--dash-ink);
@@ -594,7 +594,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
 
 .dv-head__sub {
   margin: 3px 0 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-3);
 }
 
@@ -638,7 +638,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
   flex: 1;
   margin: 0;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-critical);
 }
 .dv-alert__btn {
@@ -654,7 +654,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
 .dv-panel {
   /* Clipped so the last row and the footer cannot paint square over the panel's
      bottom radius. */
-  overflow: hidden;
+  overflow: clip;
 }
 
 /* ── Toolbar ── */
@@ -680,7 +680,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
   background: var(--dash-surface);
 }
 .dv-toolbar__search :deep(.q-field__native) {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink);
 }
 .dv-toolbar__search :deep(.q-field__marginal) {
@@ -702,7 +702,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
   background: var(--dash-surface);
 }
 .dv-toolbar__filter :deep(.q-field__native) {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink);
   min-height: 34px;
   padding: 0;
@@ -714,7 +714,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
 
 .dv-toolbar__count {
   margin: 0 0 0 auto;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   white-space: nowrap;
 }
@@ -744,7 +744,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
 }
 
 .dv-foot__range {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   white-space: nowrap;
 }
@@ -759,7 +759,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
   background: var(--dash-surface);
 }
 .dv-foot__size :deep(.q-field__native) {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
   min-height: 32px;
   padding: 0;
@@ -780,7 +780,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
 
 @media (max-width: 1024px) {
   .dv-head__title {
-    font-size: 20px;
+    font-size: var(--wg-t-xl);
   }
   .dv-head__actions {
     justify-content: flex-end;
