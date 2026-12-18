@@ -203,7 +203,7 @@ watch(
   border-radius: var(--dash-r-md);
   background: var(--dash-surface);
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink-3);
   cursor: pointer;
@@ -235,13 +235,13 @@ watch(
 }
 
 .amount-field :deep(.q-field__native) {
-  font-size: 15px;
+  font-size: var(--wg-t-base);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .peso {
-  font-size: 14px;
+  font-size: var(--wg-t-base);
   font-weight: 600;
   color: var(--dash-ink-3);
 }
