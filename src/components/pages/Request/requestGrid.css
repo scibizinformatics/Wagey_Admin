@@ -111,9 +111,15 @@
    Horizontal only. An earlier version capped the height and pinned the header
    with `position: sticky` + z-index, which layered the header over the toolbar
    and read as an overlay artefact. The page scrolls instead. */
+/* The detached sticky header lives outside QTable's own scrollport, so this
+   wrapper must not become a scroll container — the overflow belongs to
+   `.q-table__middle` inside QTable, while the header pins to the page. */
 .grid-scroll {
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
+  overflow: visible;
+}
+
+.grid-scroll :deep(.dash-sticky-table__th) {
+  padding-top: 14px;
 }
 
 /* ===== Table =====
