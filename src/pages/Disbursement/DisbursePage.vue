@@ -11,9 +11,12 @@
       <DisbursementStatRow :tiles="statTiles" :loading="loading" />
 
       <DisbursementTableCard
+        :columns="columns"
         v-model:search="searchTerm"
         v-model:page="page"
         v-model:page-size="pageSize"
+        :sort-by="sortBy"
+        :descending="descending"
         title="Disbursement details"
         :total="filteredData.length"
         :page-size-options="pageSizeOptions"
@@ -22,6 +25,7 @@
         search-placeholder="Search employee, method or status"
         unit-label="employee"
         unit-label-plural="employees"
+        @update:sort="onSort"
       >
         <!-- Beside search, so it is reachable without scrolling past the table. -->
         <template #actions>
@@ -58,6 +62,7 @@
           v-if="loading"
           :columns="columns"
           :rows="pageSize"
+          :min-width="TABLE_MIN_WIDTH"
           aria-label="Loading disbursement details"
           wrap-class="dash-page-body"
         />
@@ -91,6 +96,7 @@
           row-key="id"
           flat
           hide-pagination
+          hide-header
         >
           <template #body-cell-employee="props">
             <q-td :props="props">
@@ -222,6 +228,7 @@ import PageShell from 'src/components/layout/PageShell.vue'
 import DisbursementStepShell from 'src/components/pages/Payroll/DisbursementStepShell.vue'
 import DisbursementStatRow from 'src/components/pages/Payroll/DisbursementStatRow.vue'
 import DisbursementTableCard from 'src/components/pages/Payroll/DisbursementTableCard.vue'
+import { resolveFluidColumns } from 'src/composables/useStickyTable'
 import {
   buildDisburseAllConfirm,
   buildDisburseOneConfirm,
@@ -235,6 +242,7 @@ import { formatDateTime } from 'src/composables/utils/format'
 import { useEmployees } from 'src/composables/page/useEmployees'
 import { useLoadedToast } from 'src/composables/useLoadedToast'
 import { useToast } from 'src/composables/useToast'
+import { sortRowsByColumn } from 'src/composables/utils/tableSort'
 
 const route = useRoute()
 
@@ -259,6 +267,8 @@ const disbursing = ref(false)
 const summary = ref(null)
 const disbursements = ref([])
 const searchTerm = ref('')
+const sortBy = ref('')
+const descending = ref(false)
 const page = ref(1)
 const pageSize = ref(10)
 const pageSizeOptions = [10, 20, 50]
@@ -272,29 +282,46 @@ const { restoreScroll } = useDisbursementViewState(`disburse:${groupId}`, {
 })
 
 const columns = [
-  { name: 'employee', label: 'Employee', field: 'employee', align: 'left', sortable: true },
-  { name: 'position', label: 'Position', field: 'position', align: 'left', sortable: true },
+  { name: 'employee', label: 'Employee', field: 'employee', align: 'left', sortable: true, minWidth: 240 },
+  { name: 'position', label: 'Position', field: 'position', align: 'left', sortable: true, minWidth: 180 },
   {
     name: 'net_pay',
     label: 'Net pay',
     field: 'net_pay',
     align: 'right',
     sortable: true,
+    minWidth: 130,
     format: (v) => `\u20B1${parseFloat(v || 0).toLocaleString('en-PH')}`,
   },
-  { name: 'payout_method', label: 'Method', field: 'payout_method', align: 'left', sortable: true },
+  {
+    name: 'payout_method',
+    label: 'Method',
+    field: 'payout_method',
+    align: 'left',
+    sortable: true,
+    minWidth: 130,
+  },
   {
     name: 'claim_status',
     label: 'Claim status',
     field: 'claim_status',
     align: 'left',
     sortable: true,
+    minWidth: 140,
   },
-  { name: 'claimed_on', label: 'Claimed', field: 'claimed_on', align: 'left' },
-  { name: 'proof_of_payment', label: 'Proof', field: 'proof_of_payment', align: 'left' },
-  { name: 'reference_no', label: 'Reference', field: 'reference_no', align: 'left' },
-  { name: 'actions', label: '', field: 'actions', align: 'right' },
+  { name: 'claimed_on', label: 'Claimed', field: 'claimed_on', align: 'left', minWidth: 150 },
+  {
+    name: 'proof_of_payment',
+    label: 'Proof',
+    field: 'proof_of_payment',
+    align: 'left',
+    minWidth: 90,
+  },
+  { name: 'reference_no', label: 'Reference', field: 'reference_no', align: 'left', minWidth: 150 },
+  { name: 'actions', label: '', field: 'actions', align: 'right', minWidth: 56 },
 ]
+
+const TABLE_MIN_WIDTH = resolveFluidColumns(columns)
 
 // Narrowing the list while on a later page would strand the reader.
 watch([searchTerm, pageSize], () => {
@@ -387,10 +414,22 @@ const filteredData = computed(() => {
   })
 })
 
+// The detached header replaces QTable's own sortable header, so the full
+// filtered list is sorted here before it is sliced into the visible page.
+const sortedData = computed(() =>
+  sortRowsByColumn(filteredData.value, columns, sortBy.value, descending.value),
+)
+
+function onSort({ sortBy: nextSortBy, descending: nextDescending }) {
+  sortBy.value = nextSortBy || ''
+  descending.value = Boolean(nextDescending)
+  page.value = 1
+}
+
 const paginatedData = computed(() => {
-  if (!filteredData.value) return []
+  if (!sortedData.value) return []
   const start = (page.value - 1) * pageSize.value
-  return filteredData.value.slice(start, start + pageSize.value)
+  return sortedData.value.slice(start, start + pageSize.value)
 })
 
 // A remembered page can outrun a list that shrank while the tab was elsewhere —
@@ -588,7 +627,7 @@ async function disburse(rows, successMessage) {
   border-radius: var(--dash-r-md);
   background: var(--dash-brand);
   color: #fff;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   box-shadow: var(--dash-shadow-xs);
 }
@@ -607,7 +646,7 @@ async function disburse(rows, successMessage) {
    narrow viewports, where the toolbar needs its width for search and the action
    itself. */
 .action-note {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   white-space: nowrap;
 }
@@ -635,7 +674,7 @@ async function disburse(rows, successMessage) {
 }
 
 .claimed {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
   white-space: nowrap;
 }
@@ -691,12 +730,12 @@ async function disburse(rows, successMessage) {
   object-fit: cover;
 }
 .identity-initials {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   color: #fff;
 }
 .identity-name {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
   white-space: nowrap;
@@ -716,7 +755,7 @@ async function disburse(rows, successMessage) {
   min-height: 32px;
   padding: 0 9px;
   border-radius: var(--dash-r-sm);
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
 }
 .disb-popup .q-item:hover {
