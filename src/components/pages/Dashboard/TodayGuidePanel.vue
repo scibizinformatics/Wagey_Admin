@@ -61,7 +61,7 @@ const TERMS = [
   border: none;
   padding: 2px 0;
   cursor: pointer;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink-3);
   transition: color var(--dash-fast) var(--dash-ease);
@@ -85,7 +85,7 @@ const TERMS = [
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   color: var(--dash-ink);
   margin: 0;
@@ -93,7 +93,7 @@ const TERMS = [
 
 .guide__desc {
   margin: 2px 0 0 16px;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   line-height: 1.5;
 }
