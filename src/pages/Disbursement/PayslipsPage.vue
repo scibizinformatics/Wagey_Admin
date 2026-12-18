@@ -11,9 +11,12 @@
       <DisbursementStatRow :tiles="statTiles" :loading="loading" />
 
       <DisbursementTableCard
+        :columns="columns"
         v-model:search="searchTerm"
         v-model:page="page"
         v-model:page-size="pageSize"
+        :sort-by="sortBy"
+        :descending="descending"
         title="Employee payslips"
         :total="filteredData.length"
         :page-size-options="pageSizeOptions"
@@ -22,6 +25,7 @@
         search-placeholder="Search employee"
         unit-label="payslip"
         unit-label-plural="payslips"
+        @update:sort="onSort"
       >
         <!-- Beside search, so it is reachable without scrolling past the table. -->
         <template #actions>
@@ -85,6 +89,7 @@
           v-if="loading"
           :columns="columns"
           :rows="pageSize"
+          :min-width="TABLE_MIN_WIDTH"
           aria-label="Loading payslips"
           wrap-class="dash-page-body"
         />
@@ -130,6 +135,7 @@
           row-key="id"
           flat
           hide-pagination
+          hide-header
         >
           <template #body-cell-employee="props">
             <q-td :props="props">
@@ -247,6 +253,7 @@ import PageShell from 'src/components/layout/PageShell.vue'
 import DisbursementStepShell from 'src/components/pages/Payroll/DisbursementStepShell.vue'
 import DisbursementStatRow from 'src/components/pages/Payroll/DisbursementStatRow.vue'
 import DisbursementTableCard from 'src/components/pages/Payroll/DisbursementTableCard.vue'
+import { resolveFluidColumns } from 'src/composables/useStickyTable'
 import PayslipRowMenu from 'src/components/pages/Payroll/PayslipRowMenu.vue'
 import PayslipDisputeCell from 'src/components/pages/Payroll/PayslipDisputeCell.vue'
 import PayslipRejectDialog from 'src/components/pages/Payroll/PayslipRejectDialog.vue'
@@ -263,6 +270,7 @@ import { useLoadedToast } from 'src/composables/useLoadedToast'
 import { useToast } from 'src/composables/useToast'
 import { extractErrorMessage } from 'src/composables/utils/http'
 import { useDisbursementViewState } from 'src/composables/page/useDisbursementViewState'
+import { sortRowsByColumn } from 'src/composables/utils/tableSort'
 
 const route = useRoute()
 const router = useRouter()
@@ -294,6 +302,8 @@ const overview = ref(null)
 const payslips = ref([])
 const activeTab = ref('all')
 const searchTerm = ref('')
+const sortBy = ref('')
+const descending = ref(false)
 const page = ref(1)
 const pageSize = ref(10)
 const pageSizeOptions = [10, 20, 50]
@@ -333,13 +343,14 @@ const showAttachmentViewer = ref(false)
 const attachment = ref({ url: '', title: '', subtitle: '', alt: '' })
 
 const columns = [
-  { name: 'employee', label: 'Employee', field: 'employee', align: 'left', sortable: true },
+  { name: 'employee', label: 'Employee', field: 'employee', align: 'left', sortable: true, minWidth: 240 },
   {
     name: 'position_name',
     label: 'Position',
     field: 'position_name',
     align: 'left',
     sortable: true,
+    minWidth: 180,
   },
   {
     name: 'net_pay',
@@ -347,6 +358,7 @@ const columns = [
     field: 'net_pay',
     align: 'right',
     sortable: true,
+    minWidth: 130,
     format: (v) => `\u20B1${parseFloat(v || 0).toLocaleString('en-PH')}`,
   },
   {
@@ -355,11 +367,20 @@ const columns = [
     field: 'payslip_status',
     align: 'left',
     sortable: true,
+    minWidth: 130,
   },
-  { name: 'acknowledged_on', label: 'Acknowledged', field: 'acknowledged_on', align: 'left' },
-  { name: 'dispute', label: 'Dispute', field: 'dispute_status', align: 'left' },
-  { name: 'actions', label: '', field: 'actions', align: 'right' },
+  {
+    name: 'acknowledged_on',
+    label: 'Acknowledged',
+    field: 'acknowledged_on',
+    align: 'left',
+    minWidth: 150,
+  },
+  { name: 'dispute', label: 'Dispute', field: 'dispute_status', align: 'left', minWidth: 160 },
+  { name: 'actions', label: '', field: 'actions', align: 'right', minWidth: 56 },
 ]
+
+const TABLE_MIN_WIDTH = resolveFluidColumns(columns)
 
 // The resolved run first: `pgi_status` in the query is a snapshot from whenever
 // the list page last loaded, so on a refresh it can name a step the run has long
@@ -501,10 +522,22 @@ const filteredData = computed(() => {
   return result
 })
 
+// The detached header replaces QTable's own sortable header, so the full
+// filtered list is sorted here before it is sliced into the visible page.
+const sortedData = computed(() =>
+  sortRowsByColumn(filteredData.value, columns, sortBy.value, descending.value),
+)
+
+function onSort({ sortBy: nextSortBy, descending: nextDescending }) {
+  sortBy.value = nextSortBy || ''
+  descending.value = Boolean(nextDescending)
+  page.value = 1
+}
+
 const paginatedData = computed(() => {
-  if (!filteredData.value) return []
+  if (!sortedData.value) return []
   const start = (page.value - 1) * pageSize.value
-  return filteredData.value.slice(start, start + pageSize.value)
+  return sortedData.value.slice(start, start + pageSize.value)
 })
 
 // A remembered page can outrun a list that shrank while the tab was elsewhere —
@@ -863,7 +896,7 @@ watch([showResolveConfirm, showRejectDialog], ([resolving, rejecting]) => {
   border-radius: var(--dash-r-md);
   background: var(--dash-brand);
   color: #fff;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   box-shadow: var(--dash-shadow-xs);
 }
@@ -875,7 +908,7 @@ watch([showResolveConfirm, showRejectDialog], ([resolving, rejecting]) => {
   height: 34px;
   padding: 0 11px;
   border-radius: var(--dash-r-md);
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink-2);
 }
@@ -891,7 +924,7 @@ watch([showResolveConfirm, showRejectDialog], ([resolving, rejecting]) => {
 }
 
 .action-note {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   white-space: nowrap;
 }
@@ -907,7 +940,7 @@ watch([showResolveConfirm, showRejectDialog], ([resolving, rejecting]) => {
   padding: 0 12px;
   border: 1px dashed var(--dash-line);
   border-radius: var(--dash-r-md);
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-4);
   white-space: nowrap;
 }
@@ -935,7 +968,7 @@ watch([showResolveConfirm, showRejectDialog], ([resolving, rejecting]) => {
   border-radius: var(--dash-r-sm);
   background: transparent;
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink-3);
   cursor: pointer;
@@ -974,7 +1007,7 @@ watch([showResolveConfirm, showRejectDialog], ([resolving, rejecting]) => {
   padding: 1px 6px;
   border-radius: var(--dash-r-pill);
   background: var(--dash-n-200);
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   color: var(--dash-ink-2);
 }
@@ -1018,12 +1051,12 @@ watch([showResolveConfirm, showRejectDialog], ([resolving, rejecting]) => {
   object-fit: cover;
 }
 .identity-initials {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   color: #fff;
 }
 .identity-name {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
   white-space: nowrap;
@@ -1043,7 +1076,7 @@ watch([showResolveConfirm, showRejectDialog], ([resolving, rejecting]) => {
   min-height: 32px;
   padding: 0 9px;
   border-radius: var(--dash-r-sm);
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
 }
 .disb-popup .q-item:hover {
