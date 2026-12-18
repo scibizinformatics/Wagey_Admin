@@ -202,7 +202,7 @@ const currentEmployeeReleasesTotal = computed(
 
 .notice__title {
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: #93370d;
   letter-spacing: -0.006em;
@@ -210,7 +210,7 @@ const currentEmployeeReleasesTotal = computed(
 
 .notice__body {
   margin: 2px 0 0;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   line-height: 1.5;
   color: var(--dash-warn);
   max-width: 78ch;
