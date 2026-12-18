@@ -60,7 +60,12 @@
     </div>
     <!-- Loading. Built from the live `caColumns`, so the placeholder shares
          the real table's columns, labels and alignment. -->
-    <TableSkeleton v-if="loading" :columns="caColumns" wrap-class="request-tskel" />
+    <TableSkeleton
+      v-if="loading"
+      :columns="caColumns"
+      :min-width="tableMinWidth"
+      wrap-class="request-tskel"
+    />
 
     <!-- Empty -->
     <div v-else-if="rows.length === 0" class="grid-empty">
@@ -70,32 +75,45 @@
     </div>
 
     <!-- Grid -->
-    <div v-else class="grid-scroll dash-scroll-x">
+    <div
+      v-else
+      ref="scrollEl"
+      class="dash-sticky-table dash-scroll-x--reveal"
+      :class="{
+        'is-pannable': pannable,
+        'is-scrolling': scrolling,
+        'is-dragging': dragging,
+      }"
+      :style="{ '--dash-grid-min': `${tableMinWidth}px` }"
+      role="region"
+      aria-label="Cash advance requests table"
+      @pointerenter="measurePannable"
+      @pointerdown.capture="onPointerDown"
+      @pointermove="onPointerMove"
+      @pointerup="onPointerUp"
+      @pointercancel="onPointerCancel"
+      @scroll.passive.capture="onScroll"
+    >
+      <StickyTableHead
+        :columns="tableColumns"
+        :scroll-left="headerScrollLeft"
+        :min-width="tableMinWidth"
+      />
       <q-table
         :rows="rows"
-        :columns="caColumns"
+        :columns="tableColumns"
         row-key="id"
         flat
         class="dash-qtable dash-qtable--flush request-grid ca-grid"
         :pagination="caPagination"
+        hide-header
       >
-        <template v-slot:header>
-          <q-tr class="grid-head-row">
-            <q-th class="grid-head-cell cell-employee">Employee</q-th>
-            <q-th class="grid-head-cell grid-head-cell--right cell-amount">Amount</q-th>
-            <q-th class="grid-head-cell cell-date">Requested</q-th>
-            <q-th class="grid-head-cell cell-date">Payout</q-th>
-            <q-th class="grid-head-cell cell-status">Status</q-th>
-            <q-th class="grid-head-cell grid-head-cell--right cell-actions">Actions</q-th>
-          </q-tr>
-        </template>
-
         <template v-slot:body="props">
           <q-tr
             class="dash-qtable__row grid-row"
             :class="{ 'grid-row--waiting': props.row.status === 'pending' }"
           >
-            <q-td class="grid-cell cell-employee">
+            <q-td key="employee_name" :props="props" class="grid-cell cell-employee">
               <div class="identity">
                 <!-- A face when the name resolves to exactly one roster employee
                      who has one, otherwise the person's initials on their
@@ -127,15 +145,19 @@
               </div>
             </q-td>
 
-            <q-td class="grid-cell grid-cell--right cell-amount">
+            <q-td
+              key="requested_amount"
+              :props="props"
+              class="grid-cell grid-cell--right cell-amount"
+            >
               <span class="amount">&#8369;{{ formatAmount(props.row.requested_amount) }}</span>
             </q-td>
 
-            <q-td class="grid-cell cell-date">
+            <q-td key="request_date" :props="props" class="grid-cell cell-date">
               <span class="stat-num">{{ formatDate(props.row.request_date) }}</span>
             </q-td>
 
-            <q-td class="grid-cell cell-date">
+            <q-td key="payout_date" :props="props" class="grid-cell cell-date">
               <span :class="['stat-num', { muted: !props.row.payout_date }]">
                 {{ props.row.payout_date ? formatDate(props.row.payout_date) : '—' }}
               </span>
@@ -144,7 +166,7 @@
               </div>
             </q-td>
 
-            <q-td class="grid-cell cell-status">
+            <q-td key="status" :props="props" class="grid-cell cell-status">
               <span :class="['status-pill', statusPillClass(props.row.status)]">
                 {{ props.row.status_display || capitalizeStatus(props.row.status) }}
               </span>
@@ -153,7 +175,7 @@
               </div>
             </q-td>
 
-            <q-td class="grid-cell cell-actions">
+            <q-td key="actions" :props="props" class="grid-cell cell-actions">
               <div class="grid-actions">
                 <q-btn
                   flat
@@ -182,8 +204,10 @@
 <script setup>
 import { computed } from 'vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
+import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import RequestRowMenu from './RequestRowMenu.vue'
 import { avatarFor, getApproverName as approverName } from 'src/composables/utils/employee'
+import { useStickyTable, resolveFluidColumns } from 'src/composables/useStickyTable'
 
 const props = defineProps({
   rows: Array,
@@ -241,6 +265,20 @@ const payrollGroupSelectOptions = computed(() => [
   ...props.payrollGroupOptions,
 ])
 
+const {
+  scrollEl,
+  dragging,
+  scrolling,
+  pannable,
+  headerScrollLeft,
+  measurePannable,
+  onScroll,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+} = useStickyTable(() => [props.loading, props.rows.length, props.caPagination?.page])
+
 const isNarrowed = computed(
   () =>
     !!props.caFilterStatus || !!(props.search || '').trim() || props.payrollGroupFilter !== null,
@@ -266,13 +304,29 @@ const emptyText = computed(() => {
 // The approval date rides under Payout and the approver under Status, so six
 // columns cover what eight did. RequestCaViewModal still lists every field.
 const caColumns = [
-  { name: 'employee_name', label: 'Employee', field: 'employee_name', align: 'left' },
-  { name: 'requested_amount', label: 'Amount', field: 'requested_amount', align: 'right' },
-  { name: 'request_date', label: 'Requested', field: 'request_date', align: 'left' },
-  { name: 'payout_date', label: 'Payout', field: 'payout_date', align: 'left' },
-  { name: 'status', label: 'Status', field: 'status', align: 'left' },
-  { name: 'actions', label: 'Actions', align: 'right' },
+  { name: 'employee_name', label: 'Employee', field: 'employee_name', align: 'left', minWidth: 230 },
+  {
+    name: 'requested_amount',
+    label: 'Amount',
+    field: 'requested_amount',
+    align: 'right',
+    minWidth: 130,
+    headerClasses: 'text-right',
+  },
+  { name: 'request_date', label: 'Requested', field: 'request_date', align: 'left', minWidth: 140 },
+  { name: 'payout_date', label: 'Payout', field: 'payout_date', align: 'left', minWidth: 140 },
+  { name: 'status', label: 'Status', field: 'status', align: 'left', minWidth: 160 },
+  {
+    name: 'actions',
+    label: 'Actions',
+    align: 'right',
+    minWidth: 76,
+    headerClasses: 'text-right',
+  },
 ]
+
+const tableColumns = caColumns
+const tableMinWidth = resolveFluidColumns(tableColumns)
 
 const avatarOf = (name) => avatarFor(props.employeeIndex, name)
 function capitalizeStatus(status) {
@@ -304,32 +358,17 @@ const statusPillClass = (status) => {
   background: var(--dash-surface);
 }
 .ca-grid {
-  min-width: 800px;
+  width: 100%;
 }
 
-.cell-employee {
-  width: 230px;
-}
-.cell-amount {
-  width: 130px;
-}
 .cell-date {
-  width: 140px;
   white-space: nowrap;
-}
-.cell-status {
-  width: 160px;
-}
-/* One 30px menu trigger, so the column only has to clear its own header
-   label. It used to be sized for up to three side-by-side buttons. */
-.cell-actions {
-  width: 76px;
 }
 
 .ca-grid :deep(.q-table__bottom) {
   padding: 10px 20px;
   border-top: 1px solid var(--dash-line) !important;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   min-height: unset;
 }
