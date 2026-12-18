@@ -186,7 +186,7 @@ function toggle(key) {
   align-items: center;
   gap: 4px;
   margin: 0;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -195,7 +195,7 @@ function toggle(key) {
 
 .man-card__position {
   margin: 2px 0 0;
-  font-size: 13.5px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
   overflow: hidden;
@@ -210,7 +210,7 @@ function toggle(key) {
   margin: 0;
   padding-top: 8px;
   border-top: 1px solid var(--dash-line-soft);
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
 }
 .man-card__figures strong {
@@ -226,7 +226,7 @@ function toggle(key) {
 }
 
 .man-card__flag {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   padding: 2px 8px 2px 6px;
 }
 
@@ -234,7 +234,7 @@ function toggle(key) {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-4);
 }
 
@@ -248,7 +248,7 @@ function toggle(key) {
   border-radius: var(--dash-r-sm);
   background: var(--dash-surface);
   color: var(--dash-ink-2);
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   cursor: pointer;
 }
