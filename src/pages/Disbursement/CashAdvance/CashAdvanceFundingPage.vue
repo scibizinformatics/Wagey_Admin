@@ -205,10 +205,27 @@
             </div>
           </header>
 
-          <div class="history-scroll dash-qtable dash-qtable--flush">
+          <div
+            ref="scrollEl"
+            class="history-scroll dash-qtable dash-qtable--flush dash-sticky-table dash-scroll-x--reveal"
+            :class="{
+              'is-pannable': pannable,
+              'is-scrolling': scrolling,
+              'is-dragging': dragging,
+            }"
+            :style="{ '--dash-grid-min': `${HISTORY_MIN_WIDTH}px` }"
+            role="region"
+            aria-label="Funding history"
+            @pointerenter="measurePannable"
+            @pointerdown.capture="onPointerDown"
+            @pointermove="onPointerMove"
+            @pointerup="onPointerUp"
+            @pointercancel="onPointerCancel"
+            @scroll.passive.capture="onScroll"
+          >
             <TableSkeleton
               v-if="loading"
-              :columns="historyColumns"
+              :columns="historySkeletonColumns"
               :rows="3"
               aria-label="Loading funding history"
               wrap-class="dash-page-body"
@@ -224,13 +241,21 @@
               </p>
             </div>
 
+            <StickyTableHead
+              v-if="!loading && summary.history.length"
+              :columns="historyColumns"
+              :scroll-left="headerScrollLeft"
+              :min-width="HISTORY_MIN_WIDTH"
+            />
+
             <q-table
-              v-else
+              v-if="!loading && summary.history.length"
               :rows="summary.history"
               :columns="historyColumns"
               :pagination="{ rowsPerPage: 0 }"
               flat
               hide-pagination
+              hide-header
             >
               <template #body-cell-source="props">
                 <q-td :props="props">{{ props.row.source || '—' }}</q-td>
@@ -320,6 +345,7 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import PageShell from 'src/components/layout/PageShell.vue'
+import StickyTableHead from 'src/components/common/StickyTableHead.vue'
 import TableSkeleton from 'src/components/common/TableSkeleton.vue'
 import ConfirmDialog from 'src/components/common/ConfirmDialog.vue'
 import StatusPill from 'src/components/common/StatusPill.vue'
@@ -340,6 +366,7 @@ import { formatCurrency, formatDateTime } from 'src/composables/utils/format'
 import { getFullName } from 'src/composables/utils/employee'
 import { createRequestToken } from 'src/composables/utils/requestToken'
 import { furtherCashAdvanceStage, normalizeStatusKey } from 'src/constants/cashAdvanceStatus'
+import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
 
 const route = useRoute()
 const toast = useToast()
@@ -532,15 +559,39 @@ const amountHint = computed(() => {
   return { tone: 'good', text: 'This covers the advances in full.' }
 })
 
-const historyColumns = [
-  { name: 'source', label: 'Source', field: 'source', align: 'left' },
-  { name: 'amount', label: 'Amount', field: 'amount', align: 'right' },
-  { name: 'reference', label: 'Reference', field: 'reference', align: 'left' },
-  { name: 'preparedBy', label: 'Prepared by', field: 'preparedBy', align: 'left' },
-  { name: 'preparedDate', label: 'Prepared', field: 'preparedDate', align: 'left' },
-  { name: 'custodian', label: 'Custodian', field: 'custodian', align: 'left' },
-  { name: 'notes', label: 'Notes', field: 'notes', align: 'left' },
-]
+const HISTORY_MIN_WIDTH = 760
+
+const historyColumns = withFluidColumnWidths([
+  { name: 'source', label: 'Source', field: 'source', align: 'left', width: 16 },
+  { name: 'amount', label: 'Amount', field: 'amount', align: 'right', width: 14 },
+  { name: 'reference', label: 'Reference', field: 'reference', align: 'left', width: 15 },
+  { name: 'preparedBy', label: 'Prepared by', field: 'preparedBy', align: 'left', width: 15 },
+  { name: 'preparedDate', label: 'Prepared', field: 'preparedDate', align: 'left', width: 15 },
+  { name: 'custodian', label: 'Custodian', field: 'custodian', align: 'left', width: 13 },
+  { name: 'notes', label: 'Notes', field: 'notes', align: 'left', width: 12 },
+])
+
+// TableSkeleton reads a numeric `width` as pixels, but these columns carry
+// proportional weights written onto `style`/`headerStyle`; strip them.
+const historySkeletonColumns = historyColumns.map((col) => {
+  const skeleton = { ...col }
+  delete skeleton.width
+  return skeleton
+})
+
+const {
+  scrollEl,
+  dragging,
+  scrolling,
+  pannable,
+  headerScrollLeft,
+  measurePannable,
+  onScroll,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+} = useStickyTable(() => [loading.value, summary.value.history.length])
 
 const showConfirm = ref(false)
 const confirm = ref(null)
@@ -704,7 +755,7 @@ onMounted(async () => {
   border-radius: var(--dash-r-md);
   background: var(--dash-brand);
   color: #fff;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   box-shadow: var(--dash-shadow-xs);
 }
@@ -722,7 +773,7 @@ onMounted(async () => {
   height: 30px;
   padding: 0 12px;
   border-radius: var(--dash-r-md);
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink-2);
   flex-shrink: 0;
@@ -736,7 +787,7 @@ onMounted(async () => {
   border: 1px solid var(--dash-warn-line);
   border-radius: var(--dash-r-md);
   background: var(--dash-warn-bg);
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-2);
 }
 .ca-notice__icon {
@@ -777,13 +828,13 @@ onMounted(async () => {
 }
 
 .gap__label {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink-2);
 }
 
 .gap__value {
-  font-size: 22px;
+  font-size: var(--wg-t-xl);
   font-weight: 600;
   letter-spacing: -0.025em;
   color: var(--dash-accent);
@@ -794,7 +845,7 @@ onMounted(async () => {
 
 .gap__meta {
   margin-top: 3px;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-3);
 }
 
@@ -827,7 +878,7 @@ onMounted(async () => {
 }
 
 .field__label {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink-2);
 }
@@ -845,7 +896,7 @@ onMounted(async () => {
 }
 .field :deep(.q-field__native),
 .field :deep(.q-field__input) {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink);
 }
 .field :deep(.q-field__marginal) {
@@ -854,7 +905,7 @@ onMounted(async () => {
 }
 
 .field__amount :deep(.q-field__native) {
-  font-size: 15px;
+  font-size: var(--wg-t-base);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -863,7 +914,7 @@ onMounted(async () => {
   display: flex;
   align-items: flex-start;
   gap: 5px;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   line-height: 1.45;
   color: var(--dash-ink-4);
 }
@@ -882,7 +933,7 @@ onMounted(async () => {
 }
 
 .peso {
-  font-size: 14px;
+  font-size: var(--wg-t-base);
   font-weight: 600;
   color: var(--dash-ink-3);
 }
@@ -894,17 +945,7 @@ onMounted(async () => {
 
 /* ── History ── */
 .history-scroll {
-  overflow: auto;
-  max-height: 420px;
-}
-.history-scroll :deep(.q-table thead th) {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  background: var(--dash-surface);
-}
-.history-scroll :deep(.q-table thead tr th) {
-  padding-top: 14px;
+  overflow: visible;
 }
 .history-scroll :deep(.q-table tbody tr:hover td) {
   background: var(--dash-n-50);
@@ -945,7 +986,7 @@ onMounted(async () => {
   color: var(--dash-accent);
 }
 .bch__title {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   color: var(--dash-ink);
   flex: 1;
@@ -953,13 +994,13 @@ onMounted(async () => {
 }
 .bch__address {
   margin: 7px 0 0;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
   word-break: break-all;
 }
 .bch__meta {
   margin: 3px 0 0;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
 }
 
@@ -994,7 +1035,7 @@ onMounted(async () => {
   min-height: 32px;
   padding: 0 9px;
   border-radius: var(--dash-r-sm);
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
 }
 .disb-popup .q-item:hover {
