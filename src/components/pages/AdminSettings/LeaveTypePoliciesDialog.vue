@@ -495,7 +495,7 @@ defineExpose({ resetDraft })
   background: var(--dash-n-25);
   border: 1px solid var(--dash-line);
   border-radius: var(--dash-r-md);
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   line-height: 1.5;
   color: var(--dash-ink-2);
 }
@@ -517,7 +517,7 @@ defineExpose({ resetDraft })
   height: 34px;
   padding: 0 16px;
   border-radius: var(--dash-r-md);
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   text-transform: none;
 }
@@ -526,7 +526,7 @@ defineExpose({ resetDraft })
    weight of the footer's Cancel rather than competing with the submit. */
 .ltp-cancel-btn {
   height: 34px;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
 }
 
 /* Three segments in a form where every other control is a Quasar field: the
@@ -552,7 +552,7 @@ defineExpose({ resetDraft })
   border-radius: var(--dash-r-sm) !important;
   background: transparent !important;
   color: var(--dash-ink-3) !important;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   text-transform: none;
   box-shadow: none;
@@ -582,7 +582,7 @@ defineExpose({ resetDraft })
 }
 
 .ltp-count {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   font-weight: 500;
   color: var(--dash-ink-3);
   font-variant-numeric: tabular-nums;
@@ -593,7 +593,7 @@ defineExpose({ resetDraft })
   align-items: center;
   gap: 8px;
   padding: 18px 12px;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
 }
 
@@ -618,7 +618,7 @@ defineExpose({ resetDraft })
 .ltp-table th {
   padding: 10px 10px 8px;
   text-align: left;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   color: var(--dash-ink-4);
   border-bottom: 1px solid var(--dash-line);
@@ -626,7 +626,7 @@ defineExpose({ resetDraft })
 
 .ltp-table td {
   padding: 9px 10px;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
   border-bottom: 1px solid var(--dash-line-soft);
   vertical-align: middle;
@@ -678,7 +678,7 @@ defineExpose({ resetDraft })
 
 .ltp-note {
   margin: 0;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   line-height: 1.45;
   color: var(--dash-ink-4);
 }
