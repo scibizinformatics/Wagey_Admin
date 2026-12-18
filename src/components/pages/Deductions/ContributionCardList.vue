@@ -220,7 +220,7 @@ function chipClass(tone) {
 }
 
 .card__initials {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   color: #fff;
 }
@@ -232,7 +232,7 @@ function chipClass(tone) {
 
 .card__title {
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   letter-spacing: -0.008em;
   color: var(--dash-ink);
@@ -243,7 +243,7 @@ function chipClass(tone) {
 
 .card__sub {
   margin: 2px 0 0;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-4);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -265,12 +265,12 @@ function chipClass(tone) {
 }
 
 .card__rate-label {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
 }
 
 .card__rate-value {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
 }
 
@@ -305,14 +305,14 @@ function chipClass(tone) {
 }
 
 .metric__label {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   line-height: 1.3;
 }
 
 .metric__value {
   margin: 3px 0 0;
-  font-size: 13.5px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink-2);
   overflow: hidden;
@@ -336,7 +336,7 @@ function chipClass(tone) {
   border-radius: var(--dash-r-sm);
   background: transparent;
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-accent);
   cursor: pointer;
@@ -367,7 +367,7 @@ function chipClass(tone) {
 
 .brk__name {
   display: block;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink);
   margin-bottom: 5px;
@@ -380,19 +380,19 @@ function chipClass(tone) {
 }
 
 .brk__fig {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
 }
 
 .brk__fig-label {
   display: block;
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
 }
 
 .brk__empty {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
 }
 
