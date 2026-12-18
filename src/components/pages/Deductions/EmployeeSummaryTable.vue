@@ -6,7 +6,38 @@
     wrap-class="dash-page-body"
   />
 
-  <div v-else class="tbl-wrap dash-page-body">
+  <div
+    v-else
+    ref="scrollEl"
+    class="tbl-wrap dash-page-body dash-sticky-table dash-scroll-x--reveal"
+    :class="{
+      'is-pannable': pannable,
+      'is-scrolling': scrolling,
+      'is-dragging': dragging,
+    }"
+    :style="{ '--dash-grid-min': `${TABLE_MIN_WIDTH}px` }"
+    role="region"
+    aria-label="Employee contributions"
+    @pointerenter="measurePannable"
+    @pointerdown.capture="onPointerDown"
+    @pointermove="onPointerMove"
+    @pointerup="onPointerUp"
+    @pointercancel="onPointerCancel"
+    @scroll.passive.capture="onScroll"
+  >
+    <StickyTableHead
+      :columns="columns"
+      :scroll-left="headerScrollLeft"
+      :min-width="TABLE_MIN_WIDTH"
+      :sort-by="pagination.sortBy || ''"
+      :descending="pagination.descending"
+      @update:sort="onSort"
+    >
+      <template #leading>
+        <th class="dash-sticky-table__th" style="width: 44px" aria-hidden="true"></th>
+      </template>
+    </StickyTableHead>
+
     <q-table
       :rows="rows"
       :columns="columns"
@@ -14,27 +45,12 @@
       flat
       :loading="loading"
       hide-pagination
+      hide-header
+      v-model:pagination="pagination"
       :rows-per-page-options="[0]"
       separator="none"
       class="dash-qtable"
     >
-      <template v-slot:header="props">
-        <q-tr>
-          <q-th auto-width />
-          <q-th
-            v-for="col in columns"
-            :key="col.name"
-            :props="props"
-            :class="col.align === 'right' ? 'num' : ''"
-          >
-            {{ col.label }}
-            <q-tooltip v-if="col.hint" anchor="bottom middle" self="top middle" class="ded-tip">
-              {{ col.hint }}
-            </q-tooltip>
-          </q-th>
-        </q-tr>
-      </template>
-
       <template v-slot:body="props">
         <!-- The whole row is the disclosure, not just the chevron: a reader
              reaching for an employee's figures aims at the figures. Cursor and
@@ -49,7 +65,7 @@
           @click="toggle(props.row)"
           @keydown="onRowKey($event, props.row)"
         >
-          <q-td auto-width class="cell-expand">
+          <q-td auto-width style="width: 44px" class="cell-expand">
             <q-btn
               flat
               dense
@@ -254,8 +270,13 @@ import {
   markForName,
   num,
 } from 'src/composables/utils/contributions'
+import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import ContributionRateBar from '@/components/pages/Deductions/ContributionRateBar.vue'
 import ContributionTableSkeleton from '@/components/pages/Deductions/ContributionTableSkeleton.vue'
+import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
+
+const TABLE_MIN_WIDTH = 780
+const EXPAND_WIDTH = 44
 
 const props = defineProps({
   rows: { type: Array, default: () => [] },
@@ -287,7 +308,7 @@ const columns = computed(() => {
       label: 'Employee',
       field: 'employee_name',
       align: 'left',
-      style: 'min-width: 200px',
+      width: 23,
       sortable: true,
     },
   ]
@@ -298,6 +319,7 @@ const columns = computed(() => {
       label: 'Total due',
       field: (row) => row.total_contributions_due ?? contributionDueOf(row),
       align: 'right',
+      width: 14,
       hint: 'Employer and employee share combined',
       sortable: true,
     })
@@ -309,6 +331,7 @@ const columns = computed(() => {
       label: 'Employee share',
       field: (row) => contributionDueOf(row),
       align: 'right',
+      width: 15,
       hint: 'The employee’s share of what was due this month',
       sortable: true,
     },
@@ -317,6 +340,7 @@ const columns = computed(() => {
       label: 'Deducted',
       field: (row) => contributionDeductedOf(row),
       align: 'right',
+      width: 14,
       hint: 'Employee share actually withheld through payroll',
       sortable: true,
     },
@@ -325,6 +349,7 @@ const columns = computed(() => {
       label: 'Undeducted',
       field: (row) => contributionBalanceOf(row),
       align: 'right',
+      width: 14,
       hint: 'Employee share still outstanding',
       sortable: true,
     },
@@ -333,7 +358,7 @@ const columns = computed(() => {
       label: 'Collected',
       field: (row) => collectedPct(deductedOf(row), dueOf(row)) ?? -1,
       align: 'left',
-      style: 'width: 150px',
+      width: 15,
       hint: 'Deducted as a share of the employee share due',
       sortable: true,
     },
@@ -345,14 +370,34 @@ const columns = computed(() => {
       label: 'Cases',
       field: 'no_of_payroll_deduction_cases',
       align: 'right',
-      style: 'width: 84px',
+      width: 10,
       hint: 'Payroll runs that carried a deduction',
       sortable: true,
     })
   }
 
-  return cols
+  return withFluidColumnWidths(cols, EXPAND_WIDTH)
 })
+
+const pagination = ref({ rowsPerPage: 0, sortBy: null, descending: false })
+
+function onSort({ sortBy, descending }) {
+  pagination.value = { ...pagination.value, sortBy: sortBy || null, descending }
+}
+
+const {
+  scrollEl,
+  dragging,
+  scrolling,
+  pannable,
+  headerScrollLeft,
+  measurePannable,
+  onScroll,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+} = useStickyTable(() => [props.loading, props.rows.length, showTotalDue.value, showCases.value])
 
 const openKey = ref(null)
 
@@ -483,7 +528,7 @@ function pctOf(row) {
 
 <style scoped>
 .tbl-wrap {
-  overflow-x: auto;
+  overflow: visible;
   padding: 0 6px;
 }
 
@@ -512,13 +557,13 @@ function pctOf(row) {
 }
 
 .who__initials {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   color: #fff;
 }
 
 .who__name {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
   white-space: nowrap;
@@ -577,13 +622,13 @@ function pctOf(row) {
 }
 
 .brk__title {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   color: var(--dash-ink);
 }
 
 .brk__period {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-4);
 }
 .brk__period::before {
@@ -621,7 +666,7 @@ function pctOf(row) {
   gap: 14px;
   padding: 9px 14px;
   border-bottom: 1px solid var(--dash-line-soft);
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
   transition: background var(--dash-fast) var(--dash-ease);
 }
@@ -633,7 +678,7 @@ function pctOf(row) {
   padding: 9px 14px 8px;
   background: var(--dash-n-25);
   border-bottom: 1px solid var(--dash-line);
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   font-weight: 500;
   color: var(--dash-ink-3);
   white-space: nowrap;
@@ -689,7 +734,7 @@ function pctOf(row) {
   align-items: center;
   gap: 7px;
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
 }
 
@@ -705,9 +750,6 @@ function pctOf(row) {
 @media (max-width: 1279px) {
   .tbl-wrap {
     padding: 0 2px;
-  }
-  .dash-qtable :deep(.q-table th) {
-    padding: 12px 9px 10px;
   }
   .dash-qtable :deep(.q-table td) {
     padding: var(--dash-row-y) 9px;
