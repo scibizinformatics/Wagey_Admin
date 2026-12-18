@@ -170,13 +170,13 @@ async function submitHandler() {
 }
 
 .all-toggle__label {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
 }
 
 .all-toggle__hint {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-4);
   line-height: 1.4;
 }
