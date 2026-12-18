@@ -124,7 +124,7 @@ const rows = computed(() => {
 }
 
 .rollup__label {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   line-height: 1.45;
   min-width: 0;
