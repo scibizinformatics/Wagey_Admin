@@ -61,7 +61,12 @@
 
     <!-- Loading. Built from the live `compensableColumns`, so the placeholder
          shares the real table's columns, labels and alignment. -->
-    <TableSkeleton v-if="loading" :columns="compensableColumns" wrap-class="request-tskel" />
+    <TableSkeleton
+      v-if="loading"
+      :columns="compensableColumns"
+      :min-width="TABLE_MIN_WIDTH"
+      wrap-class="request-tskel"
+    />
 
     <!-- Empty -->
     <div v-else-if="rows.length === 0" class="grid-empty">
@@ -99,7 +104,45 @@
       </div>
 
       <!-- Grid -->
-      <div class="grid-scroll dash-scroll-x">
+      <div
+        ref="scrollEl"
+        class="grid-scroll dash-sticky-table dash-scroll-x--reveal"
+        :class="{
+          'is-pannable': pannable,
+          'is-scrolling': scrolling,
+          'is-dragging': dragging,
+        }"
+        :style="{ '--dash-grid-min': `${TABLE_MIN_WIDTH}px` }"
+        role="region"
+        aria-label="Compensable time requests table"
+        @pointerenter="measurePannable"
+        @pointerdown.capture="onPointerDown"
+        @pointermove="onPointerMove"
+        @pointerup="onPointerUp"
+        @pointercancel="onPointerCancel"
+        @scroll.passive.capture="onScroll"
+      >
+        <StickyTableHead
+          :columns="tableColumns"
+          :scroll-left="headerScrollLeft"
+          :min-width="TABLE_MIN_WIDTH"
+        >
+          <template #leading>
+            <th class="dash-sticky-table__th text-center" :style="{ width: `${SELECT_WIDTH}px` }">
+              <q-checkbox
+                :model-value="allSelected"
+                @update:model-value="$emit('toggle-select-all')"
+                :disable="actionableCount === 0"
+                dense
+                size="xs"
+              >
+                <q-tooltip v-if="actionableCount">
+                  {{ allSelected ? 'Clear selection' : selectAllHint }}
+                </q-tooltip>
+              </q-checkbox>
+            </th>
+          </template>
+        </StickyTableHead>
         <q-table
           :rows="rows"
           :columns="compensableColumns"
@@ -107,39 +150,9 @@
           flat
           class="dash-qtable dash-qtable--flush request-grid compensable-grid"
           hide-pagination
+          hide-header
           :rows-per-page-options="[0]"
         >
-          <template v-slot:header="props">
-            <q-tr class="grid-head-row" :props="props">
-              <q-th
-                key="select"
-                :props="props"
-                class="grid-head-cell grid-cell--center ct-cell-select"
-              >
-                <q-checkbox
-                  :model-value="allSelected"
-                  @update:model-value="$emit('toggle-select-all')"
-                  :disable="actionableCount === 0"
-                  dense
-                  size="xs"
-                >
-                  <q-tooltip v-if="actionableCount">
-                    {{ allSelected ? 'Clear selection' : selectAllHint }}
-                  </q-tooltip>
-                </q-checkbox>
-              </q-th>
-              <q-th key="employeeName" :props="props" class="grid-head-cell">Employee</q-th>
-              <q-th key="category" :props="props" class="grid-head-cell">Category</q-th>
-              <q-th key="dates" :props="props" class="grid-head-cell">Dates</q-th>
-              <q-th key="duration" :props="props" class="grid-head-cell">Duration</q-th>
-              <q-th key="notes" :props="props" class="grid-head-cell">Notes</q-th>
-              <q-th key="status" :props="props" class="grid-head-cell">Status</q-th>
-              <q-th key="actions" :props="props" class="grid-head-cell grid-head-cell--right">
-                Actions
-              </q-th>
-            </q-tr>
-          </template>
-
           <template v-slot:body="props">
             <q-tr
               class="dash-qtable__row grid-row"
@@ -283,7 +296,9 @@
 
 <script setup>
 import { computed } from 'vue'
+import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
+import { useStickyTable, resolveFluidColumns } from 'src/composables/useStickyTable'
 import RequestRowMenu from './RequestRowMenu.vue'
 import { avatarFor } from '@/composables/utils/employee'
 import { compensableStatusPillClass } from 'src/composables/utils/compensableTime'
@@ -340,15 +355,32 @@ const payrollGroupSelectOptions = computed(() => [
   ...props.payrollGroupOptions,
 ])
 
+const SELECT_WIDTH = 44
+
+const tableColumns = [
+  { name: 'employeeName', label: 'Employee', field: 'employeeName', align: 'left', minWidth: 210 },
+  { name: 'category', label: 'Category', field: 'categoryName', align: 'left', minWidth: 165 },
+  { name: 'dates', label: 'Dates', field: 'dates', align: 'left', minWidth: 175 },
+  { name: 'duration', label: 'Duration', field: 'duration', align: 'left', minWidth: 110 },
+  { name: 'notes', label: 'Notes', field: 'notes', align: 'left', minWidth: 130 },
+  { name: 'status', label: 'Status', field: 'status', align: 'left', minWidth: 228 },
+  { name: 'actions', label: 'Actions', field: 'actions', align: 'right', minWidth: 76 },
+]
+
+const TABLE_MIN_WIDTH = resolveFluidColumns(tableColumns, SELECT_WIDTH)
+
 const compensableColumns = [
-  { name: 'select', label: '', field: '', align: 'center' },
-  { name: 'employeeName', label: 'Employee', field: 'employeeName', align: 'left' },
-  { name: 'category', label: 'Category', field: 'categoryName', align: 'left' },
-  { name: 'dates', label: 'Dates', field: 'dates', align: 'left' },
-  { name: 'duration', label: 'Duration', field: 'duration', align: 'left' },
-  { name: 'notes', label: 'Notes', field: 'notes', align: 'left' },
-  { name: 'status', label: 'Status', field: 'status', align: 'left' },
-  { name: 'actions', label: 'Actions', field: 'actions', align: 'right' },
+  {
+    name: 'select',
+    label: '',
+    field: '',
+    align: 'center',
+    width: SELECT_WIDTH,
+    minWidth: SELECT_WIDTH,
+    style: `width: ${SELECT_WIDTH}px`,
+    headerStyle: `width: ${SELECT_WIDTH}px`,
+  },
+  ...tableColumns,
 ]
 
 /**
@@ -452,6 +484,20 @@ const statusPillClass = compensableStatusPillClass
 
 /** `1 half day` / `3 half days`. Said only when there is one, from the table. */
 const halfDayLabel = (count) => `${count} half day${count === 1 ? '' : 's'}`
+
+const {
+  scrollEl,
+  dragging,
+  scrolling,
+  pannable,
+  headerScrollLeft,
+  measurePannable,
+  onScroll,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+} = useStickyTable(() => [props.loading, props.rows.length])
 </script>
 
 <style scoped src="./requestGrid.css"></style>
@@ -459,9 +505,6 @@ const halfDayLabel = (count) => `${count} half day${count === 1 ? '' : 's'}`
 <style scoped>
 .table-section {
   background: var(--dash-surface);
-}
-.compensable-grid {
-  min-width: 1060px;
 }
 /* Selection is a state, not an outcome — an informational band, rather than
    the green "everything succeeded" bar a finished action would earn. */
@@ -480,7 +523,7 @@ const halfDayLabel = (count) => `${count} half day${count === 1 ? '' : 's'}`
 }
 .bulk-count {
   margin-right: 2px;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   color: var(--dash-info);
   font-variant-numeric: tabular-nums;
@@ -489,38 +532,12 @@ const halfDayLabel = (count) => `${count} half day${count === 1 ? '' : 's'}`
   height: 28px;
   min-height: 28px;
   padding: 0 10px;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   border-radius: var(--dash-r-sm);
 }
-.ct-cell-select {
-  width: 44px;
-}
-.ct-cell-employee {
-  width: 210px;
-}
-.ct-cell-category {
-  width: 165px;
-}
-/* Two lines now — the span and, when it applies, the half-day count — so the
-   column buys the height rather than truncating both. */
-.ct-cell-dates {
-  width: 175px;
-}
-.ct-cell-duration {
-  width: 110px;
-}
-.ct-cell-notes {
-  width: 130px;
-}
-.ct-cell-status {
-  width: 228px;
-}
-/* One 30px menu trigger, so the column only has to clear its own header
-   label. */
-.ct-cell-actions {
-  width: 76px;
-}
+/* Column widths live on the column definitions (minWidth), so the detached
+   header, body and skeleton all share one source. */
 /* `dates` is a span rather than a one-line note, so it needs more room than the
    shared `.note` allows and its own cap instead of inheriting the 260px that
    would let a long span push every later column off screen. */
@@ -540,7 +557,7 @@ const halfDayLabel = (count) => `${count} half day${count === 1 ? '' : 's'}`
    its own `dash-chip--warn` supplies the colour, and it keeps its base nowrap so
    the pair stays on one line. */
 .reject-flag {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   flex-shrink: 0;
 }
 /* Material outlined glyphs carry internal whitespace below the painted shape,
@@ -554,12 +571,4 @@ const halfDayLabel = (count) => `${count} half day${count === 1 ? '' : 's'}`
   transform: translateY(-1px);
 }
 
-@media (max-width: 1024px) {
-  .ct-cell-category {
-    width: 145px;
-  }
-  .ct-cell-employee {
-    width: 190px;
-  }
-}
 </style>
