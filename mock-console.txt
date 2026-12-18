@@ -1,0 +1,180 @@
+Total messages: 154 (Errors: 13, Warnings: 1)
+
+[INFO] [Quasar] Running SPA. @ webpack-internal:///./.quasar/dev-spa/client-entry.js:35
+[LOG] [axios request] POST /api/employee/login/ {authorization: MISSING} @ webpack-internal:///./src/boot/axios.js:150
+[ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:8090/api/employee/login/:1
+[ERROR] [axios error] status: 401 | url: /api/employee/login/ | method: post 
+message: No active account found with the given credentials @ webpack-internal:///./src/boot/axios.js:246
+[ERROR] Login error: AxiosError: Request failed with status code 401
+    at settle (webpack-internal:///./node_modules/axios/lib/core/settle.js:24:12)
+    at XMLHttpRequest.onloadend (webpack-internal:///./node_modules/axios/lib/adapters/xhr.js:170:68)
+    at Axios.request (webpack-internal:///./node_modules/axios/lib/core/Axios.js:95:43)
+    at async login (webpack-internal:///./src/composables/page/useAuth.js:40:24)
+    at async handleLogin (webpack-internal:///./node_modules/@quasar/app-webpack/lib/loaders/loader.js.transform-quasar-imports.js??clonedRuleSet-1.use[0]!./node_modules/babel-loader/lib/index.js??clonedRuleSet-2.use[0]!./node_modules/@quasar/app-webpack/lib/loaders/loader.vue.auto-import-quasar.js??ruleSet[0].use[0]!./node_modules/vue-loader/dist/index.js??ruleSet[0].use[1]!./src/components/pages/Login/LoginForm.vue?vue&type=script&setup=true&lang=js:308:27) @ webpack-internal:///./node_modules/@quasar/app-webpack/lib/loaders/loader.js.transform-quasar-imports.js??clonedRuleSet-1.use[0]!./node_modules/babel-loader/lib/index.js??clonedRuleSet-2.use[0]!./node_modules/@quasar/app-webpack/lib/loaders/loader.vue.auto-import-quasar.js??ruleSet[0].use[0]!./node_modules/vue-loader/dist/index.js??ruleSet[0].use[1]!./src/components/pages/Login/LoginForm.vue?vue&type=script&setup=true&lang=js:395
+[LOG] [axios request] POST /api/employee/login/ {authorization: MISSING} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/current-user-companies/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/check-type/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /attendance/needs-attention/5/2026-12-18/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /payroll/admin/issues/all/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/company/5/access-cards/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /payroll/admin/payroll-trend/5/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/current-user-companies/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/check-type/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /payroll/admin/cutoff-instances/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /payroll/admin/current-cutoff-payout-groups/5/2026-12-16/2026-12-31/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /payroll/admin/current-cutoff-summary/5/2026-12-16/2026-12-31/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /payroll/admin/current-cutoff-status-summary/5/2026-12-16/2026-12-31/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /payroll/admin/cutoff-funding-summary/5/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /payroll/admin/payout-group-summary/5/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /organization/sites/operations/5/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /payroll/admin/current-cutoff-payout-groups/5/2026-12-16/2026-12-31/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /payroll/admin/current-cutoff-summary/5/2026-12-16/2026-12-31/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /payroll/admin/current-cutoff-status-summary/5/2026-12-16/2026-12-31/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [TodayTab] fetchTodaySummary GET /attendance/today-summary/5/2026-12-18/ @ webpack-internal:///./src/composables/page/useDashboardSummary.js:736
+[LOG] [TodayTab] fetchAttentionSummary GET /attendance/attention-summary/5/2026-12-18/ @ webpack-internal:///./src/composables/page/useDashboardSummary.js:762
+[LOG] [TodayTab] fetchPriorityItems GET /attendance/attendance-issues/5/2026-12-18/ @ webpack-internal:///./src/composables/page/useDashboardSummary.js:1080
+[LOG] [TodayTab] fetchWorkforceStatus GET /attendance/attendance-site-summary/5/2026-12-18/ @ webpack-internal:///./src/composables/page/useDashboardSummary.js:1100
+[LOG] [TodayTab] fetchPendingRequests GET /attendance/needs-attention/5/2026-12-18/ @ webpack-internal:///./src/composables/page/useDashboardSummary.js:1121
+[LOG] [axios request] GET /user/companies/5/employees/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /attendance/company/5/2026/12/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /payroll/admin/disbursement-logs/summary/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /attendance/today-summary/5/2026-12-18/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /attendance/attention-summary/5/2026-12-18/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /attendance/attendance-issues/5/2026-12-18/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /attendance/attendance-site-summary/5/2026-12-18/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /attendance/needs-attention/5/2026-12-18/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://localhost:8090/payroll/admin/disbursement-logs/summary/?company_id=5:1
+[ERROR] [axios error] status: 500 | url: /payroll/admin/disbursement-logs/summary/ | method: get 
+message: 
+<!doctype html>
+<html lang="en">
+<head>
+  <title>Server Error (500)</title>
+</head>
+<body>
+  <h1>Server Error (500)</h1><p></p>
+</body>
+</html>
+ @ webpack-internal:///./src/boot/axios.js:246
+[ERROR] [usePayroll] Step 2 fetchPayrollRunsSummary ✖ error {status: 500, data: 
+<!doctype html>
+<html lang="en">
+<head>
+  <title>…1>Server Error (500)</h1><p></p>
+</body>
+</html>
+, message: Request failed with status code 500} @ webpack-internal:///./src/composables/page/usePayroll.js:801
+[LOG] [TodayTab] fetchAttentionSummary response: {attendance_issues: 0, pending_ot_approvals: 0, staffing_gaps: 0} @ webpack-internal:///./src/composables/page/useDashboardSummary.js:767
+[LOG] [TodayTab] fetchTodaySummary response: {scheduled: 10, present: 3, needs_attention: 0, pending_requests: 0, estimated_payroll: 15834.00} @ webpack-internal:///./src/composables/page/useDashboardSummary.js:741
+[LOG] [TodayTab] fetchPriorityItems response: [] @ webpack-internal:///./src/composables/page/useDashboardSummary.js:1085
+[LOG] [TodayTab] fetchWorkforceStatus response: [Object] @ webpack-internal:///./src/composables/page/useDashboardSummary.js:1105
+[LOG] [TodayTab] fetchPendingRequests response: {unfilled_positions: 2, pending_overtime_requests: 0, pending_leave_applications: 0, suspicious_attendance: 0, pending_schedule_swaps: 0} @ webpack-internal:///./src/composables/page/useDashboardSummary.js:1126
+[LOG] [axios request] GET /attendance/leave-list/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /payroll/overtime-list/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /cash_advance/admin/company/5/requests/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/user-roles/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /payroll/payroll-groups/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /organization/contract-types/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /organization/departments/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /access/payroll-eligibilities/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/positions/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /attendance/holiday-types/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /payroll/contributions/5/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/companies/5/employment-statuses/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/companies/5/employees/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /attendance/leave-types/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/employee/5/5293925a-9832-47b8-a7b7-579490f79585/active-contract/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/employee/5/03bd5823-6ed6-4986-8e5e-00d11a8a5cdb/active-contract/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/employee/5/5bb854da-0154-4274-82da-dfac1b689ab7/active-contract/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/employee/5/45149e8c-89eb-4782-82ee-1b3e076a77eb/active-contract/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/employee/5/433ef4ef-acb8-4930-98b4-81b50227623a/active-contract/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/employee/5/49864ad1-4a45-48c0-9318-dffdc266c932/active-contract/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/employee/5/2fd9ca80-da30-4d88-ba03-19b5e93972bf/active-contract/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/employee/5/e5916482-26ce-4952-bf7b-c5cf13bd27e5/active-contract/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/employee/5/be10fa52-0087-4603-9406-dee9dea0644d/active-contract/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/employee/5/bd7fbae3-2b45-4d91-bb7d-aeaa2fd0b287/active-contract/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/employee/5/af74e6b1-a762-4032-b894-54b59e1a413d/active-contract/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/employee/5/21a9bfae-7834-4d2d-ad7b-87488cf8c0f7/active-contract/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /attendance/employee-balances/5/5293925a-9832-47b8-a7b7-579490f79585/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /attendance/employee-balances/5/03bd5823-6ed6-4986-8e5e-00d11a8a5cdb/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /attendance/employee-balances/5/5bb854da-0154-4274-82da-dfac1b689ab7/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /attendance/employee-balances/5/45149e8c-89eb-4782-82ee-1b3e076a77eb/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /attendance/employee-balances/5/433ef4ef-acb8-4930-98b4-81b50227623a/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /attendance/employee-balances/5/49864ad1-4a45-48c0-9318-dffdc266c932/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /attendance/employee-balances/5/2fd9ca80-da30-4d88-ba03-19b5e93972bf/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /attendance/employee-balances/5/e5916482-26ce-4952-bf7b-c5cf13bd27e5/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /attendance/employee-balances/5/be10fa52-0087-4603-9406-dee9dea0644d/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /attendance/employee-balances/5/bd7fbae3-2b45-4d91-bb7d-aeaa2fd0b287/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /attendance/employee-balances/5/af74e6b1-a762-4032-b894-54b59e1a413d/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /attendance/employee-balances/5/21a9bfae-7834-4d2d-ad7b-87488cf8c0f7/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:8090/user/employee/5/5293925a-9832-47b8-a7b7-579490f79585/active-contract/:1
+[ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:8090/user/employee/5/433ef4ef-acb8-4930-98b4-81b50227623a/active-contract/:1
+[ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:8090/user/employee/5/e5916482-26ce-4952-bf7b-c5cf13bd27e5/active-contract/:1
+[ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:8090/user/employee/5/be10fa52-0087-4603-9406-dee9dea0644d/active-contract/:1
+[ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:8090/user/employee/5/bd7fbae3-2b45-4d91-bb7d-aeaa2fd0b287/active-contract/:1
+[ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:8090/user/employee/5/af74e6b1-a762-4032-b894-54b59e1a413d/active-contract/:1
+[ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:8090/user/employee/5/21a9bfae-7834-4d2d-ad7b-87488cf8c0f7/active-contract/:1
+[LOG] [axios request] GET /payroll/payroll-groups/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /attendance/leave-types/company/5/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /payroll/admin/company-labor-rule-settings/5/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /organization/sites/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /payroll/cost-centers/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/companies/5/employees/49864ad1-4a45-48c0-9318-dffdc266c932/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/companies/5/employees/03bd5823-6ed6-4986-8e5e-00d11a8a5cdb/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/companies/5/employees/2fd9ca80-da30-4d88-ba03-19b5e93972bf/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /attendance/needs-attention/14/2026-12-18/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /payroll/admin/issues/all/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/company/14/access-cards/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /payroll/payroll-groups/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /attendance/leave-types/company/14/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /payroll/admin/company-labor-rule-settings/14/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /organization/sites/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /payroll/cost-centers/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/companies/14/employees/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /attendance/company/14/2026/12/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[WARNING] [attendance] 11 record(s) carry no punches and name no leave type, so a leave day cannot be told apart from a missed clock-in here. Looked at leave_type, leave_type_id and leave_type_name, on the record and under employee_assignment.schedule. @ webpack-internal:///./src/composables/utils/attendance.js:795
+[LOG] [axios request] GET /user/companies/14/employees/572c7f27-e894-4a91-ac2a-1e1101551de3/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/companies/14/employees/3b04e7cb-de23-4f8f-8e03-8d4ecbeba20b/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/companies/14/employees/ff0e6c2c-c4f8-4577-b09e-07ba90147c6c/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/companies/14/employees/307b0f83-5bcf-4199-9f23-6115a0489566/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/companies/14/employees/365ebdf6-1385-4d58-abad-e5f6e55a75e2/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/companies/14/employees/a2a6dabf-c794-431e-a34f-e60485eb7a85/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/companies/14/employees/7b117f30-1d7e-4439-86b4-86f331d4b030/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/companies/14/employees/b4e88279-1c6e-4fd5-8a56-c8cb55684999/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/companies/14/employees/94ae0d40-0fd6-40c7-91f0-88ccf99ca5bd/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/companies/14/employees/f78c3a90-fbab-44fe-b818-85aaeba79091/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/companies/14/employees/1f9557f4-9789-4eee-b27e-b680efb71c32/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/companies/14/employees/5cdf7264-5e71-4d56-8ef8-b18b1a6df3e3/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/companies/14/employees/403dfd0a-6d1b-4596-ba38-440b9450a45c/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/companies/14/employees/03bd5823-6ed6-4986-8e5e-00d11a8a5cdb/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/companies/14/employees/c73cd0ff-27f5-4ee5-a172-ade6f01b6b5e/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/companies/14/employees/5d9bb07a-b1a7-4f39-8d7f-33cb40e125ae/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/companies/14/employees/678741e8-62d8-483c-b0c1-62e8360664ea/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/companies/14/employees/07c45720-41c1-4b41-8d89-e72d2480b6c8/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/companies/14/employees/cc3cd171-e3f2-4dc4-bfc7-c97bbf575296/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/companies/14/employees/269c4641-e311-4e05-b65b-96fc619fe580/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/companies/14/employees/43a361b1-5048-4a5c-84ea-a851eb119dfc/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /payroll/payroll-groups/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /organization/recurring-auto-plans/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /organization/sites/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /organization/departments/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /organization/shift-types/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /organization/recurring-schedules/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /attendance/leave-types/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /organization/shift-type-templates-list/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /organization/schedules/company/monthly/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /organization/schedules/company/monthly/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /payroll/cost-centers/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /organization/schedules/company/monthly/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /attendance/holidays/company/14/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/user-roles/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /payroll/payroll-groups/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /organization/contract-types/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /organization/departments/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /access/payroll-eligibilities/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/positions/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /attendance/holiday-types/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /payroll/contributions/14/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/companies/14/employment-statuses/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /user/companies/14/employees/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
+[LOG] [axios request] GET /attendance/leave-types/ {authorization: present} @ webpack-internal:///./src/boot/axios.js:150
