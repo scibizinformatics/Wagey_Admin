@@ -315,7 +315,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
 
 .man-head__title {
   margin: 0;
-  font-size: 22px;
+  font-size: var(--wg-t-xl);
   font-weight: 600;
   letter-spacing: -0.025em;
   color: var(--dash-ink);
@@ -324,7 +324,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
 
 .man-head__sub {
   margin: 3px 0 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-3);
 }
 
@@ -348,7 +348,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
   flex: 1;
   margin: 0;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-critical);
 }
 
@@ -366,6 +366,6 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
 .man-board {
   /* Clipped on all four sides so the last site block cannot paint square over
      the panel's bottom radius. */
-  overflow: hidden;
+  overflow: clip;
 }
 </style>
