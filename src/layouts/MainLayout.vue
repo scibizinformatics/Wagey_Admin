@@ -236,32 +236,40 @@
             </q-menu>
           </q-btn>
 
-          <!-- Theme. The glyph names the ACTION, not the current state: a moon
-               while the app is light, a sun while it is dark, so the button
-               answers "what happens if I press this" without a legend.
-               `aria-pressed` carries the state for anything that cannot see the
-               glyph, and the tooltip says the same thing in words. -->
-          <q-btn
-            flat
-            round
-            dense
-            class="icon-btn"
-            data-theme-toggle
-            :aria-pressed="isDark"
-            :aria-label="isDark ? 'Switch to light theme' : 'Switch to dark theme'"
-            @click="toggleTheme($event)"
-          >
-            <!-- `displayIsDark` trails `isDark` until a theme view transition
-                 settles, so the frozen "new" snapshot keeps a stable glyph
-                 instead of catching the icon mid-swap, and the keyed rotation
-                 actually plays after the circle has finished revealing. -->
-            <Transition name="theme-glyph" mode="out-in">
-              <span :key="displayIsDark ? 'sun' : 'moon'" class="theme-toggle__glyph">
-                <q-icon :name="displayIsDark ? 'o_light_mode' : 'o_dark_mode'" size="19px" />
-              </span>
-            </Transition>
-            <q-tooltip>{{ isDark ? 'Switch to light theme' : 'Switch to dark theme' }}</q-tooltip>
-          </q-btn>
+          <!-- Theme switch. Two cells on a shared pill track with a sliding
+               thumb, styled through `.theme-switch__cell .q-icon`. Each cell
+               sets its explicit theme so the pill also mirrors the active
+               choice; `displayIsDark` trails until the view transition settles
+               so the thumb never races the theme snapshot. -->
+          <div class="theme-switch" role="group" aria-label="Color theme" data-theme-toggle>
+            <span
+              class="theme-switch__thumb"
+              :class="{ 'theme-switch__thumb--dark': displayIsDark }"
+              aria-hidden="true"
+            />
+            <button
+              type="button"
+              class="theme-switch__cell"
+              :class="{ 'is-active': !displayIsDark }"
+              :aria-pressed="!displayIsDark"
+              aria-label="Switch to light theme"
+              @click="setTheme('light', $event)"
+            >
+              <q-icon name="o_light_mode" size="16px" />
+              <q-tooltip>Light theme</q-tooltip>
+            </button>
+            <button
+              type="button"
+              class="theme-switch__cell"
+              :class="{ 'is-active': displayIsDark }"
+              :aria-pressed="displayIsDark"
+              aria-label="Switch to dark theme"
+              @click="setTheme('dark', $event)"
+            >
+              <q-icon name="o_dark_mode" size="16px" />
+              <q-tooltip>Dark theme</q-tooltip>
+            </button>
+          </div>
 
           <span class="app-header__rule" />
 
@@ -550,7 +558,7 @@ const authStore = useAuthStore()
 // One line, because the state itself lives in the module: `boot/theme.js` has
 // already applied the saved choice before this component exists, so all the
 // header needs is the current answer and the way to flip it.
-const { isDark, toggleTheme, isThemeTransitioning } = useTheme()
+const { isDark, setTheme, isThemeTransitioning } = useTheme()
 // The glyph changes with the theme, but waits for a view transition to finish
 // before swapping so the revealed snapshot is not half-way through the icon's
 // fade/rotate. In the instant fallback it follows `isDark` immediately.
@@ -1346,7 +1354,7 @@ onUnmounted(() => {
   border-radius: 7px;
   background: transparent;
   color: var(--dash-ink-3);
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   font-family: inherit;
   letter-spacing: -0.005em;
@@ -1476,27 +1484,91 @@ onUnmounted(() => {
   background: var(--dash-n-50);
 }
 
-/* Theme toggle glyph: the moon and sun trade places with a short turn/scales
-   rather than popping. `mode="out-in"` hands off from one glyph to the other
-   over the shared fast token, and reduced motion collapses both durations. */
-.theme-toggle__glyph {
+/* ── Theme switch ──────────────────────────────────────────────────────────
+   Two cells over a soft pill track with one sliding thumb. The active cell's
+   icon carries the accent ink; inactive sits back in muted ink. Styled once
+   here via `.theme-switch__cell .q-icon` so it follows the header tokens in
+   both themes. */
+.theme-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  padding: 3px;
+  border: 1px solid var(--dash-line);
+  border-radius: var(--dash-r-pill);
+  background: var(--dash-n-100);
+  flex-shrink: 0;
+}
+
+.theme-switch__thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--dash-r-pill);
+  background: var(--dash-surface);
+  border: 1px solid var(--dash-line);
+  box-shadow: var(--dash-shadow-sm);
+  pointer-events: none;
+  transform: translate3d(0, 0, 0);
+  transition: transform var(--dash-slow) var(--dash-ease);
+}
+
+.theme-switch__thumb--dark {
+  transform: translate3d(28px, 0, 0);
+}
+
+.theme-switch__cell {
+  position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-}
-.theme-glyph-enter-active,
-.theme-glyph-leave-active {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--dash-r-pill);
+  background: transparent;
+  color: var(--dash-ink-3);
+  cursor: pointer;
   transition:
-    opacity var(--dash-fast) var(--dash-ease),
+    color var(--dash-fast) var(--dash-ease),
+    background var(--dash-fast) var(--dash-ease);
+}
+
+.theme-switch__cell .q-icon {
+  font-size: 1rem;
+  transition:
+    color var(--dash-fast) var(--dash-ease),
     transform var(--dash-fast) var(--dash-ease);
 }
-.theme-glyph-enter-from {
-  opacity: 0;
-  transform: rotate(-90deg) scale(0.5);
+
+.theme-switch__cell:hover {
+  color: var(--dash-ink-2);
 }
-.theme-glyph-leave-to {
-  opacity: 0;
-  transform: rotate(90deg) scale(0.5);
+
+.theme-switch__cell:focus-visible {
+  outline: 2px solid var(--dash-accent);
+  outline-offset: 1px;
+}
+
+.theme-switch__cell.is-active {
+  color: var(--dash-brand-ink);
+}
+
+.theme-switch__cell.is-active .q-icon {
+  color: var(--dash-brand-ink);
+  transform: scale(1.05);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-switch__thumb,
+  .theme-switch__cell .q-icon {
+    transition: none;
+  }
 }
 
 /* A failed check is not a count, so it tints the glyph rather than claiming a
@@ -1519,7 +1591,7 @@ onUnmounted(() => {
   background: var(--dash-critical-mark);
   border: 2px solid var(--dash-surface);
   color: #fff;
-  font-size: 10px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   line-height: 12px;
   display: flex;
@@ -1572,14 +1644,14 @@ onUnmounted(() => {
 }
 
 .account__initials {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   color: #fff;
   letter-spacing: 0.02em;
 }
 
 .account__name {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink-2);
   max-width: 170px;
@@ -1630,7 +1702,7 @@ onUnmounted(() => {
 
 .acct__name {
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
   letter-spacing: -0.01em;
@@ -1641,7 +1713,7 @@ onUnmounted(() => {
 
 .acct__email {
   margin: 2px 0 0;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1655,7 +1727,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 5px;
   margin: 7px 0 0;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   font-weight: 500;
   color: var(--dash-ink-3);
   overflow: hidden;
@@ -1680,7 +1752,7 @@ onUnmounted(() => {
   background: transparent;
   color: var(--dash-ink-2);
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   text-align: left;
   cursor: pointer;
@@ -1707,7 +1779,7 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   overflow-x: hidden;
-  border-right: 1px solid rgba(0, 0, 0, 0.06);
+  border-right: 1px solid var(--nav-line);
 }
 
 /* The needs-attention drawer is the same surface as the rail, on the other
@@ -1721,15 +1793,12 @@ onUnmounted(() => {
      one must not clip its children. Nothing else can escape: `.issues` is the
      panel and `.issues__body` scrolls inside it. */
   overflow: visible;
-  border-left: 1px solid rgba(0, 0, 0, 0.18);
+  border-left: 1px solid var(--nav-line);
 }
 
 .app-nav :deep(.q-drawer__content),
 .issues-drawer :deep(.q-drawer__content) {
-  background-image:
-    radial-gradient(120% 46% at 6% 0%, rgba(91, 140, 255, 0.16) 0%, rgba(91, 140, 255, 0) 60%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.035) 0%, rgba(255, 255, 255, 0) 22%),
-    linear-gradient(180deg, rgba(0, 0, 0, 0) 62%, rgba(0, 0, 0, 0.22) 100%);
+  background-image: var(--nav-wash, none);
 }
 
 .issues-drawer.q-drawer {
@@ -1782,6 +1851,11 @@ onUnmounted(() => {
   display: block;
   height: 100%;
   width: auto;
+  /* The asset is the white glyph; darken it on the light-mode white rail. */
+  filter: brightness(0);
+}
+body.body--dark .app-nav__mark img {
+  filter: none;
 }
 /* Collapsed, the mark is alone in a 72px rail and carries the brand by itself,
    so it steps up. */
@@ -1801,9 +1875,9 @@ onUnmounted(() => {
    word no longer has to shout to hold it alone, and 16px sits in proportion to
    the 26px mark beside it. */
 .app-nav__wordmark {
-  font-size: 16px;
+  font-size: var(--wg-t-md);
   line-height: 1.15;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--nav-ink);
   white-space: nowrap;
@@ -1813,7 +1887,7 @@ onUnmounted(() => {
    surface of the product this is, and gives the lockup a base to sit on so the
    masthead reads as a block rather than as one floating word. */
 .app-nav__tagline {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   line-height: 1.2;
   font-weight: 500;
   letter-spacing: 0.01em;
@@ -1844,14 +1918,12 @@ onUnmounted(() => {
   min-width: 26px;
   min-height: 26px;
   padding: 0;
-  color: #fff;
-  background: linear-gradient(145deg, var(--nav-accent) 0%, var(--nav-accent-deep) 100%);
-  /* The ring is the rail's own navy, so the disc reads as punched through the
+  color: var(--nav-disc-ink);
+  background: var(--nav-disc-bg);
+  border: 1px solid var(--nav-disc-border);
+  /* The ring is the rail's own surface, so the disc reads as punched through the
      edge rather than laid over it. */
-  box-shadow:
-    0 0 0 3px var(--nav-bg),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    0 2px 8px rgba(16, 31, 45, 0.45);
+  box-shadow: var(--nav-disc-shadow);
   /* Rides the drawer's own open/collapse animation. */
   transition:
     left 0.24s var(--dash-ease),
@@ -1861,7 +1933,7 @@ onUnmounted(() => {
 /* The chevron is the whole content of a 26px disc, so it is sized here rather
    than left to the `size` prop, which also drives the button's own box. */
 .app-nav__collapse :deep(.q-icon) {
-  font-size: 16px;
+  font-size: var(--wg-t-md);
 }
 /* Quasar tints round buttons on hover through this overlay; the disc is already
    a solid fill, so the tint would only muddy it. */
@@ -1869,11 +1941,8 @@ onUnmounted(() => {
   display: none;
 }
 .app-nav__collapse.q-btn:hover {
-  filter: brightness(1.12);
-  box-shadow:
-    0 0 0 3px var(--nav-bg),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3),
-    0 3px 11px rgba(16, 31, 45, 0.55);
+  filter: var(--nav-disc-hover-filter);
+  box-shadow: var(--nav-disc-shadow-hover);
 }
 .app-nav__collapse.q-btn:active {
   transform: translate(-50%, -50%) scale(0.92);
@@ -1894,14 +1963,14 @@ onUnmounted(() => {
   gap: 7px;
   min-width: 30px;
   padding: 10px 7px 12px;
-  border: 1px solid var(--nav-line);
+  border: 1px solid var(--issues-tab-border);
   border-right: 0;
   border-radius: 10px 0 0 10px;
-  background: var(--nav-bg);
-  color: var(--nav-ink-3);
+  background: var(--issues-tab-bg);
+  color: var(--issues-tab-ink);
   font-family: inherit;
   cursor: pointer;
-  box-shadow: -4px 2px 14px rgba(16, 31, 45, 0.24);
+  box-shadow: var(--issues-tab-shadow);
   transform: translateY(-50%);
   transition:
     background var(--dash-fast) var(--dash-ease),
@@ -1909,7 +1978,7 @@ onUnmounted(() => {
 }
 
 .issues-tab:hover {
-  background: #16293a;
+  background: var(--nav-hover);
   color: var(--nav-ink);
 }
 
@@ -1942,7 +2011,7 @@ onUnmounted(() => {
   border-radius: 999px;
   background: var(--dash-critical-mark);
   color: #fff;
-  font-size: 9px;
+  font-size: 0.5625rem;
   font-weight: 600;
   line-height: 12px;
   font-variant-numeric: tabular-nums;
@@ -1954,8 +2023,8 @@ onUnmounted(() => {
 }
 
 .issues-tab__label {
-  color: var(--nav-ink-3);
-  font-size: 9.5px;
+  color: inherit;
+  font-size: 0.59375rem;
   font-weight: 600;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -1982,14 +2051,12 @@ onUnmounted(() => {
   min-width: 26px;
   min-height: 26px;
   padding: 0;
-  color: #fff;
-  background: linear-gradient(145deg, var(--nav-accent) 0%, var(--nav-accent-deep) 100%);
-  /* The ring is the drawer's own navy, so the disc reads as punched through
+  color: var(--nav-disc-ink);
+  background: var(--nav-disc-bg);
+  border: 1px solid var(--nav-disc-border);
+  /* The ring is the drawer's own surface, so the disc reads as punched through
      the edge rather than laid over it. */
-  box-shadow:
-    0 0 0 3px var(--nav-bg),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    0 2px 8px rgba(16, 31, 45, 0.45);
+  box-shadow: var(--nav-disc-shadow);
   transition:
     filter var(--dash-fast) var(--dash-ease),
     box-shadow var(--dash-fast) var(--dash-ease);
@@ -1997,7 +2064,7 @@ onUnmounted(() => {
 /* The chevron is the whole content of a 26px disc, so it is sized here rather
    than left to the `size` prop, which also drives the button's own box. */
 .issues-collapse :deep(.q-icon) {
-  font-size: 16px;
+  font-size: var(--wg-t-md);
 }
 /* Quasar tints round buttons on hover through this overlay; the disc is already
    a solid fill, so the tint would only muddy it. Same as the rail's disc. */
@@ -2005,11 +2072,8 @@ onUnmounted(() => {
   display: none;
 }
 .issues-collapse.q-btn:hover {
-  filter: brightness(1.12);
-  box-shadow:
-    0 0 0 3px var(--nav-bg),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3),
-    0 3px 11px rgba(16, 31, 45, 0.55);
+  filter: var(--nav-disc-hover-filter);
+  box-shadow: var(--nav-disc-shadow-hover);
 }
 .issues-collapse.q-btn:active {
   transform: translate(-50%, -50%) scale(0.92);
@@ -2045,10 +2109,15 @@ onUnmounted(() => {
   top: 0;
   left: 0;
   z-index: 0;
+  box-sizing: border-box;
   width: var(--indicator-width);
   height: var(--indicator-height);
   border-radius: var(--dash-r-lg);
-  background: var(--nav-accent-soft);
+  background: var(--nav-indicator-bg, var(--nav-accent-soft));
+  border: 1px solid var(--nav-indicator-border, transparent);
+  box-shadow: var(--nav-indicator-shadow, none);
+  -webkit-backdrop-filter: var(--nav-indicator-blur, none);
+  backdrop-filter: var(--nav-indicator-blur, none);
   opacity: var(--indicator-opacity);
   pointer-events: none;
   transform: translate3d(var(--indicator-x), var(--indicator-y), 0);
@@ -2070,7 +2139,7 @@ onUnmounted(() => {
   height: 20px;
   width: 3px;
   border-radius: 0 3px 3px 0;
-  background: var(--nav-accent);
+  background: var(--nav-indicator-bar, var(--nav-accent));
 }
 .app-nav__body--mini .nav-indicator {
   border-radius: var(--dash-r-pill);
@@ -2105,11 +2174,11 @@ onUnmounted(() => {
 .nav-group__label {
   margin: 0 0 3px;
   padding: 0 11px;
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   line-height: 1.25;
   font-weight: 600;
   letter-spacing: 0.004em;
-  color: rgba(255, 255, 255, 0.34);
+  color: var(--nav-ink-3);
   white-space: nowrap;
 }
 
@@ -2183,15 +2252,15 @@ onUnmounted(() => {
    itself stays transparent so the single indicator can travel between rows. */
 .nav-item--active {
   background: transparent;
-  color: var(--nav-ink);
+  color: var(--nav-active-ink, var(--nav-ink));
 }
 .nav-item--active:hover {
-  background: rgba(91, 140, 255, 0.08);
+  background: var(--nav-active-hover, transparent);
 }
 /* Active glyphs take the accent; the label stays white, so the row is marked
    twice without either signal getting loud. */
 .nav-item--active .nav-item__icon {
-  color: #a9c4ff;
+  color: var(--nav-active-icon, #a9c4ff);
 }
 
 .nav-item:focus-visible {
@@ -2215,12 +2284,12 @@ onUnmounted(() => {
 /* Beats the hover rule above, which would otherwise dim an active row's glyph
    on the way past it. */
 .nav-item--active:hover .nav-item__icon {
-  color: #a9c4ff;
+  color: var(--nav-active-icon, #a9c4ff);
 }
 
 .nav-item__label {
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 400;
   letter-spacing: -0.006em;
   white-space: nowrap;
@@ -2293,7 +2362,7 @@ onUnmounted(() => {
 
 .notif__title {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--wg-t-base);
   font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--dash-ink);
@@ -2332,7 +2401,7 @@ onUnmounted(() => {
 .notif__offline-text {
   flex: 1;
   min-width: 0;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   line-height: 1.35;
 }
 
@@ -2378,7 +2447,7 @@ onUnmounted(() => {
   background: transparent;
   color: var(--dash-ink-3);
   font-family: inherit;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   cursor: pointer;
   transition:
@@ -2398,7 +2467,7 @@ onUnmounted(() => {
 }
 
 .notif__filter-n {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--dash-accent);
@@ -2515,7 +2584,7 @@ onUnmounted(() => {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
   letter-spacing: -0.006em;
@@ -2523,7 +2592,7 @@ onUnmounted(() => {
 
 .notif__time {
   flex-shrink: 0;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -2533,7 +2602,7 @@ onUnmounted(() => {
    row links to; the panel's job is to let you scan six of them. */
 .notif__item-text {
   margin: 3px 0 0;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   line-height: 1.45;
   display: -webkit-box;
@@ -2558,7 +2627,7 @@ onUnmounted(() => {
   border-radius: var(--dash-r-pill);
   background: var(--dash-critical-bg);
   color: var(--dash-critical);
-  font-size: 10.5px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   letter-spacing: 0.01em;
 }
@@ -2601,7 +2670,7 @@ onUnmounted(() => {
   }
   .workspace {
     max-width: 148px;
-    font-size: 12.5px;
+    font-size: var(--wg-t-xs);
     padding: 4px 9px;
     gap: 6px;
   }
@@ -2627,10 +2696,10 @@ onUnmounted(() => {
     height: 24px;
   }
   .app-nav__wordmark {
-    font-size: 15px;
+    font-size: var(--wg-t-base);
   }
   .app-nav__tagline {
-    font-size: 10.5px;
+    font-size: var(--wg-t-2xs);
   }
   .nav-item {
     min-height: 32px;
@@ -2638,7 +2707,7 @@ onUnmounted(() => {
     gap: 11px;
   }
   .nav-item__label {
-    font-size: 12.5px;
+    font-size: var(--wg-t-xs);
   }
 }
 
@@ -2668,7 +2737,7 @@ onUnmounted(() => {
 .nav-tooltip {
   background: #1c3346;
   color: #fff;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   border-radius: var(--dash-r-sm);
   padding: 5px 10px;
