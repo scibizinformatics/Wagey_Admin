@@ -98,13 +98,13 @@ function timeLabel(tap) {
 }
 .ct-hero__label {
   display: block;
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
 }
 .ct-hero__value {
   display: block;
   margin-top: 2px;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
 }
@@ -127,7 +127,7 @@ function timeLabel(tap) {
   border-radius: var(--dash-r-sm);
   border: 1px solid var(--dash-line);
   background: var(--dash-surface);
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink);
 }
 </style>
