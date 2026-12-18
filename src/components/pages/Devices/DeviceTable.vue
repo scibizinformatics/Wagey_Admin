@@ -2,7 +2,7 @@
   <div class="dv-tbl dash-page-body">
     <!-- Built from the same column list the table renders, so the placeholder's
          column edges are the table's and nothing shifts on load. -->
-    <TableSkeleton v-if="loading" :columns="columns" :min-width="920" />
+    <TableSkeleton v-if="loading" :columns="columns" :min-width="tableMinWidth" />
 
     <div v-else-if="!rows.length" class="dash-empty">
       <span class="dash-featured-icon">
@@ -31,27 +31,42 @@
       />
     </div>
 
-    <div v-else class="dash-scroll-x">
+    <div
+      v-else
+      ref="scrollEl"
+      class="dash-sticky-table dash-scroll-x--reveal"
+      :class="{
+        'is-pannable': pannable,
+        'is-scrolling': scrolling,
+        'is-dragging': dragging,
+      }"
+      :style="{ '--dash-grid-min': `${tableMinWidth}px` }"
+      role="region"
+      aria-label="Devices table"
+      @pointerenter="measurePannable"
+      @pointerdown.capture="onPointerDown"
+      @pointermove="onPointerMove"
+      @pointerup="onPointerUp"
+      @pointercancel="onPointerCancel"
+      @scroll.passive.capture="onScroll"
+    >
+      <StickyTableHead
+        v-if="!loading"
+        :columns="columns"
+        :scroll-left="headerScrollLeft"
+        :min-width="tableMinWidth"
+      />
+
       <q-table
         :rows="rows"
         :columns="columns"
         row-key="key"
         flat
         hide-pagination
+        hide-header
         :rows-per-page-options="[0]"
         class="dash-qtable dv-grid"
       >
-        <template v-slot:header="props">
-          <q-tr :props="props">
-            <q-th key="employee" :props="props">Employee</q-th>
-            <q-th key="device" :props="props">Device</q-th>
-            <q-th key="status" :props="props">Status</q-th>
-            <q-th key="registered" :props="props">Registered</q-th>
-            <q-th key="lastSeen" :props="props">Last seen</q-th>
-            <q-th key="actions" :props="props" class="actions">&nbsp;</q-th>
-          </q-tr>
-        </template>
-
         <template v-slot:body="props">
           <!-- The row itself does nothing. Its two actions live in the row menu,
                and the hover tint is deliberately absent so nothing about a row
@@ -183,10 +198,12 @@
  * reason — is the page, for both this renderer and the card list at 1024px and below.
  */
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
+import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import RowMenu from '@/components/common/RowMenu.vue'
+import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
 import { chipClass, deviceActionsFor } from 'src/composables/utils/devices'
 
-defineProps({
+const props = defineProps({
   rows: { type: Array, default: () => [] },
   loading: { type: Boolean, default: false },
   isFiltered: { type: Boolean, default: false },
@@ -203,25 +220,45 @@ function ownerName(row) {
 // Sorting is the page's job, over the whole roll, so no column declares
 // `sortable` — a header click here would only reorder the rows on screen and
 // quietly answer a narrower question than it appears to.
-const columns = [
-  { name: 'employee', label: 'Employee', field: 'employeeName', align: 'left', minWidth: 200 },
-  { name: 'device', label: 'Device', field: 'deviceName', align: 'left', minWidth: 250 },
+const columns = withFluidColumnWidths([
+  { name: 'employee', label: 'Employee', field: 'employeeName', align: 'left', width: 200 },
+  { name: 'device', label: 'Device', field: 'deviceName', align: 'left', width: 250 },
   { name: 'status', label: 'Status', field: (row) => row.status.key, align: 'left', width: 220 },
   { name: 'registered', label: 'Registered', field: 'registeredLabel', align: 'left', width: 165 },
   { name: 'lastSeen', label: 'Last seen', field: 'lastSeenMs', align: 'left', width: 165 },
   // The row-menu column. `align` and `width` stay declared here because the
   // `.actions` class in dashboard.scss carries the same intent globally; this is
   // just the same statement at the table that owns it.
-  { name: 'actions', label: '', field: 'key', align: 'right', width: 52 },
-]
+  {
+    name: 'actions',
+    label: '',
+    field: 'key',
+    align: 'right',
+    width: 52,
+    headerClasses: 'text-right',
+  },
+])
+
+const tableMinWidth = 920
+
+const {
+  scrollEl,
+  dragging,
+  scrolling,
+  pannable,
+  headerScrollLeft,
+  measurePannable,
+  onScroll,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+} = useStickyTable(() => [props.loading, props.rows.length])
 </script>
 
 <style scoped>
 .dv-grid {
   width: 100%;
-  /* Below this the six columns start folding words; the container scrolls
-     instead, with the always-drawn track `dash-scroll-x` supplies. */
-  min-width: 920px;
 }
 
 .dv-tbl__empty-btn {
@@ -241,12 +278,12 @@ const columns = [
   flex-shrink: 0;
 }
 .who__initials {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   color: #fff;
 }
 .who__name {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
   overflow: hidden;
@@ -262,7 +299,7 @@ const columns = [
   min-width: 0;
 }
 .device__name {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
   overflow: hidden;
@@ -288,7 +325,7 @@ const columns = [
   border-color: var(--dash-line);
 }
 .uuid__text {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   letter-spacing: 0.01em;
   color: var(--dash-ink-3);
   max-width: 210px;
@@ -307,7 +344,7 @@ const columns = [
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   letter-spacing: 0.04em;
   color: var(--dash-ink-4);
 }
@@ -320,7 +357,7 @@ const columns = [
   gap: 3px;
 }
 .status__why {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   white-space: nowrap;
 }
@@ -328,18 +365,18 @@ const columns = [
 /* ── Stamps ── */
 .stamp {
   display: block;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
   white-space: nowrap;
 }
 .stamp__never {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-style: italic;
   color: var(--dash-ink-4);
   white-space: nowrap;
 }
 .stamp__none {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-4);
   white-space: nowrap;
 }
