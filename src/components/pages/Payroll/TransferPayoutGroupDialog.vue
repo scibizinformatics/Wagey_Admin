@@ -196,6 +196,6 @@ watch(
   gap: 8px;
   padding: 8px 0;
   color: var(--dash-ink-3);
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
 }
 </style>
