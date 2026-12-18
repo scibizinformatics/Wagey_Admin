@@ -830,7 +830,7 @@ onMounted(loadAnnouncements)
 
 .ann-head__title {
   margin: 0;
-  font-size: 22px;
+  font-size: var(--wg-t-xl);
   font-weight: 600;
   letter-spacing: -0.025em;
   line-height: 1.2;
@@ -841,7 +841,7 @@ onMounted(loadAnnouncements)
    one step down at tablet width. See EmployeesPage's .emp-head__title. */
 @media (max-width: 1024px) {
   .ann-head__title {
-    font-size: 20px;
+    font-size: var(--wg-t-xl);
   }
 }
 
@@ -851,7 +851,7 @@ onMounted(loadAnnouncements)
   flex-wrap: wrap;
   gap: 0 6px;
   margin: 3px 0 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-3);
 }
 
@@ -891,7 +891,7 @@ onMounted(loadAnnouncements)
   border-radius: var(--dash-r-md);
   background: var(--dash-brand);
   color: #ffffff;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   letter-spacing: -0.005em;
 }
@@ -917,7 +917,7 @@ onMounted(loadAnnouncements)
   flex: 1;
   min-width: 0;
   margin: 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-critical);
 }
 .ann-alert__btn {
@@ -932,7 +932,7 @@ onMounted(loadAnnouncements)
   border: 1px solid var(--dash-line);
   border-radius: var(--dash-r-lg);
   box-shadow: var(--dash-shadow-xs);
-  overflow: hidden;
+  overflow: clip;
 }
 
 .ann-toolbar {
@@ -957,7 +957,7 @@ onMounted(loadAnnouncements)
   background: var(--dash-surface);
 }
 .ann-toolbar__search :deep(.q-field__native) {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink);
 }
 .ann-toolbar__search :deep(.q-field__marginal) {
@@ -977,7 +977,7 @@ onMounted(loadAnnouncements)
   background: var(--dash-surface);
 }
 .ann-toolbar__filter :deep(.q-field__native) {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink);
   padding: 0;
@@ -1007,11 +1007,11 @@ onMounted(loadAnnouncements)
   border-radius: var(--dash-r-md);
   background: var(--dash-surface);
   color: var(--dash-ink-2);
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
 }
 .ann-toolbar__more :deep(.q-icon) {
-  font-size: 16px;
+  font-size: var(--wg-t-md);
 }
 .ann-toolbar__more:hover {
   color: var(--dash-ink);
@@ -1029,7 +1029,7 @@ onMounted(loadAnnouncements)
   min-height: 0;
   background: var(--dash-accent);
   color: #ffffff;
-  font-size: 10px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   border-radius: 999px;
 }
@@ -1048,7 +1048,7 @@ onMounted(loadAnnouncements)
   gap: 8px;
 }
 .ann-more__title {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   color: var(--dash-ink);
 }
@@ -1057,7 +1057,7 @@ onMounted(loadAnnouncements)
   padding: 0;
   background: none;
   border: 0;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   font-weight: 500;
   color: var(--dash-accent);
   cursor: pointer;
@@ -1071,7 +1071,7 @@ onMounted(loadAnnouncements)
   gap: 4px;
 }
 .ann-more__label {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   font-weight: 500;
   color: var(--dash-ink-3);
 }
@@ -1081,7 +1081,7 @@ onMounted(loadAnnouncements)
   border-radius: var(--dash-r-md);
 }
 .ann-more__field :deep(.q-field__native) {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink);
   min-height: 34px;
 }
@@ -1093,7 +1093,7 @@ onMounted(loadAnnouncements)
 .ann-toolbar__count {
   margin: 0 0 0 auto;
   padding-left: 8px;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
