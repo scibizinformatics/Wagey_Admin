@@ -6,13 +6,7 @@
         <p class="table-subtitle">Allowance types and how they are paid</p>
       </div>
       <div class="table-actions">
-        <q-btn
-          color="primary"
-          label="Add allowance"
-          icon="add"
-          class="add-btn"
-          @click="openAdd"
-        />
+        <q-btn color="primary" label="Add allowance" icon="add" class="add-btn" @click="openAdd" />
       </div>
     </div>
 
@@ -20,7 +14,7 @@
       <!-- Built from the live `columns`, so the placeholder shares the real
            table's columns, labels and alignment. -->
       <template v-if="loading">
-        <TableSkeleton :columns="columns" />
+        <TableSkeleton :columns="columns" :min-width="tableMinWidth" />
       </template>
       <template v-else-if="!filteredAllowances.length">
         <div class="dash-empty al-empty">
@@ -45,43 +39,60 @@
           />
         </div>
       </template>
-      <template v-else>
+      <div
+        v-else
+        ref="scrollEl"
+        class="dash-sticky-table dash-scroll-x--reveal"
+        :class="{
+          'is-pannable': pannable,
+          'is-scrolling': scrolling,
+          'is-dragging': dragging,
+        }"
+        :style="{ '--dash-grid-min': `${tableMinWidth}px` }"
+        role="region"
+        aria-label="Allowances table"
+        @pointerenter="measurePannable"
+        @pointerdown.capture="onPointerDown"
+        @pointermove="onPointerMove"
+        @pointerup="onPointerUp"
+        @pointercancel="onPointerCancel"
+        @scroll.passive.capture="onScroll"
+      >
+        <StickyTableHead
+          v-if="!loading"
+          :columns="columns"
+          :scroll-left="headerScrollLeft"
+          :min-width="tableMinWidth"
+        />
         <q-table
           :rows="filteredAllowances"
           :columns="columns"
           row-key="id"
           flat
           wrap-cells
+          hide-header
           class="dash-qtable settings-table"
           hide-pagination
           :rows-per-page-options="[0]"
         >
-          <template v-slot:header>
-            <q-tr class="table-header-row">
-              <q-th class="table-header-cell">Allowance</q-th>
-              <q-th class="table-header-cell">Payout policy</q-th>
-              <q-th class="table-header-cell">Taxation</q-th>
-              <q-th class="table-header-cell actions-header">Actions</q-th>
-            </q-tr>
-          </template>
           <template v-slot:body="props">
             <q-tr class="table-body-row">
-              <q-td class="table-body-cell">
+              <q-td key="name" :props="props" class="table-body-cell">
                 <span class="item-name">{{ props.row.name }}</span>
               </q-td>
 
-              <q-td class="table-body-cell">
+              <q-td key="payout_policy" :props="props" class="table-body-cell">
                 {{ payoutPolicyLabel(props.row.payout_policy, props.row.payout_policy_display) }}
               </q-td>
 
-              <q-td class="table-body-cell">
+              <q-td key="is_taxable" :props="props" class="table-body-cell">
                 <span class="dash-chip" :class="props.row.is_taxable ? 'dash-chip--good' : ''">
                   <span class="dash-chip__dot" />
                   {{ taxableLabel(props.row.is_taxable) }}
                 </span>
               </q-td>
 
-              <q-td class="table-body-cell actions-cell">
+              <q-td key="actions" :props="props" class="table-body-cell actions-cell">
                 <q-btn flat round dense icon="more_horiz" class="action-menu-btn">
                   <q-menu anchor="bottom right" self="top right" class="action-dropdown">
                     <q-list dense style="min-width: 170px">
@@ -101,7 +112,7 @@
             </q-tr>
           </template>
         </q-table>
-      </template>
+      </div>
     </div>
 
     <!-- Add / edit share one dialog; the row being edited decides its mode. -->
@@ -128,7 +139,9 @@
  */
 import { computed, onMounted, ref, watch } from 'vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
+import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import AllowanceFormDialog from '@/components/pages/Allowances/AllowanceFormDialog.vue'
+import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
 import { useAllowances } from '@/composables/page/useAllowances'
 import { useCompany } from '@/composables/page/useCompany'
 import { payoutPolicyLabel, taxableLabel } from '@/composables/utils/allowances'
@@ -151,12 +164,20 @@ const {
 const showDialog = ref(false)
 const editingAllowance = ref(null)
 
-const columns = [
-  { name: 'name', label: 'Allowance', field: 'name', align: 'left' },
-  { name: 'payout_policy', label: 'Payout policy', field: 'payout_policy', align: 'left' },
-  { name: 'is_taxable', label: 'Taxation', field: 'is_taxable', align: 'left' },
-  { name: 'actions', label: 'Actions', field: 'actions', align: 'center' },
-]
+const columns = withFluidColumnWidths([
+  { name: 'name', label: 'Allowance', field: 'name', align: 'left', width: 220 },
+  {
+    name: 'payout_policy',
+    label: 'Payout policy',
+    field: 'payout_policy',
+    align: 'left',
+    width: 190,
+  },
+  { name: 'is_taxable', label: 'Taxation', field: 'is_taxable', align: 'left', width: 150 },
+  { name: 'actions', label: 'Actions', field: 'actions', align: 'center', width: 56 },
+])
+
+const tableMinWidth = 620
 
 // ─── Table ──────────────────────────────────────────────────────────────────
 
@@ -166,12 +187,30 @@ const filteredAllowances = computed(() => {
   return allowanceTypes.value.filter((row) => {
     const policy = payoutPolicyLabel(row.payout_policy, row.payout_policy_display)
     return (
-      String(row.name ?? '').toLowerCase().includes(query) ||
-      String(policy ?? '').toLowerCase().includes(query) ||
+      String(row.name ?? '')
+        .toLowerCase()
+        .includes(query) ||
+      String(policy ?? '')
+        .toLowerCase()
+        .includes(query) ||
       taxableLabel(row.is_taxable).toLowerCase().includes(query)
     )
   })
 })
+
+const {
+  scrollEl,
+  dragging,
+  scrolling,
+  pannable,
+  headerScrollLeft,
+  measurePannable,
+  onScroll,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+} = useStickyTable(() => [loading.value, filteredAllowances.value.length])
 
 // ─── Add / edit dialog ──────────────────────────────────────────────────────
 
@@ -216,7 +255,7 @@ onMounted(fetchAllowanceTypes)
   height: 34px;
   padding: 0 16px;
   border-radius: var(--dash-r-md);
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   text-transform: none;
 }
