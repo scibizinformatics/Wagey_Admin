@@ -630,7 +630,7 @@ watch(companyId, () => {
   justify-content: center;
   gap: 9px;
   padding: 34px 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-3);
 }
 
@@ -653,7 +653,7 @@ watch(companyId, () => {
   background: var(--dash-n-25);
   border: 1px solid var(--dash-line);
   border-radius: var(--dash-r-md);
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   line-height: 1.5;
   color: var(--dash-ink-2);
 }
@@ -704,7 +704,7 @@ watch(companyId, () => {
 }
 
 .la-row__name {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
   line-height: 1.35;
@@ -714,7 +714,7 @@ watch(companyId, () => {
 }
 
 .la-row__meta {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -723,7 +723,7 @@ watch(companyId, () => {
 
 .la-row__notes {
   margin-top: 2px;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -765,7 +765,7 @@ watch(companyId, () => {
 
 .la-empty__title {
   margin: 8px 0 2px;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink-2);
 }
@@ -773,7 +773,7 @@ watch(companyId, () => {
 .la-empty__sub {
   margin: 0 auto;
   max-width: 360px;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   line-height: 1.5;
   color: var(--dash-ink-4);
 }
@@ -787,7 +787,7 @@ watch(companyId, () => {
 
 .la-mode :deep(.q-btn) {
   height: 34px;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink-2);
 }
@@ -817,7 +817,7 @@ watch(companyId, () => {
 }
 
 .la-toggle-row__text {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
 }
 </style>
