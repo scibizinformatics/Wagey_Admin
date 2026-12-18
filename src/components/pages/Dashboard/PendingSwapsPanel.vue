@@ -69,7 +69,7 @@ defineProps({
   color: #f59e0b;
 }
 .panel-title {
-  font-size: 15px;
+  font-size: var(--wg-t-base);
   font-weight: 600;
   color: #111827;
 }
@@ -92,7 +92,7 @@ defineProps({
   flex-shrink: 0;
 }
 .notif-text {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: #374151;
   line-height: 1.4;
 }
@@ -130,7 +130,7 @@ defineProps({
     padding: 12px 14px;
   }
   .panel-title {
-    font-size: 14px;
+    font-size: var(--wg-t-base);
   }
   .notif-item {
     padding: 10px 14px;
