@@ -263,7 +263,7 @@ const hasLifecycle = computed(() =>
 .acc-alert__text {
   flex: 1;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   line-height: 1.45;
 }
 .acc-alert__btn {
@@ -306,7 +306,7 @@ const hasLifecycle = computed(() =>
   border-color: var(--dash-line);
 }
 .uid__text {
-  font-size: 14px;
+  font-size: var(--wg-t-base);
   font-weight: 600;
   letter-spacing: 0.02em;
   color: var(--dash-ink);
@@ -318,7 +318,7 @@ const hasLifecycle = computed(() =>
 .acc-hero__type {
   display: block;
   margin-top: 2px;
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   letter-spacing: 0.04em;
   color: var(--dash-ink-4);
 }
@@ -332,7 +332,7 @@ const hasLifecycle = computed(() =>
   border-radius: var(--dash-r-md);
   background: var(--dash-warn-bg);
   border: 1px solid var(--dash-warn-line);
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   line-height: 1.45;
   color: var(--dash-warn);
 }
@@ -348,7 +348,7 @@ const hasLifecycle = computed(() =>
   gap: 11px;
 }
 .acc-holder__initials {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   color: #fff;
 }
@@ -362,7 +362,7 @@ const hasLifecycle = computed(() =>
 }
 .acc-holder__name {
   display: block;
-  font-size: 13.5px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
 }
@@ -374,7 +374,7 @@ const hasLifecycle = computed(() =>
 .acc-holder__sub {
   display: block;
   margin-top: 1px;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   line-height: 1.45;
 }
@@ -411,12 +411,12 @@ const hasLifecycle = computed(() =>
   gap: 14px;
 }
 .acc-row__label {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   flex: none;
 }
 .acc-row__value {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink);
   text-align: right;
   min-width: 0;
