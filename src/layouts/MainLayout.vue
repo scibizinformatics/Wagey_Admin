@@ -96,6 +96,58 @@
             <q-tooltip>{{ issueAriaLabel }}</q-tooltip>
           </q-btn>
 
+          <!-- Theme switch sits beside the bell so the utility cluster reads as
+               one group: attention, theme, notifications, account. Two cells on
+               a shared pill track with a sliding thumb, styled through
+               `.theme-switch__cell .q-icon`. Each cell sets its explicit theme
+               so the pill also mirrors the active choice; `displayIsDark` trails
+               until the view transition settles so the thumb never races the
+               theme snapshot. Phones drop the pill for a compact icon toggle —
+               the bar has no room for both it and the workspace strip there. -->
+          <div class="theme-switch" role="group" aria-label="Color theme" data-theme-toggle>
+            <span
+              class="theme-switch__thumb"
+              :class="{ 'theme-switch__thumb--dark': displayIsDark }"
+              aria-hidden="true"
+            />
+            <button
+              type="button"
+              class="theme-switch__cell"
+              :class="{ 'is-active': !displayIsDark }"
+              :aria-pressed="!displayIsDark"
+              aria-label="Switch to light theme"
+              @click="setTheme('light', $event)"
+            >
+              <q-icon name="o_light_mode" size="16px" />
+              <q-tooltip>Light theme</q-tooltip>
+            </button>
+            <button
+              type="button"
+              class="theme-switch__cell"
+              :class="{ 'is-active': displayIsDark }"
+              :aria-pressed="displayIsDark"
+              aria-label="Switch to dark theme"
+              @click="setTheme('dark', $event)"
+            >
+              <q-icon name="o_dark_mode" size="16px" />
+              <q-tooltip>Dark theme</q-tooltip>
+            </button>
+          </div>
+
+          <q-btn
+            flat
+            round
+            dense
+            class="icon-btn theme-toggle-compact"
+            :aria-label="displayIsDark ? 'Switch to light theme' : 'Switch to dark theme'"
+            :aria-pressed="displayIsDark"
+            data-theme-toggle
+            @click="setTheme(displayIsDark ? 'light' : 'dark', $event)"
+          >
+            <q-icon :name="displayIsDark ? 'o_light_mode' : 'o_dark_mode'" size="19px" />
+            <q-tooltip>{{ displayIsDark ? 'Switch to light theme' : 'Switch to dark theme' }}</q-tooltip>
+          </q-btn>
+
           <q-btn
             flat
             round
@@ -337,59 +389,6 @@
           <span class="app-nav__wordmark">Wagey</span>
           <span class="app-nav__tagline">Admin console</span>
         </span>
-        <!-- Theme switch. Two cells on a shared pill track with a sliding
-             thumb, styled through `.theme-switch__cell .q-icon`. Each cell
-             sets its explicit theme so the pill also mirrors the active
-             choice; `displayIsDark` trails until the view transition settles
-             so the thumb never races the theme snapshot. Collapsed to a
-             compact toggle because the mini rail has no room for the pill. -->
-        <div
-          v-if="!isCollapsed"
-          class="theme-switch"
-          role="group"
-          aria-label="Color theme"
-          data-theme-toggle
-        >
-          <span
-            class="theme-switch__thumb"
-            :class="{ 'theme-switch__thumb--dark': displayIsDark }"
-            aria-hidden="true"
-          />
-          <button
-            type="button"
-            class="theme-switch__cell"
-            :class="{ 'is-active': !displayIsDark }"
-            :aria-pressed="!displayIsDark"
-            aria-label="Switch to light theme"
-            @click="setTheme('light', $event)"
-          >
-            <q-icon name="o_light_mode" size="16px" />
-            <q-tooltip>Light theme</q-tooltip>
-          </button>
-          <button
-            type="button"
-            class="theme-switch__cell"
-            :class="{ 'is-active': displayIsDark }"
-            :aria-pressed="displayIsDark"
-            aria-label="Switch to dark theme"
-            @click="setTheme('dark', $event)"
-          >
-            <q-icon name="o_dark_mode" size="16px" />
-            <q-tooltip>Dark theme</q-tooltip>
-          </button>
-        </div>
-        <button
-          v-else
-          type="button"
-          class="app-nav__theme-toggle"
-          :aria-label="displayIsDark ? 'Switch to light theme' : 'Switch to dark theme'"
-          :aria-pressed="displayIsDark"
-          data-theme-toggle
-          @click="setTheme(displayIsDark ? 'light' : 'dark', $event)"
-        >
-          <q-icon :name="displayIsDark ? 'o_light_mode' : 'o_dark_mode'" size="15px" />
-          <q-tooltip>{{ displayIsDark ? 'Switch to light theme' : 'Switch to dark theme' }}</q-tooltip>
-        </button>
       </div>
 
       <nav
@@ -1667,7 +1666,8 @@ body.body--dark .workspace:hover {
    Two cells over a soft pill track with one sliding thumb. The active cell's
    icon carries the accent ink; inactive sits back in muted ink. Styled once
    here via `.theme-switch__cell .q-icon` so it follows the panel tokens in
-   both themes. */
+   both themes. Phones get the compact icon button instead (below 768px) so
+   the theme control stays reachable without crowding the workspace strip. */
 .theme-switch {
   position: relative;
   display: inline-flex;
@@ -1748,6 +1748,11 @@ body.body--dark .workspace:hover {
   .theme-switch__cell .q-icon {
     transition: none;
   }
+}
+
+/* Hidden from 768 up, where the two-cell pill takes over. */
+.theme-toggle-compact {
+  display: none;
 }
 
 /* A failed check is not a count, so it tints the glyph rather than claiming a
@@ -1990,41 +1995,13 @@ body.body--dark .workspace:hover {
   flex-shrink: 0;
   min-height: var(--header-h);
 }
-/* Collapsed: the mark and compact theme toggle, centred, with no rule beneath
-   — the rail reads as one continuous surface with a column of glyphs. The
-   collapse handle is no longer part of this block; it rides the rail's edge. */
+/* Collapsed: the mark centred, with no rule beneath — the rail reads as one
+   continuous surface with a column of glyphs. The collapse handle is no longer
+   part of this block; it rides the rail's edge. */
 .app-nav__brand--mini {
   justify-content: center;
-  gap: 6px;
   padding: 0 4px;
   border-bottom: none;
-}
-
-/* The mini rail shows the mark and a compact theme toggle side by side. */
-.app-nav__theme-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  border: 1px solid var(--nav-line);
-  border-radius: var(--dash-r-pill);
-  background: var(--nav-hover);
-  color: var(--nav-ink-2);
-  cursor: pointer;
-  transition:
-    background var(--dash-fast) var(--dash-ease),
-    color var(--dash-fast) var(--dash-ease);
-}
-.app-nav__theme-toggle:hover {
-  background: var(--nav-active);
-  color: var(--nav-ink);
-}
-.app-nav__theme-toggle:focus-visible {
-  outline: 2px solid var(--nav-accent);
-  outline-offset: 1px;
 }
 
 /* No tile — the mark sits bare on the navy, which is what it was drawn for.
@@ -2052,8 +2029,8 @@ body.body--dark .workspace:hover {
 body.body--dark .app-nav__mark img {
   filter: none;
 }
-/* Collapsed, the mark shares the 72px rail with the compact theme toggle; this
-   height keeps both on one row with room for the gap. */
+/* Collapsed, the mark sits alone in the narrower rail; the smaller height keeps
+   it from reading oversized against the glyph column below. */
 .app-nav__brand--mini .app-nav__mark {
   height: 24px;
 }
@@ -2856,10 +2833,16 @@ body.body--dark .app-nav__mark img {
   }
 }
 
-/* Under 768 the bar carries only the menu button, the company strip and the
-   avatar: the alert bell would crowd the strip out. */
+/* Under 768 the bar carries the menu button, the company strip, the compact
+   theme toggle and the avatar: the alert bell would crowd the strip out. */
 @media (max-width: 767px) {
-  .app-header__right .icon-btn {
+  .app-header__right .icon-btn:not(.theme-toggle-compact) {
+    display: none;
+  }
+  .app-header__right .theme-toggle-compact {
+    display: inline-flex;
+  }
+  .theme-switch {
     display: none;
   }
   .floating-header__bar {
