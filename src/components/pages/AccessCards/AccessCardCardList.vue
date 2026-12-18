@@ -201,7 +201,7 @@ defineEmits(['view', 'assign', 'copy', 'clear-filters', 'status'])
   border-color: var(--dash-line);
 }
 .uid__text {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   letter-spacing: 0.02em;
   color: var(--dash-ink);
@@ -224,14 +224,14 @@ defineEmits(['view', 'assign', 'copy', 'clear-filters', 'status'])
   flex-shrink: 0;
 }
 .acc-card__initials {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   color: #fff;
 }
 .acc-card__name {
   flex: 1;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
   overflow: hidden;
@@ -244,7 +244,7 @@ defineEmits(['view', 'assign', 'copy', 'clear-filters', 'status'])
   align-items: center;
   gap: 6px;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-style: italic;
   color: var(--dash-ink-4);
 }
@@ -276,7 +276,7 @@ defineEmits(['view', 'assign', 'copy', 'clear-filters', 'status'])
   border-radius: var(--dash-r-md);
   background: var(--dash-warn-bg);
   border: 1px solid var(--dash-warn-line);
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   line-height: 1.45;
   color: var(--dash-warn);
 }
@@ -295,7 +295,7 @@ defineEmits(['view', 'assign', 'copy', 'clear-filters', 'status'])
      stamp are both worth reading in full, and neither should lose its tail. */
   flex-wrap: wrap;
   row-gap: 4px;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-3);
 }
 .acc-card__type {
