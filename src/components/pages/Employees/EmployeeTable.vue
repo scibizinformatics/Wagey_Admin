@@ -1,5 +1,40 @@
 <template>
-  <div class="emp-table-wrap dash-scroll-x dash-page-body">
+  <div
+    ref="scrollEl"
+    class="emp-table-wrap dash-sticky-table dash-scroll-x--reveal dash-page-body"
+    :class="{
+      'is-pannable': pannable,
+      'is-scrolling': scrolling,
+      'is-dragging': dragging,
+    }"
+    :style="{ '--dash-grid-min': `${tableMinWidth}px` }"
+    @pointerenter="measurePannable"
+    @pointerdown.capture="onPointerDown"
+    @pointermove="onPointerMove"
+    @pointerup="onPointerUp"
+    @pointercancel="onPointerCancel"
+    @scroll.passive.capture="onScroll"
+  >
+    <StickyTableHead
+      :columns="columns"
+      :scroll-left="headerScrollLeft"
+      :min-width="tableMinWidth"
+    >
+      <template #leading>
+        <th class="dash-sticky-table__th" :style="{ width: `${SELECT_WIDTH}px` }">
+          <q-checkbox
+            :model-value="allSelected"
+            :indeterminate="someSelected"
+            size="xs"
+            aria-label="Select all on this page"
+            @update:model-value="
+              () => $emit('update:selected', selected.length > 0 ? [] : [...employees])
+            "
+          />
+        </th>
+      </template>
+    </StickyTableHead>
+
     <q-table
       :rows="employees"
       :columns="columns"
@@ -8,42 +43,18 @@
       :loading="loading"
       class="dash-qtable emp-table"
       hide-pagination
+      hide-header
       :rows-per-page-options="[0]"
       selection="multiple"
       :selected="selected"
       @update:selected="(val) => $emit('update:selected', val)"
     >
-      <template v-slot:header="props">
-        <q-tr class="emp-table__head-row">
-          <q-th auto-width class="emp-table__th">
-            <q-checkbox
-              :model-value="props.selected"
-              :indeterminate="props.selected === 'some'"
-              size="xs"
-              aria-label="Select all on this page"
-              @update:model-value="
-                () => $emit('update:selected', selected.length > 0 ? [] : [...employees])
-              "
-            />
-          </q-th>
-          <q-th
-            v-for="col in columns"
-            :key="col.name"
-            :props="props"
-            class="emp-table__th"
-            :class="col.headerClasses"
-          >
-            {{ col.label }}
-          </q-th>
-        </q-tr>
-      </template>
-
       <template v-slot:body="props">
         <q-tr
           class="dash-qtable__row emp-table__row"
           :class="{ 'dash-qtable__row--muted': statusCategory(props.row) === 'separated' }"
         >
-          <q-td auto-width class="emp-table__td">
+          <q-td class="emp-table__td" :style="{ width: `${SELECT_WIDTH}px` }">
             <q-checkbox
               v-model="props.selected"
               :val="props.row"
@@ -233,6 +244,8 @@
  */
 import { computed } from 'vue'
 import { useQuasar } from 'quasar'
+import StickyTableHead from '@/components/common/StickyTableHead.vue'
+import { useStickyTable, resolveFluidColumns } from 'src/composables/useStickyTable'
 import EmployeeRowMenu from '@/components/pages/Employees/EmployeeRowMenu.vue'
 import {
   getFullName,
@@ -336,90 +349,100 @@ const visibleLeaveTypes = computed(() =>
 const isLoadingContract = (employee) => props.loadingContractIds.has(employee.id)
 const isLoadingBalance = (employee) => props.loadingBalanceIds.has(employee.id)
 
-// Column widths, tightened so the table genuinely fits its narrowest supported
-// viewport. At 1025px the content box is about 728px after the navigation rail
-// and page padding; with one leave column these sum to roughly 664px, which
-// leaves headroom instead of overflowing by a few pixels and re-introducing the
-// horizontal scrollbar this redesign set out to remove.
-const columns = computed(() => [
-  {
-    name: 'name',
-    label: 'Employee',
-    field: (row) => getFullName(row),
-    align: 'left',
-    style: 'min-width: 200px',
-  },
-  {
-    name: 'status',
-    label: 'Status',
-    field: (row) => statusLabel(row),
-    align: 'left',
-    style: 'width: 104px',
-  },
-  ...visibleLeaveTypes.value.map((lt) => ({
-    name: `leave_${lt.id}`,
-    label: lt.name || 'Leave',
-    field: (row) => getLeaveBalanceForType(row, lt.id),
-    align: 'right',
-    style: 'width: 88px',
-    headerClasses: 'emp-table__th--num',
-  })),
-  {
-    name: 'ctoBalance',
-    label: 'CTO',
-    field: (row) => getCtoBalance(row),
-    align: 'right',
-    style: 'width: 72px',
-    headerClasses: 'emp-table__th--num',
-  },
-  {
-    name: 'contract',
-    label: 'Contract',
-    field: (row) => getContract(row, props.contracts, props.companyId),
-    align: 'left',
-    style: 'width: 108px',
-  },
-  {
-    name: 'actions',
-    label: '',
-    field: 'actions',
-    align: 'center',
-    style: 'width: 52px',
-    headerClasses: 'emp-table__th--actions',
-  },
-])
+const SELECT_WIDTH = 44
+
+const selectedIds = computed(() => new Set(props.selected.map((row) => row?.id ?? row)))
+const allSelected = computed(
+  () =>
+    props.employees.length > 0 && props.employees.every((employee) => selectedIds.value.has(employee.id)),
+)
+const someSelected = computed(() => !allSelected.value && props.selected.length > 0)
+
+// Column minimums, tightened so the table fits its narrowest supported
+// viewport at one leave column while still giving every column its floor when
+// wider viewports show two or three. The grid floor is the sum of those
+// minimums plus the checkbox column, converted to matching body/header
+// percentage widths so the detached sticky strip stays aligned over the QTable
+// cells at every panel width.
+const grid = computed(() => {
+  const columns = [
+    {
+      name: 'name',
+      label: 'Employee',
+      field: (row) => getFullName(row),
+      align: 'left',
+      minWidth: 200,
+    },
+    {
+      name: 'status',
+      label: 'Status',
+      field: (row) => statusLabel(row),
+      align: 'left',
+      minWidth: 104,
+    },
+    ...visibleLeaveTypes.value.map((lt) => ({
+      name: `leave_${lt.id}`,
+      label: lt.name || 'Leave',
+      field: (row) => getLeaveBalanceForType(row, lt.id),
+      align: 'right',
+      minWidth: 88,
+    })),
+    {
+      name: 'ctoBalance',
+      label: 'CTO',
+      field: (row) => getCtoBalance(row),
+      align: 'right',
+      minWidth: 72,
+    },
+    {
+      name: 'contract',
+      label: 'Contract',
+      field: (row) => getContract(row, props.contracts, props.companyId),
+      align: 'left',
+      minWidth: 108,
+    },
+    {
+      name: 'actions',
+      label: '',
+      field: 'actions',
+      align: 'center',
+      minWidth: 52,
+    },
+  ]
+  const minWidth = resolveFluidColumns(columns, SELECT_WIDTH)
+  return { columns, minWidth }
+})
+
+const columns = computed(() => grid.value.columns)
+const tableMinWidth = computed(() => grid.value.minWidth)
+
+const {
+  scrollEl,
+  dragging,
+  scrolling,
+  pannable,
+  headerScrollLeft,
+  measurePannable,
+  onScroll,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+} = useStickyTable(() => [props.loading, props.employees.length, visibleLeaveTypes.value.length])
 </script>
 
 <style scoped>
 .emp-table-wrap {
-  overflow-x: auto;
   padding: 0 6px;
 }
 
-/* The card reset, header strip, row rhythm, hover plate, dividers and the
-   dimmed-record state all come from `dash-qtable` in src/css/dashboard.scss —
-   including the terminated-row tint, which used to be spelled
-   `emp-table__row--inactive` here, `--lapsed` on invitations and `--off` on
-   announcements, for the same two declarations. Only the two column modifiers
-   below are this table's own. */
-/* Shorter than the shared `dash-qtable` header (13/11), because this table's
-   header carries a control rather than only labels and so runs taller than
-   every other one in the app. Still real top padding, not none: the strip sits
-   directly under the filter toolbar and the labels read as part of it when
-   they meet that border.
-
-   The padding was never the whole story, though — the select-all checkbox's
-   35px hit circle was the floor the whole row stood on, which is why both
-   checkboxes in this column are `xs` now. Trimming here without that moved the
-   header by nine pixels out of sixty. */
-.emp-table :deep(.emp-table__th) {
-  padding-top: 9px;
-  padding-bottom: 8px;
-}
-
-.emp-table :deep(.emp-table__th--num) {
-  text-align: right !important;
-}
+/* The card reset, row rhythm, hover plate, dividers and the dimmed-record
+   state all come from `dash-qtable` in src/css/dashboard.scss — including the
+   terminated-row tint, which used to be spelled `emp-table__row--inactive`
+   here, `--lapsed` on invitations and `--off` on announcements, for the same
+   two declarations. The detached column strip is `StickyTableHead` and shares
+   the system header chrome. Only the column modifiers below are this table's
+   own. */
 .emp-table :deep(.emp-table__td--num) {
   text-align: right;
   color: var(--dash-ink);
@@ -435,9 +458,6 @@ const columns = computed(() => [
   vertical-align: middle;
 }
 
-.emp-table :deep(.emp-table__th--actions) {
-  width: 56px;
-}
 .emp-table :deep(.emp-table__td--actions) {
   text-align: center;
 }
@@ -456,7 +476,7 @@ const columns = computed(() => [
 }
 
 .who__initials {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   color: #fff;
 }
@@ -477,7 +497,7 @@ const columns = computed(() => [
   border: none;
   background: none;
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
   text-align: left;
@@ -503,7 +523,7 @@ const columns = computed(() => [
 /* Role reads as metadata on the name, not as a second value competing with it. */
 .who__role {
   flex-shrink: 0;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-3);
   padding-left: 8px;
   border-left: 1px solid var(--dash-line);
@@ -515,7 +535,7 @@ const columns = computed(() => [
 
 .who__email {
   display: block;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-4);
   text-decoration: none;
   white-space: nowrap;
@@ -545,9 +565,6 @@ const columns = computed(() => [
 @media (max-width: 1279px) {
   .emp-table-wrap {
     padding: 0 2px;
-  }
-  .emp-table :deep(.emp-table__th) {
-    padding: 8px 9px 7px !important;
   }
   .emp-table :deep(.emp-table__td) {
     padding: 10px 9px !important;
