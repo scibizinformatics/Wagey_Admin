@@ -73,13 +73,13 @@ function fmtCurrency(n) {
 }
 
 .release__label {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-2);
   min-width: 0;
 }
 
 .release__value {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
   flex-shrink: 0;
@@ -93,7 +93,7 @@ function fmtCurrency(n) {
 }
 
 .total__label {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink-2);
   line-height: 1.4;
