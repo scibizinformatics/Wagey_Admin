@@ -512,25 +512,25 @@ const multiplierFields = [
 }
 
 .daily-rate-label {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   font-weight: 500;
 }
 
 .daily-rate-value {
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--wg-t-sm);
+  font-weight: 600;
   color: var(--dash-accent);
 }
 
 .daily-rate-formula {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   margin-left: auto;
 }
 
 .section-label {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   margin-bottom: 6px;
   font-weight: 500;
@@ -595,13 +595,13 @@ const multiplierFields = [
 }
 
 .multiplier-label {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-brand-ink);
 }
 
 .multiplier-desc {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-3);
 }
 
