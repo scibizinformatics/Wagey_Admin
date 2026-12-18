@@ -74,7 +74,7 @@
                           <q-item-label
                             v-for="(part, i) in scope.opt.label.split(' / ')"
                             :key="i"
-                            style="font-size: 13px; line-height: 1.5"
+                            style="font-size: var(--wg-t-sm); line-height: 1.5"
                             >{{ part }}</q-item-label
                           >
                         </template>
@@ -84,7 +84,7 @@
                             white-space: nowrap;
                             overflow: hidden;
                             text-overflow: ellipsis;
-                            font-size: 13px;
+                            font-size: var(--wg-t-sm);
                           "
                         >
                           {{ scope.opt.label }}
@@ -100,7 +100,7 @@
             <template #avatar>
               <q-icon name="info" color="primary" />
             </template>
-            <span style="font-size: 12px">
+            <span style="font-size: var(--wg-t-xs)">
               Adding {{ quickAdd.shifts.length }} shift{{
                 quickAdd.shifts.length > 1 ? 's' : ''
               }}
@@ -160,7 +160,7 @@ function onSubmit() {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink-2);
 }
@@ -196,7 +196,7 @@ function onSubmit() {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
 }
 .info-banner {
   margin-top: 14px;
