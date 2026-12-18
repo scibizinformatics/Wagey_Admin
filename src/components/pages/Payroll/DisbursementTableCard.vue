@@ -56,16 +56,17 @@
         'table-card__scroll',
         'dash-qtable',
         'dash-qtable--flush',
-        'dash-scroll-x',
+        'dash-sticky-table',
+        'dash-scroll-x--reveal',
         {
-          'dash-scroll-x--reveal': interactiveScroll,
           'is-pannable': pannable,
           'is-scrolling': scrolling,
           'is-dragging': dragging,
         },
       ]"
-      :role="interactiveScroll ? 'region' : undefined"
-      :aria-label="interactiveScroll ? title || 'Table' : undefined"
+      :style="{ '--dash-grid-min': `${resolvedMinWidth}px` }"
+      role="region"
+      :aria-label="title || 'Table'"
       @pointerenter="measurePannable"
       @pointerdown.capture="onPointerDown"
       @pointermove="onPointerMove"
@@ -73,6 +74,15 @@
       @pointercancel="onPointerCancel"
       @scroll.passive.capture="onScroll"
     >
+      <StickyTableHead
+        v-if="headerColumns.length && !loading"
+        :columns="headerColumns"
+        :scroll-left="headerScrollLeft"
+        :min-width="resolvedMinWidth"
+        :sort-by="sortBy"
+        :descending="descending"
+        @update:sort="(value) => emit('update:sort', value)"
+      />
       <slot />
     </div>
 
@@ -129,9 +139,10 @@
  * so the owning page keeps its own state and filtering logic; this component only
  * renders the controls.
  */
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useIsTablet } from '@/composables/useBreakpoint'
-import { createDragScroll, resolveScrollport } from 'src/composables/utils/dragScroll'
+import StickyTableHead from '@/components/common/StickyTableHead.vue'
+import { useStickyTable, resolveFluidColumns } from 'src/composables/useStickyTable'
 
 const isTablet = useIsTablet()
 
@@ -158,86 +169,45 @@ const props = defineProps({
    * Turning another step on is this one attribute.
    */
   interactiveScroll: { type: Boolean, default: false },
+  /** Column descriptors for the detached sticky header strip. */
+  columns: { type: Array, default: null },
+  /** Horizontal grid floor for the detached header + body tables. */
+  minWidth: { type: Number, default: 900 },
+  /** Active sort column reported by the detached header, and its direction. */
+  sortBy: { type: String, default: '' },
+  descending: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['update:search', 'update:page', 'update:pageSize'])
+const emit = defineEmits(['update:search', 'update:page', 'update:pageSize', 'update:sort'])
+
+// Every column gets fluid widths written back onto the same objects the slotted
+// QTable receives, so the detached header grid and body table stay aligned. The
+// grid floor is the sum of the column minimums, not a hardcoded guess.
+const resolvedGrid = computed(() => {
+  const cols = props.columns
+  if (!cols || !cols.length) return { columns: [], minWidth: props.minWidth }
+  const minWidth = resolveFluidColumns(cols)
+  return { columns: cols, minWidth }
+})
+const headerColumns = computed(() => resolvedGrid.value.columns)
+const resolvedMinWidth = computed(() => resolvedGrid.value.minWidth)
 
 const searchRef = ref(null)
-const scrollEl = ref(null)
 
-/**
- * Passed a getter that returns `null` while the behaviour is not wanted, so the
- * four pages that do not ask for it get handlers that bail on their first line
- * instead of four conditionally-bound listeners. The handlers are bound one by
- * one rather than through `v-on="handlers"`: that form reads the object's keys as
- * event names, and `onPointerDown` there becomes `on:onPointerDown`, which never
- * fires.
- */
-const { dragging, onPointerDown, onPointerMove, onPointerUp, onPointerCancel } = createDragScroll(
-  () => (props.interactiveScroll ? scrollEl.value : null),
-)
-
-/**
- * A reveal can be asked for and cannot answer itself. `:hover` is already false
- * the moment the pointer leaves the container — which it does halfway through a
- * drag of the thumb — and it never applies at all to a trackpad flick or a touch
- * swipe, the two gestures this table is most likely to be read with. A beat of
- * grace after the last scroll event covers every one of those, and it is only
- * maintained when the interaction is actually in play.
- */
-const SCROLL_IDLE_MS = 500
-const scrolling = ref(false)
-let scrollIdleTimer = null
-
-function onScroll() {
-  if (!props.interactiveScroll) return
-  scrolling.value = true
-  clearTimeout(scrollIdleTimer)
-  scrollIdleTimer = setTimeout(() => {
-    scrolling.value = false
-  }, SCROLL_IDLE_MS)
-}
-
-/**
- * Whether the table is actually wider than the box that scrolls it.
- *
- * The box is not the element this card puts the class on — Quasar's QTable renders
- * its own `.q-table__middle` scrollport and absorbs the table's overflow there, so
- * the wrapper's own `scrollWidth` always equals its `clientWidth`. Measuring the
- * wrapper is what made the grab cursor lie (and, before that, made the whole
- * gesture look broken). `resolveScrollport` is the one place that knowledge lives,
- * shared with the pan handler so the two can never disagree.
- *
- * Rows landing, the page size changing and the window (or the nav rail) resizing
- * all move the answer, which is why this is observed rather than measured once —
- * and re-measured on `pointerenter`, so the hand is right at the moment of the
- * press rather than whenever the last box happened to change.
- */
-const pannable = ref(false)
-let pannableObserver = null
-
-function measurePannable() {
-  const box = resolveScrollport(scrollEl.value)
-  if (!box) return
-  pannable.value = box.scrollWidth > box.clientWidth
-}
-
-onMounted(() => {
-  measurePannable()
-  if (typeof ResizeObserver === 'function' && scrollEl.value) {
-    pannableObserver = new ResizeObserver(measurePannable)
-    pannableObserver.observe(scrollEl.value)
-    const box = resolveScrollport(scrollEl.value)
-    if (box && box !== scrollEl.value) pannableObserver.observe(box)
-  }
-  window.addEventListener('resize', measurePannable)
-})
-
-onBeforeUnmount(() => {
-  clearTimeout(scrollIdleTimer)
-  pannableObserver?.disconnect()
-  window.removeEventListener('resize', measurePannable)
-})
+// Shared horizontal pan + detached sticky header.
+const {
+  scrollEl,
+  dragging,
+  scrolling,
+  pannable,
+  headerScrollLeft,
+  measurePannable,
+  onScroll,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+} = useStickyTable(() => [props.loading, props.total, props.page, props.pageSize, props.columns])
 
 const maxPages = computed(() => Math.ceil(props.total / props.pageSize) || 1)
 const rangeStart = computed(() => (props.total ? (props.page - 1) * props.pageSize + 1 : 0))
@@ -248,7 +218,7 @@ defineExpose({ focusSearch: () => searchRef.value?.focus() })
 
 <style scoped>
 .table-card {
-  overflow: hidden;
+  overflow: clip;
 }
 
 /* Quasar's `.q-table__middle` is the scrollport and Quasar gives it `tabindex="0"`
@@ -285,14 +255,14 @@ defineExpose({ focusSearch: () => searchRef.value?.focus() })
 
 .table-card__title {
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   letter-spacing: -0.008em;
   color: var(--dash-ink);
 }
 
 .table-card__count {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-4);
   white-space: nowrap;
 }
@@ -332,7 +302,7 @@ defineExpose({ focusSearch: () => searchRef.value?.focus() })
   background: var(--dash-surface);
 }
 .table-card__search :deep(.q-field__native) {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink);
 }
 .table-card__search :deep(.q-field__marginal) {
@@ -353,7 +323,10 @@ defineExpose({ focusSearch: () => searchRef.value?.focus() })
    carry their own copy of header/cell/hover rules under a page-specific class
    (.review-table, .payslip-table, .disburse-table, .complete-table, …). */
 .table-card__scroll {
-  overflow-x: auto;
+  /* The horizontal scroll lives in QTable's `.q-table__middle`. Keeping this
+     wrapper non-scrolling lets the detached header strip stick to the viewport
+     while the page scrolls, instead of pinning inside this card. */
+  overflow: visible;
   padding: 0 6px;
 }
 
@@ -410,7 +383,7 @@ defineExpose({ focusSearch: () => searchRef.value?.focus() })
 }
 
 .table-card__range {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   white-space: nowrap;
 }
@@ -425,7 +398,7 @@ defineExpose({ focusSearch: () => searchRef.value?.focus() })
   background: var(--dash-surface);
 }
 .table-card__size :deep(.q-field__native) {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
   min-height: 32px;
   padding: 0;
@@ -439,7 +412,7 @@ defineExpose({ focusSearch: () => searchRef.value?.focus() })
   min-width: 30px;
   min-height: 30px;
   border-radius: var(--dash-r-sm);
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink-3);
 }
