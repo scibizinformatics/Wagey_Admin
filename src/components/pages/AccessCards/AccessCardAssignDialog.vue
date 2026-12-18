@@ -447,11 +447,11 @@ function submit() {
   min-height: 22px;
 }
 .acc-now__label {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
 }
 .acc-now__value {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   color: var(--dash-ink);
   text-align: right;
@@ -478,7 +478,7 @@ function submit() {
   gap: 8px;
   padding: 9px 11px;
   border-radius: var(--dash-r-md);
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   line-height: 1.45;
 }
 .acc-block {
@@ -513,12 +513,12 @@ function submit() {
   gap: 12px;
 }
 .acc-pick__title {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   color: var(--dash-ink-2);
 }
 .acc-pick__note {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   text-align: right;
   min-width: 0;
@@ -548,7 +548,7 @@ function submit() {
 .acc-pick__uid {
   flex: 1;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   color: var(--dash-ink);
   /* The same treatment the typed field gives a uid: figures that hold their
@@ -566,7 +566,7 @@ function submit() {
 }
 .acc-pick__when {
   flex: none;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   font-variant-numeric: tabular-nums;
   font-feature-settings: 'tnum' 1;
@@ -577,13 +577,13 @@ function submit() {
   background: var(--dash-n-25);
   border: 1px solid var(--dash-line);
   color: var(--dash-ink-3);
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   line-height: 1.45;
 }
 
 /* ── Option avatar ── */
 .acc-opt__initials {
-  font-size: 10.5px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   color: #fff;
 }
