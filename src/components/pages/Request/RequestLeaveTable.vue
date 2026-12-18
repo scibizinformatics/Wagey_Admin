@@ -84,7 +84,12 @@
     </div>
     <!-- Loading. Built from the live `leaveColumns`, so the placeholder shares
          the real table's columns, labels and alignment. -->
-    <TableSkeleton v-if="loading" :columns="leaveColumns" wrap-class="request-tskel" />
+    <TableSkeleton
+      v-if="loading"
+      :columns="leaveColumns"
+      :min-width="TABLE_MIN_WIDTH"
+      wrap-class="request-tskel"
+    />
 
     <!-- Empty -->
     <div v-else-if="rows.length === 0" class="grid-empty">
@@ -122,7 +127,45 @@
       </div>
 
       <!-- Grid -->
-      <div class="grid-scroll dash-scroll-x">
+      <div
+        ref="scrollEl"
+        class="grid-scroll dash-sticky-table dash-scroll-x--reveal"
+        :class="{
+          'is-pannable': pannable,
+          'is-scrolling': scrolling,
+          'is-dragging': dragging,
+        }"
+        :style="{ '--dash-grid-min': `${TABLE_MIN_WIDTH}px` }"
+        role="region"
+        aria-label="Leave requests table"
+        @pointerenter="measurePannable"
+        @pointerdown.capture="onPointerDown"
+        @pointermove="onPointerMove"
+        @pointerup="onPointerUp"
+        @pointercancel="onPointerCancel"
+        @scroll.passive.capture="onScroll"
+      >
+        <StickyTableHead
+          :columns="tableColumns"
+          :scroll-left="headerScrollLeft"
+          :min-width="TABLE_MIN_WIDTH"
+        >
+          <template #leading>
+            <th class="dash-sticky-table__th text-center" :style="{ width: `${SELECT_WIDTH}px` }">
+              <q-checkbox
+                :model-value="allSelected"
+                @update:model-value="$emit('toggle-select-all')"
+                :disable="actionableCount === 0"
+                dense
+                size="xs"
+              >
+                <q-tooltip v-if="actionableCount">
+                  {{ allSelected ? 'Clear selection' : selectAllHint }}
+                </q-tooltip>
+              </q-checkbox>
+            </th>
+          </template>
+        </StickyTableHead>
         <q-table
           :rows="rows"
           :columns="leaveColumns"
@@ -130,34 +173,9 @@
           flat
           class="dash-qtable dash-qtable--flush request-grid leave-grid"
           hide-pagination
+          hide-header
           :rows-per-page-options="[0]"
         >
-          <template v-slot:header="props">
-            <q-tr class="grid-head-row" :props="props">
-              <q-th key="select" :props="props" class="grid-head-cell cell-select">
-                <q-checkbox
-                  :model-value="allSelected"
-                  @update:model-value="$emit('toggle-select-all')"
-                  :disable="actionableCount === 0"
-                  dense
-                  size="xs"
-                >
-                  <q-tooltip v-if="actionableCount">
-                    {{ allSelected ? 'Clear selection' : selectAllHint }}
-                  </q-tooltip>
-                </q-checkbox>
-              </q-th>
-              <q-th key="employeeName" :props="props" class="grid-head-cell">Employee</q-th>
-              <q-th key="type" :props="props" class="grid-head-cell">Type</q-th>
-              <q-th key="dates" :props="props" class="grid-head-cell">Period</q-th>
-              <q-th key="reason" :props="props" class="grid-head-cell">Reason</q-th>
-              <q-th key="status" :props="props" class="grid-head-cell">Status</q-th>
-              <q-th key="actions" :props="props" class="grid-head-cell grid-head-cell--right">
-                Actions
-              </q-th>
-            </q-tr>
-          </template>
-
           <template v-slot:body="props">
             <q-tr
               class="dash-qtable__row grid-row"
@@ -278,7 +296,9 @@
 
 <script setup>
 import { computed } from 'vue'
+import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
+import { useStickyTable, resolveFluidColumns } from 'src/composables/useStickyTable'
 import RequestRowMenu from './RequestRowMenu.vue'
 import { avatarFor } from '@/composables/utils/employee'
 
@@ -345,14 +365,31 @@ const payrollGroupSelectOptions = computed(() => [
   ...props.payrollGroupOptions,
 ])
 
+const SELECT_WIDTH = 44
+
+const tableColumns = [
+  { name: 'employeeName', label: 'Employee', field: 'employeeName', align: 'left', minWidth: 220 },
+  { name: 'type', label: 'Type', field: 'type', align: 'left', minWidth: 130 },
+  { name: 'dates', label: 'Period', field: 'startDate', align: 'left', minWidth: 190 },
+  { name: 'reason', label: 'Reason', field: 'reason', align: 'left', minWidth: 130 },
+  { name: 'status', label: 'Status', field: 'status', align: 'left', minWidth: 228 },
+  { name: 'actions', label: 'Actions', field: 'actions', align: 'right', minWidth: 76 },
+]
+
+const TABLE_MIN_WIDTH = resolveFluidColumns(tableColumns, SELECT_WIDTH)
+
 const leaveColumns = [
-  { name: 'select', label: '', field: '', align: 'center' },
-  { name: 'employeeName', label: 'Employee', field: 'employeeName', align: 'left' },
-  { name: 'type', label: 'Type', field: 'type', align: 'left' },
-  { name: 'dates', label: 'Period', field: 'startDate', align: 'left' },
-  { name: 'reason', label: 'Reason', field: 'reason', align: 'left' },
-  { name: 'status', label: 'Status', field: 'status', align: 'left' },
-  { name: 'actions', label: 'Actions', field: 'actions', align: 'right' },
+  {
+    name: 'select',
+    label: '',
+    field: '',
+    align: 'center',
+    width: SELECT_WIDTH,
+    minWidth: SELECT_WIDTH,
+    style: `width: ${SELECT_WIDTH}px`,
+    headerStyle: `width: ${SELECT_WIDTH}px`,
+  },
+  ...tableColumns,
 ]
 
 // The row's own actions, in the order a reviewer works through them. The menu
@@ -456,6 +493,20 @@ const statusPillClass = (status) => {
   if (status === 'rejected') return 'status-pill--rejected'
   return 'status-pill--default'
 }
+
+const {
+  scrollEl,
+  dragging,
+  scrolling,
+  pannable,
+  headerScrollLeft,
+  measurePannable,
+  onScroll,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+} = useStickyTable(() => [props.loading, props.rows.length])
 </script>
 
 <style scoped src="./requestGrid.css"></style>
@@ -463,9 +514,6 @@ const statusPillClass = (status) => {
 <style scoped>
 .table-section {
   background: var(--dash-surface);
-}
-.leave-grid {
-  min-width: 780px;
 }
 /* Selection is a state, not an outcome — an informational band, rather than
    the green "everything succeeded" bar a finished action would earn. */
@@ -484,7 +532,7 @@ const statusPillClass = (status) => {
 }
 .bulk-count {
   margin-right: 2px;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   color: var(--dash-info);
   font-variant-numeric: tabular-nums;
@@ -493,35 +541,12 @@ const statusPillClass = (status) => {
   height: 28px;
   min-height: 28px;
   padding: 0 10px;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   border-radius: var(--dash-r-sm);
 }
-.cell-select {
-  width: 44px;
-}
-.cell-employee {
-  width: 220px;
-}
-.cell-type {
-  width: 130px;
-}
-.cell-period {
-  width: 190px;
-}
-/* The one leave column without an explicit width used to be Reason, so the
-   table handed it every leftover pixel and a wide empty run sat between the
-   ellipsized note and the Status column. Fixed it like the rest — the note
-   still truncates with the full text on hover. */
-.cell-reason {
-  width: 130px;
-}
-/* "Rejection recommended" sits beside the status pill on one line, so the
-   column carries a pill's worth of room plus the flag's: about 218px of
-   content, then the 8px gutters below. The reason column pays for it. */
-.cell-status {
-  width: 228px;
-}
+/* Column widths live on the column definitions (minWidth), so the detached
+   header, body and skeleton all share one source. */
 /* The shared `dash-qtable` gives every cell 12px sides; this cell's content is
    the flag chip, so it gets a narrower gutter and the chip the full width. The
    `.q-table` in the chain raises the specificity past `dash-qtable .q-table td`,
@@ -550,7 +575,7 @@ const statusPillClass = (status) => {
    own `dash-chip--warn` supplies the colour, and it keeps its base nowrap so
    the pair stays on one line. */
 .reject-flag {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   flex-shrink: 0;
 }
 /* Material outlined glyphs carry internal whitespace below the painted shape,
@@ -562,10 +587,5 @@ const statusPillClass = (status) => {
   align-self: center;
   line-height: 1;
   transform: translateY(-1px);
-}
-/* One 30px menu trigger, so the column only has to clear its own header
-   label. It used to be sized for up to three side-by-side buttons. */
-.cell-actions {
-  width: 76px;
 }
 </style>
