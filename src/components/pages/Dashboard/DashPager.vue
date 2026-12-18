@@ -78,7 +78,7 @@ function go(next) {
 .pager__range,
 .pager__count {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   white-space: nowrap;
 }
