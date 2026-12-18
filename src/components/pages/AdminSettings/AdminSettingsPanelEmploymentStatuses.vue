@@ -35,7 +35,7 @@
 
     <div class="modern-table-container">
       <template v-if="loading">
-        <TableSkeleton :columns="columns" />
+        <TableSkeleton :columns="columns" :min-width="tableMinWidth" />
       </template>
       <template v-else-if="!filteredStatuses.length">
         <div class="dash-empty">
@@ -54,7 +54,31 @@
           </p>
         </div>
       </template>
-      <template v-else>
+      <div
+        v-else
+        ref="scrollEl"
+        class="dash-sticky-table dash-scroll-x--reveal"
+        :class="{
+          'is-pannable': pannable,
+          'is-scrolling': scrolling,
+          'is-dragging': dragging,
+        }"
+        :style="{ '--dash-grid-min': `${tableMinWidth}px` }"
+        role="region"
+        aria-label="Employment statuses table"
+        @pointerenter="measurePannable"
+        @pointerdown.capture="onPointerDown"
+        @pointermove="onPointerMove"
+        @pointerup="onPointerUp"
+        @pointercancel="onPointerCancel"
+        @scroll.passive.capture="onScroll"
+      >
+        <StickyTableHead
+          v-if="!loading"
+          :columns="columns"
+          :scroll-left="headerScrollLeft"
+          :min-width="tableMinWidth"
+        />
         <q-table
           :rows="filteredStatuses"
           :columns="columns"
@@ -62,48 +86,39 @@
           flat
           no-data-label="No employment statuses found"
           wrap-cells
+          hide-header
           class="dash-qtable settings-table"
           hide-pagination
           :rows-per-page-options="[0]"
         >
-          <template v-slot:header>
-            <q-tr class="table-header-row">
-              <q-th class="table-header-cell">Status</q-th>
-              <q-th class="table-header-cell">Code</q-th>
-              <q-th class="table-header-cell">Category</q-th>
-              <q-th class="table-header-cell">Employees</q-th>
-              <q-th class="table-header-cell">Availability</q-th>
-              <q-th class="table-header-cell actions-header">Actions</q-th>
-            </q-tr>
-          </template>
           <template v-slot:body="props">
             <q-tr class="table-body-row">
-              <q-td class="table-body-cell">
+              <q-td key="name" :props="props" class="table-body-cell">
                 <span class="item-name">{{ props.row.name }}</span>
                 <span v-if="props.row.isSystem" class="es-lock">
                   <q-icon name="o_lock" size="13px" aria-label="System status" />
                   <q-tooltip>System status — its code and category are fixed</q-tooltip>
                 </span>
               </q-td>
-              <q-td class="table-body-cell">
+              <q-td key="code" :props="props" class="table-body-cell">
                 <span class="es-code">{{ props.row.code || '—' }}</span>
               </q-td>
-              <q-td class="table-body-cell">
+              <q-td key="category" :props="props" class="table-body-cell">
                 <div :class="['status-badge', categoryClass(props.row.category)]">
                   {{ categoryLabel(props.row.category) }}
                 </div>
               </q-td>
-              <q-td class="table-body-cell">
+              <q-td key="employees" :props="props" class="table-body-cell">
                 <span class="es-count">{{ props.row.employeeCount ?? '—' }}</span>
               </q-td>
-              <q-td class="table-body-cell">
+              <q-td key="availability" :props="props" class="table-body-cell">
                 <div v-if="props.row.isDefault" class="status-badge owned-badge">Default</div>
                 <div v-else-if="!props.row.isSelectable" class="status-badge status-inactive">
                   Retired
                 </div>
                 <div v-else class="status-badge status-active">Selectable</div>
               </q-td>
-              <q-td class="table-body-cell actions-cell">
+              <q-td key="actions" :props="props" class="table-body-cell actions-cell">
                 <q-btn flat round dense icon="more_horiz" class="action-menu-btn">
                   <q-menu anchor="bottom right" self="top right" class="action-dropdown">
                     <q-list dense style="min-width: 190px">
@@ -161,7 +176,7 @@
             </q-tr>
           </template>
         </q-table>
-      </template>
+      </div>
     </div>
 
     <!-- Create / edit. `is_default` is deliberately absent: the API refuses to
@@ -310,7 +325,9 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
+import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
+import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
 import { buildEmploymentStatusRetireConfirm } from './employmentStatusConfirm.js'
 import { useAdminEmploymentStatuses } from '@/composables/admin/useAdminEmploymentStatuses'
 import { useCompany } from '@/composables/page/useCompany'
@@ -349,14 +366,23 @@ const {
 
 // Passed to TableSkeleton as well as the live table, so the placeholder and the
 // loaded grid share their column edges and labels.
-const columns = [
-  { name: 'name', label: 'Status', field: 'name', align: 'left' },
-  { name: 'code', label: 'Code', field: 'code', align: 'left' },
-  { name: 'category', label: 'Category', field: 'category', align: 'left' },
-  { name: 'employees', label: 'Employees', field: 'employeeCount', align: 'left' },
-  { name: 'availability', label: 'Availability', field: 'isSelectable', align: 'left' },
-  { name: 'actions', label: '', field: 'actions', align: 'center' },
-]
+const columns = withFluidColumnWidths([
+  { name: 'name', label: 'Status', field: 'name', align: 'left', width: 210 },
+  { name: 'code', label: 'Code', field: 'code', align: 'left', width: 120 },
+  { name: 'category', label: 'Category', field: 'category', align: 'left', width: 140 },
+  { name: 'employees', label: 'Employees', field: 'employeeCount', align: 'left', width: 110 },
+  { name: 'availability', label: 'Availability', field: 'isSelectable', align: 'left', width: 140 },
+  {
+    name: 'actions',
+    label: 'Actions',
+    field: 'actions',
+    align: 'center',
+    width: 56,
+    headerClasses: 'text-right',
+  },
+])
+
+const tableMinWidth = 780
 
 const categoryOptions = EMPLOYMENT_STATUS_CATEGORIES.map(({ value, label, hint }) => ({
   value,
@@ -433,6 +459,20 @@ const filteredStatuses = computed(() => {
   })
 })
 
+const {
+  scrollEl,
+  dragging,
+  scrolling,
+  pannable,
+  headerScrollLeft,
+  measurePannable,
+  onScroll,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+} = useStickyTable(() => [loading.value, filteredStatuses.value.length, categoryFilter.value])
+
 const retireConfirm = computed(() =>
   retireTarget.value ? buildEmploymentStatusRetireConfirm(retireTarget.value) : null,
 )
@@ -466,7 +506,7 @@ onMounted(fetchStatuses)
   background: var(--dash-surface);
 }
 .es-filter :deep(.q-field__native) {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
 }
 .es-filter :deep(.q-field__marginal) {
@@ -476,7 +516,7 @@ onMounted(fetchStatuses)
 
 .es-code {
   font-family: var(--dash-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   letter-spacing: 0.03em;
   color: var(--dash-ink-2);
 }
