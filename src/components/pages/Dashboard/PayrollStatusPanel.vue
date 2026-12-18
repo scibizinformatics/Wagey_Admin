@@ -82,7 +82,7 @@ defineProps({
   color: #1a73e8;
 }
 .panel-title {
-  font-size: 15px;
+  font-size: var(--wg-t-base);
   font-weight: 600;
   color: #111827;
 }
@@ -97,8 +97,8 @@ defineProps({
   background: #f8f9fb;
 }
 .ct-th {
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--wg-t-2xs);
+  font-weight: 600;
   color: #6b7280;
   text-transform: uppercase;
   letter-spacing: 0.4px;
@@ -106,7 +106,7 @@ defineProps({
   border-bottom: 1px solid #e8ecf0;
 }
 .ct-table :deep(td) {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: #374151;
   padding: 11px 16px;
   border-bottom: 1px solid #f1f3f5;
@@ -119,7 +119,7 @@ defineProps({
   align-items: center;
   padding: 2px 8px;
   border-radius: 10px;
-  font-size: 10px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
 }
 .ct-status--green {
@@ -164,7 +164,7 @@ defineProps({
     padding: 12px 14px;
   }
   .panel-title {
-    font-size: 14px;
+    font-size: var(--wg-t-base);
   }
   .ct-th,
   .ct-table :deep(td) {
