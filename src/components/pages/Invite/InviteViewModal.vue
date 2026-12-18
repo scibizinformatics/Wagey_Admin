@@ -159,7 +159,7 @@ const close = () => emit('update:modelValue', false)
 }
 .inv-view__status-note {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   line-height: 1.5;
   color: var(--dash-ink-2);
 }
@@ -179,21 +179,21 @@ const close = () => emit('update:modelValue', false)
   min-width: 0;
 }
 .inv-view__fact dt {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   font-weight: 500;
   color: var(--dash-ink-3);
   letter-spacing: 0;
 }
 .inv-view__fact dd {
   margin: 3px 0 0;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink);
   font-variant-numeric: tabular-nums;
   word-break: break-word;
 }
 .inv-view__rel {
   display: block;
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
 }
 .inv-view__muted {
@@ -207,7 +207,7 @@ const close = () => emit('update:modelValue', false)
   border-radius: var(--dash-r-md);
 }
 .inv-view__code-label {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   font-weight: 500;
   color: var(--dash-ink-3);
   letter-spacing: 0;
@@ -222,7 +222,7 @@ const close = () => emit('update:modelValue', false)
   flex: 1;
   min-width: 0;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 15px;
+  font-size: var(--wg-t-base);
   letter-spacing: 0.06em;
   color: var(--dash-ink);
   word-break: break-all;
