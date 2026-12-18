@@ -20,7 +20,7 @@
       <!-- Built from the live `positionColumns`, so the placeholder shares the
            real table's columns, labels and alignment. -->
       <template v-if="loadingPositions">
-        <TableSkeleton :columns="positionColumns" />
+        <TableSkeleton :columns="positionColumns" :min-width="tableMinWidth" />
       </template>
       <template v-else-if="!filteredPositions.length">
         <div class="dash-empty">
@@ -37,7 +37,31 @@
           </p>
         </div>
       </template>
-      <template v-else>
+      <div
+        v-else
+        ref="scrollEl"
+        class="dash-sticky-table dash-scroll-x--reveal"
+        :class="{
+          'is-pannable': pannable,
+          'is-scrolling': scrolling,
+          'is-dragging': dragging,
+        }"
+        :style="{ '--dash-grid-min': `${tableMinWidth}px` }"
+        role="region"
+        aria-label="Positions table"
+        @pointerenter="measurePannable"
+        @pointerdown.capture="onPointerDown"
+        @pointermove="onPointerMove"
+        @pointerup="onPointerUp"
+        @pointercancel="onPointerCancel"
+        @scroll.passive.capture="onScroll"
+      >
+        <StickyTableHead
+          v-if="!loadingPositions"
+          :columns="positionColumns"
+          :scroll-left="headerScrollLeft"
+          :min-width="tableMinWidth"
+        />
         <q-table
           :rows="filteredPositions"
           :columns="positionColumns"
@@ -45,28 +69,22 @@
           flat
           no-data-label="No positions found"
           wrap-cells
+          hide-header
           class="dash-qtable settings-table"
           hide-pagination
           :rows-per-page-options="[0]"
         >
-          <template v-slot:header>
-            <q-tr class="table-header-row">
-              <q-th class="table-header-cell">Position Title</q-th>
-              <q-th class="table-header-cell">Description</q-th>
-              <q-th class="table-header-cell actions-header">Actions</q-th>
-            </q-tr>
-          </template>
           <template v-slot:body="props">
             <q-tr class="table-body-row">
-              <q-td class="table-body-cell"
+              <q-td key="title" :props="props" class="table-body-cell"
                 ><span class="item-name">{{ props.row.title || props.row.name }}</span></q-td
               >
-              <q-td class="table-body-cell">
+              <q-td key="description" :props="props" class="table-body-cell">
                 <span v-if="props.row.description" class="pos-desc" :title="props.row.description">
                   {{ props.row.description }}
                 </span>
               </q-td>
-              <q-td class="table-body-cell actions-cell">
+              <q-td key="actions" :props="props" class="table-body-cell actions-cell">
                 <q-btn flat round dense icon="more_horiz" class="action-menu-btn">
                   <q-menu anchor="bottom right" self="top right" class="action-dropdown">
                     <q-list dense style="min-width: 150px">
@@ -97,7 +115,7 @@
             </q-tr>
           </template>
         </q-table>
-      </template>
+      </div>
     </div>
 
     <q-dialog v-model="positionDialog" persistent>
@@ -160,6 +178,8 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
+import StickyTableHead from '@/components/common/StickyTableHead.vue'
+import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
 import { useAdminPositions } from '@/composables/admin/useAdminPositions'
 
 const props = defineProps({
@@ -180,11 +200,22 @@ const {
   deletePosition,
 } = useAdminPositions()
 
-const positionColumns = ref([
-  { name: 'title', label: 'Position Title', field: 'title', align: 'left' },
-  { name: 'description', label: 'Description', field: 'description', align: 'left' },
-  { name: 'actions', label: 'Actions', field: 'actions', align: 'center' },
-])
+const positionColumns = ref(
+  withFluidColumnWidths([
+    { name: 'title', label: 'Position Title', field: 'title', align: 'left', width: 240 },
+    { name: 'description', label: 'Description', field: 'description', align: 'left', width: 280 },
+    {
+      name: 'actions',
+      label: 'Actions',
+      field: 'actions',
+      align: 'center',
+      width: 56,
+      headerClasses: 'text-right',
+    },
+  ]),
+)
+
+const tableMinWidth = 580
 
 const filteredPositions = computed(() => {
   if (!props.searchQuery) return positions.value
@@ -194,6 +225,20 @@ const filteredPositions = computed(() => {
       (p.name || '').toLowerCase().includes(q) || (p.description || '').toLowerCase().includes(q),
   )
 })
+
+const {
+  scrollEl,
+  dragging,
+  scrolling,
+  pannable,
+  headerScrollLeft,
+  measurePannable,
+  onScroll,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+} = useStickyTable(() => [loadingPositions.value, filteredPositions.value.length])
 
 onMounted(fetchPositions)
 </script>
