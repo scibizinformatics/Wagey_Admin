@@ -332,7 +332,7 @@ function dayClasses(cell) {
    it read as a heading over the fields above it rather than as the label for
    the calendar under it. */
 .rc__title {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink-2, #475467);
 }
@@ -349,7 +349,7 @@ function dayClasses(cell) {
   background: none;
   color: var(--dash-ink-3, #667085);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -366,7 +366,7 @@ function dayClasses(cell) {
   border-radius: 999px;
   background: var(--dash-sunken, #f9fafb);
   color: var(--dash-ink-3, #667085);
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -401,7 +401,7 @@ function dayClasses(cell) {
 .rc__label {
   flex: 1;
   text-align: center;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink, #101828);
   letter-spacing: 0.1px;
@@ -454,7 +454,7 @@ function dayClasses(cell) {
 .rc__weekday {
   padding: 6px 0 4px;
   text-align: center;
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   letter-spacing: 0.3px;
   color: var(--dash-ink-4, #98a2b3);
@@ -506,7 +506,7 @@ function dayClasses(cell) {
   background: transparent;
   color: var(--dash-ink, #101828);
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   cursor: pointer;
   transition:
@@ -522,7 +522,7 @@ function dayClasses(cell) {
 .rc__day--occurrence:hover {
   background: var(--dash-accent, #2e4fd4);
   color: #fff;
-  font-weight: 700;
+  font-weight: 600;
   box-shadow: 0 1px 4px rgba(46, 79, 212, 0.35);
 }
 
@@ -530,7 +530,7 @@ function dayClasses(cell) {
 .rc__day--edge-only {
   box-shadow: inset 0 0 0 1.5px var(--dash-accent, #2e4fd4);
   color: var(--dash-accent, #2e4fd4);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* In the span, but no shift lands here */
@@ -541,7 +541,7 @@ function dayClasses(cell) {
 /* Ring rather than fill, so it never competes with a selected day */
 .rc__day--today:not(.rc__day--occurrence):not(.rc__day--edge-only) {
   box-shadow: inset 0 0 0 1.5px var(--dash-line-strong, #d0d5dd);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .rc__day--disabled,
@@ -554,7 +554,7 @@ function dayClasses(cell) {
 .rc__hint {
   margin: 8px 0 4px;
   text-align: center;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-3, #667085);
 }
 
@@ -568,7 +568,7 @@ function dayClasses(cell) {
   border-radius: 10px;
   background: var(--dash-accent-bg, #eef2ff);
   color: var(--dash-accent, #2e4fd4);
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
 }
 
 .rc__summary--empty {
@@ -592,8 +592,8 @@ function dayClasses(cell) {
   padding: 2px 9px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.75);
-  font-size: 11.5px;
-  font-weight: 700;
+  font-size: var(--wg-t-2xs);
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -602,7 +602,7 @@ function dayClasses(cell) {
   align-items: center;
   gap: 7px;
   margin: 0;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-3, #667085);
 }
 
