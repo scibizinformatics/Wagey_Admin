@@ -119,10 +119,17 @@
       </div>
     </header>
 
-    <!-- ── Top KPI row. The Current Cutoff tab carries its own, tuned to that
-         cutoff, so it is suppressed here rather than shown twice. ────────── -->
+    <!-- ── Top KPI row. Today/Monthly/Annual share the page-level row; Current
+         Cutoff keeps its own cutoff-tuned cards at the same page level so the
+         stats-to-panels rhythm matches Today. ─────────────────────────────── -->
+    <CutoffStatCardsRow
+      v-if="activeView === 'current'"
+      :stats="cutoffStats"
+      :loading="summaryLoading || currentCutoffLoading"
+      :fmt-currency="fmtCurrencyPeso"
+    />
     <DashboardStatsRow
-      v-if="activeView !== 'current'"
+      v-else
       :stats-cards="activeView === 'today' ? currentStatsCards : statsCards"
       :page-loading="activeView === 'today' ? currentCutoffLoading : false"
     />
@@ -146,7 +153,6 @@
           v-else-if="activeView === 'current'"
           :fmt-currency="fmtCurrencyPeso"
           :loading="summaryLoading || currentCutoffLoading"
-          :cutoff-stats="cutoffStats"
           :payout-group-details="payoutGroupDetails"
           :cutoff-summary-rollup="cutoffSummaryRollup"
           :cutoff-status-summary="cutoffStatusSummary"
@@ -204,6 +210,7 @@ import { useIsTablet } from '@/composables/useBreakpoint'
 import { buildEmployeeNameIndex } from '@/composables/utils/employee'
 
 import DashboardStatsRow from '@/components/pages/Dashboard/DashboardStatsRow.vue'
+import CutoffStatCardsRow from '@/components/pages/Dashboard/CutoffStatCardsRow.vue'
 import TodayTab from '@/components/pages/Dashboard/TodayTab.vue'
 import CurrentCutoffTab from '@/components/pages/Dashboard/CurrentCutoffTab.vue'
 import MonthlySummaryTab from '@/components/pages/Dashboard/MonthlySummaryTab.vue'
