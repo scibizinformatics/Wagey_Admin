@@ -83,7 +83,7 @@ const secureConnection = computed(
   --lg-field: #f9fafb;
   --lg-field-hover: #f2f4f7;
 
-  --lg-r: 14px;
+  --lg-r: 16px;
   --lg-ease: cubic-bezier(0.2, 0.8, 0.3, 1);
   --lg-fast: 0.14s;
   --lg-slow: 0.26s;
@@ -180,7 +180,7 @@ body.body--dark .topbar__mark {
 }
 
 .topbar__name {
-  font-size: 15px;
+  font-size: var(--wg-t-base);
   font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--lg-ink);
@@ -193,7 +193,7 @@ body.body--dark .topbar__mark {
 }
 
 .topbar__product {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--lg-ink-3);
   white-space: nowrap;
 }
@@ -220,7 +220,7 @@ body.body--dark .topbar__mark {
   align-items: center;
   justify-content: center;
   gap: 9px;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--lg-ink-3);
   animation: fadeUp 0.55s var(--lg-ease) 0.34s both;
 }
