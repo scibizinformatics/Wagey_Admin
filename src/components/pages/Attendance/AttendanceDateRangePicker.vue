@@ -484,7 +484,7 @@ watch(
   background: var(--dash-surface);
   color: var(--dash-ink-2);
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   cursor: pointer;
   transition:
@@ -536,7 +536,7 @@ watch(
 .rr-cal__label {
   flex: 1;
   text-align: center;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
   letter-spacing: 0.1px;
@@ -601,7 +601,7 @@ watch(
 .rr-weekday {
   padding: 6px 0 4px;
   text-align: center;
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   letter-spacing: 0.3px;
   color: var(--dash-ink-4);
@@ -656,7 +656,7 @@ watch(
   background: transparent;
   color: var(--dash-ink);
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   cursor: pointer;
   transition:
@@ -672,7 +672,7 @@ watch(
 .rr-day--edge:hover {
   background: var(--dash-accent);
   color: #fff;
-  font-weight: 700;
+  font-weight: 600;
   box-shadow: 0 1px 4px rgba(46, 79, 212, 0.35);
 }
 
@@ -680,7 +680,7 @@ watch(
 .rr-day--today:not(.rr-day--edge) {
   box-shadow: inset 0 0 0 1.5px var(--dash-accent);
   color: var(--dash-accent);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .rr-day--disabled,
@@ -693,7 +693,7 @@ watch(
 .rr-hint {
   margin: 8px 0 4px;
   text-align: center;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-3);
 }
 
@@ -707,7 +707,7 @@ watch(
   border-radius: var(--dash-r-md);
   background: var(--dash-accent-bg);
   color: var(--dash-accent);
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
 }
 
 .rr-summary--empty {
@@ -725,8 +725,8 @@ watch(
   padding: 2px 9px;
   border-radius: var(--dash-r-pill);
   background: rgba(255, 255, 255, 0.75);
-  font-size: 11.5px;
-  font-weight: 700;
+  font-size: var(--wg-t-2xs);
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -736,7 +736,7 @@ watch(
   min-height: 36px;
   padding: 0 10px;
   color: var(--dash-ink-3);
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
 }
 .rr-clear:hover {
