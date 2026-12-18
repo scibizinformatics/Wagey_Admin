@@ -6,19 +6,47 @@
          (composables/utils/cutoffPayoutGroups.js), so this table is never
          mounted with nothing in it. `hide-no-data` stays as the backstop that
          keeps Quasar's own "No data available" strip from ever appearing. -->
-    <q-table
+    <div
       v-else
-      :rows="rows"
-      :columns="columns"
-      row-key="id"
-      flat
-      dense
-      :pagination="pagination"
-      :rows-per-page-options="[5, 10, 15]"
-      class="dash-qtable payout__table"
-      hide-no-data
-      @request="onRequest"
+      ref="scrollEl"
+      class="payout__scroll dash-sticky-table dash-scroll-x--reveal"
+      :class="{
+        'is-pannable': pannable,
+        'is-scrolling': scrolling,
+        'is-dragging': dragging,
+      }"
+      :style="{ '--dash-grid-min': `${tableMinWidth}px` }"
+      role="region"
+      aria-label="Cutoff payout groups"
+      @pointerenter="measurePannable"
+      @pointerdown.capture="onPointerDown"
+      @pointermove="onPointerMove"
+      @pointerup="onPointerUp"
+      @pointercancel="onPointerCancel"
+      @scroll.passive.capture="onScroll"
     >
+      <StickyTableHead
+        :columns="columns"
+        :scroll-left="headerScrollLeft"
+        :min-width="tableMinWidth"
+        :sort-by="pagination.sortBy || ''"
+        :descending="pagination.descending"
+        @update:sort="onSort"
+      />
+
+      <q-table
+        :rows="rows"
+        :columns="columns"
+        row-key="id"
+        flat
+        dense
+        hide-header
+        v-model:pagination="pagination"
+        :rows-per-page-options="[5, 10, 15]"
+        class="dash-qtable payout__table"
+        hide-no-data
+        @request="onRequest"
+      >
       <template v-slot:body-cell-payout_group="props">
         <q-td :props="props">
           <div class="group">
@@ -71,7 +99,8 @@
           <CutoffStatusBadge :status="props.row.status" />
         </q-td>
       </template>
-    </q-table>
+      </q-table>
+    </div>
   </div>
 </template>
 
@@ -80,9 +109,11 @@ import { ref, computed, watch } from 'vue'
 import { useQuasar } from 'quasar'
 import { useIsTablet } from '@/composables/useBreakpoint'
 import { filterCutoffPayoutGroups } from '@/composables/utils/cutoffPayoutGroups'
+import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import CutoffStatusBadge from '@/components/pages/Dashboard/CutoffStatusBadge.vue'
 import DashSkeleton from '@/components/pages/Dashboard/DashSkeleton.vue'
 import ProgressFraction from '@/components/pages/Dashboard/ProgressFraction.vue'
+import { useStickyTable, withFluidColumnWidths } from '@/composables/useStickyTable'
 
 const props = defineProps({
   groups: { type: Array, default: () => [] },
@@ -109,26 +140,35 @@ const isTablet = useIsTablet()
 // first and fold the channel and progress fractions under the group name.
 const isCompact = computed(() => $q.screen.width <= 900)
 
-const column = (name, label, field, align, className) => ({
+const column = (name, label, field, align, className, width) => ({
   name,
   label,
   field,
   align,
+  width,
   sortable: true,
   classes: className,
   headerClasses: className,
 })
 
-const GROUP = column('payout_group', 'Payout group', 'payout_group', 'left', 'col-group')
-const CHANNEL = column('disbursement_type', 'Channel', 'disbursement_type', 'left', 'col-channel')
-const EMPLOYEES = column('employees', 'Employees', 'employees', 'right', 'col-num')
-const REVIEWED = column('reviewed', 'Reviewed', 'reviewed', 'left', 'col-progress')
+const GROUP = column('payout_group', 'Payout group', 'payout_group', 'left', 'col-group', 26)
+const CHANNEL = column(
+  'disbursement_type',
+  'Channel',
+  'disbursement_type',
+  'left',
+  'col-channel',
+  12,
+)
+const EMPLOYEES = column('employees', 'Employees', 'employees', 'right', 'col-num', 11)
+const REVIEWED = column('reviewed', 'Reviewed', 'reviewed', 'left', 'col-progress', 13)
 const ACKNOWLEDGED = column(
   'acknowledged',
   'Acknowledged',
   'acknowledged',
   'left',
   'col-progress',
+  15,
 )
 const AMOUNT = column(
   'payroll_amount',
@@ -136,8 +176,9 @@ const AMOUNT = column(
   'payroll_amount',
   'right',
   'col-amount',
+  13,
 )
-const STATUS = column('status', 'Status', 'status', 'left', 'col-status')
+const STATUS = column('status', 'Status', 'status', 'left', 'col-status', 14)
 
 // Desktop keeps all seven columns. A 1024px tablet has ~724px beside the panel
 // padding, which does not hold all seven at readable widths — dropping Channel
@@ -155,11 +196,15 @@ const desktopColumns = [
   STATUS,
 ]
 
-const columns = computed(() => {
-  if (isCompact.value) return compactColumns
-  if (isTablet.value) return tabletColumns
-  return desktopColumns
-})
+const columns = computed(() =>
+  withFluidColumnWidths(
+    isCompact.value ? [...compactColumns] : isTablet.value ? [...tabletColumns] : [...desktopColumns],
+  ),
+)
+
+const tableMinWidth = computed(() =>
+  isCompact.value ? 420 : isTablet.value ? 620 : 820,
+)
 
 const filteredRows = computed(() =>
   filterCutoffPayoutGroups(props.groups, {
@@ -200,9 +245,32 @@ const rows = computed(() => {
   return filteredRows.value.slice(start, start + pagination.value.rowsPerPage)
 })
 
+function onSort({ sortBy, descending }) {
+  pagination.value = {
+    ...pagination.value,
+    sortBy: sortBy || null,
+    descending,
+    page: 1,
+  }
+}
+
 function onRequest(pp) {
   pagination.value = { ...pagination.value, ...pp.pagination }
 }
+
+const {
+  scrollEl,
+  dragging,
+  scrolling,
+  pannable,
+  headerScrollLeft,
+  measurePannable,
+  onScroll,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+} = useStickyTable(() => [props.loading, props.groups, props.hideCompleted, props.statusFilter])
 </script>
 
 <style scoped>
@@ -212,6 +280,11 @@ function onRequest(pp) {
   flex: 1;
   min-width: 0;
   padding: 0 var(--dash-pad-x) 4px;
+}
+
+.payout__scroll {
+  min-width: 0;
+  overflow: visible;
 }
 
 /* ── Table chrome ──
@@ -236,7 +309,7 @@ function onRequest(pp) {
 
 .payout__table :deep(.q-table__bottom) {
   border-top: 1px solid var(--dash-line);
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   min-height: 44px;
   padding: 0 4px;
@@ -267,26 +340,26 @@ function onRequest(pp) {
 .group__name {
   font-weight: 500;
   color: var(--dash-ink);
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
 }
 .group__meta {
   display: flex;
   flex-wrap: wrap;
   gap: 0 4px;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
 }
 .group__range {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
 }
 .group__channel {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   white-space: nowrap;
 }
 .group__progress {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   white-space: nowrap;
 }
@@ -297,7 +370,7 @@ function onRequest(pp) {
   margin: 6px 0 0 24px;
 }
 .group__note {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   font-weight: 500;
   color: var(--dash-warn);
   background: var(--dash-warn-bg);
