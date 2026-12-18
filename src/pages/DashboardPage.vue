@@ -537,7 +537,7 @@ onMounted(async () => {
    1px border plus a halo rather than two stacked borders. */
 .control__field :deep(.q-field__native),
 .control__field :deep(.q-field__input) {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink);
   font-variant-numeric: tabular-nums;
 }
@@ -571,7 +571,7 @@ onMounted(async () => {
 }
 
 .control__toggle {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-2);
 }
 
@@ -590,7 +590,7 @@ onMounted(async () => {
   align-items: center;
   gap: 6px;
   margin: 0;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-4);
   white-space: nowrap;
 }
@@ -657,7 +657,7 @@ onMounted(async () => {
   }
   .last-sync {
     display: flex;
-    font-size: 11.5px;
+    font-size: var(--wg-t-2xs);
   }
   .summary-section {
     flex: none;
@@ -718,7 +718,7 @@ onMounted(async () => {
   padding: 7px 16px;
   min-height: unset;
   font-weight: 500;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   letter-spacing: -0.006em;
   transition: background-color var(--dash-fast) var(--dash-ease),
     color var(--dash-fast) var(--dash-ease);
@@ -772,7 +772,7 @@ onMounted(async () => {
   }
   .view-toggle .q-btn {
     min-height: 38px;
-    font-size: 12.5px;
+    font-size: var(--wg-t-xs);
     padding: 8px 10px;
     flex: 1;
   }
@@ -781,7 +781,7 @@ onMounted(async () => {
 @media (max-width: 599px) {
   .view-toggle .q-btn {
     min-height: 34px;
-    font-size: 11px;
+    font-size: var(--wg-t-2xs);
     padding: 6px 6px;
   }
 }
