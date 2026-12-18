@@ -15,12 +15,12 @@
 // component styles can read them without any import.
 //
 // ── Visual direction ────────────────────────────────────────────────────────
-// Contemporary B2B SaaS: flat surfaces, hairline borders, near-invisible
-// shadows, a muted neutral ramp, and dense but airy type. Depth comes from
-// borders and tone, not from elevation — a dashboard is a working surface, not
-// a stack of floating cards. Corner radii stay moderate (12px on containers,
-// 6–8px on controls); oversized radii and heavy drop shadows read as consumer
-// software rather than as a professional tool.
+// Modern minimalist SaaS: strong typography, generous spacing, one confident
+// accent, flat surfaces separated by tone and hairlines, and near-invisible
+// shadows. Depth comes from borders and tone, not from elevation — a dashboard
+// is a working surface, not a stack of floating cards. Corner radii stay
+// moderate (16px on containers, 8–10px on controls); oversized radii and heavy
+// drop shadows read as consumer software rather than as a professional tool.
 //
 // ── Rules of the system ─────────────────────────────────────────────────────
 //   - Colour is assigned by the job it does: ink / surface / status / series.
@@ -49,7 +49,7 @@
   --dash-n-900: #101828;
 
   // ── Surfaces ──────────────────────────────────────────────────────────────
-  --dash-canvas: #f4f6f9;
+  --dash-canvas: #f5f7fb;
   --dash-surface: #ffffff;
   --dash-sunken: var(--dash-n-50); // inset tiles, totals, summary blocks
   --dash-hover: var(--dash-n-50); // row and control hover plate
@@ -137,28 +137,49 @@
   --dash-teal-bg: #f0fdf9;
   --dash-teal-line: #a7f3d0;
 
-  // ── App shell — dark navigation rail ──────────────────────────────────────
-  // The sidebar keeps its dark navy: a dark rail against a light working
-  // surface is still the dominant B2B SaaS shell, and it is where this product's
-  // brand colour lives. What changes is how state is expressed — depth comes
-  // from translucent white overlays on the navy, so hover and active read as
-  // the same surface at different weights rather than as pasted-on colour.
-  --nav-bg: #101f2d;
-  --nav-hover: rgba(255, 255, 255, 0.05);
-  --nav-active: rgba(255, 255, 255, 0.09);
-  --nav-line: rgba(255, 255, 255, 0.08);
-  --nav-ink: #ffffff;
-  --nav-ink-2: rgba(255, 255, 255, 0.66);
-  --nav-ink-3: rgba(255, 255, 255, 0.4);
-  --nav-ring: rgba(255, 255, 255, 0.22);
-  // Selection accent for the rail. --dash-accent is tuned for white surfaces
-  // and goes muddy on the navy nav, so the drawer gets its own lighter blue.
-  --nav-accent: #5b8cff;
-  // Deeper end of the same blue, for the brand tile's gradient.
-  --nav-accent-deep: #2f56c9;
-  // Colour reaches the rail as a wash over the navy, never as a saturated
-  // block: this sits behind the selected row and under the masthead.
-  --nav-accent-soft: rgba(91, 140, 255, 0.13);
+  // ── App shell — white navigation rail (light theme) ───────────────────────
+  // Light mode wears a white rail with a navy glass active pill; dark mode
+  // restores the original navy rail below in the dark theme block so the two
+  // themes stay readable on their own surfaces.
+  --nav-bg: #ffffff;
+  --nav-hover: var(--dash-n-50);
+  --nav-active: var(--dash-n-100);
+  --nav-line: var(--dash-line);
+  --nav-ink: #101828;
+  --nav-ink-2: #475467;
+  --nav-ink-3: #667085;
+  --nav-ring: rgba(16, 35, 53, 0.28);
+  --nav-accent: #2e4fd4;
+  --nav-accent-deep: #102335;
+  --nav-accent-soft: rgba(16, 35, 53, 0.08);
+  // Active pill: translucent navy glass over the white rail.
+  --nav-indicator-bg: linear-gradient(
+    145deg,
+    rgba(16, 35, 53, 0.94) 0%,
+    rgba(25, 61, 92, 0.9) 100%
+  );
+  --nav-indicator-border: rgba(255, 255, 255, 0.16);
+  --nav-indicator-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 6px 16px rgba(16, 35, 53, 0.2);
+  --nav-indicator-blur: blur(10px) saturate(140%);
+  --nav-indicator-bar: transparent;
+  --nav-active-ink: #ffffff;
+  --nav-active-icon: #dbe7ff;
+  --nav-active-hover: transparent;
+  --nav-wash: none;
+  // Collapse discs + vertical issues tab: white surface with navy ink in light.
+  --nav-disc-bg: #ffffff;
+  --nav-disc-border: var(--dash-line-strong);
+  --nav-disc-ink: var(--dash-brand);
+  --nav-disc-shadow:
+    0 0 0 3px var(--nav-bg), 0 2px 8px rgba(16, 24, 40, 0.12);
+  --nav-disc-shadow-hover:
+    0 0 0 3px var(--nav-bg), 0 3px 11px rgba(16, 24, 40, 0.18);
+  --nav-disc-hover-filter: brightness(0.97);
+  --issues-tab-bg: var(--dash-surface);
+  --issues-tab-border: var(--dash-line-strong);
+  --issues-tab-ink: var(--dash-brand);
+  --issues-tab-shadow: -4px 2px 14px rgba(16, 24, 40, 0.1);
 
   // App header
   --header-h: 60px;
@@ -195,26 +216,64 @@
   --dash-cat-5-soft: #e9dcb3;
   --dash-cat-5-tint: #f9f6eb;
 
+  // ── Typography ────────────────────────────────────────────────────────────
+  // Sora for headings/large figures, Plus Jakarta Sans for body & UI. Weights
+  // are limited to 400 / 500 / 600 — the three faces loaded in app.scss.
+  --wg-font-display: 'Sora', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto, sans-serif;
+  --wg-font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+
+  // Type scale — fixed rem steps for small UI text, fluid clamp() steps for
+  // headings, hero text and large figures.
+  --wg-t-2xs: 0.6875rem;
+  --wg-t-xs: 0.75rem;
+  --wg-t-sm: 0.8125rem;
+  --wg-t-base: 0.875rem;
+  --wg-t-md: 1rem;
+  --wg-t-lg: clamp(1.0625rem, 1.02rem + 0.15vw, 1.1875rem);
+  --wg-t-xl: clamp(1.1875rem, 1.1rem + 0.3vw, 1.375rem);
+  --wg-t-2xl: clamp(1.5rem, 1.4rem + 0.4vw, 1.75rem);
+  --wg-t-3xl: clamp(1.75rem, 1.55rem + 0.55vw, 2rem);
+
+  // Line-height
+  --wg-leading-tight: 1.15;
+  --wg-leading-snug: 1.3;
+  --wg-leading-normal: 1.5;
+  --wg-leading-relaxed: 1.65;
+
+  // Letter-spacing
+  --wg-tracking-tight: -0.025em;
+  --wg-tracking-snug: -0.012em;
+  --wg-tracking-normal: 0;
+  --wg-tracking-wide: 0.04em;
+
+  // Weights
+  --wg-w-regular: 400;
+  --wg-w-medium: 500;
+  --wg-w-semibold: 600;
+
   // ── Radius ────────────────────────────────────────────────────────────────
   --dash-r-xs: 4px;
-  --dash-r-sm: 6px;
-  --dash-r-md: 8px;
-  --dash-r-lg: 12px; // panels, cards
+  --dash-r-sm: 8px;
+  --dash-r-md: 10px;
+  --dash-r-lg: 16px; // panels, cards
   --dash-r-pill: 999px;
 
   // ── Elevation ─────────────────────────────────────────────────────────────
-  // Barely there by design. A card is defined by its border; the shadow only
-  // stops it looking pasted onto the canvas. Nothing on this dashboard floats.
-  --dash-shadow-xs: 0 1px 2px rgba(16, 24, 40, 0.05);
-  --dash-shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.1);
-  --dash-shadow-md: 0 2px 4px -2px rgba(16, 24, 40, 0.06), 0 4px 8px -2px rgba(16, 24, 40, 0.1);
-  --dash-shadow-lg: 0 4px 6px -2px rgba(16, 24, 40, 0.03), 0 12px 16px -4px rgba(16, 24, 40, 0.08);
+  // Barely there by design. A card is defined by its border and the canvas
+  // tone; the shadow only stops it looking pasted on. The larger steps are for
+  // overlays (popups, dialogs, drawers) — nothing on a page floats.
+  --dash-shadow-xs: 0 1px 2px rgba(16, 24, 40, 0.04);
+  --dash-shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05), 0 2px 5px -1px rgba(16, 24, 40, 0.08);
+  --dash-shadow-md: 0 4px 12px -2px rgba(16, 24, 40, 0.08), 0 2px 4px -2px rgba(16, 24, 40, 0.05);
+  --dash-shadow-lg: 0 12px 32px -8px rgba(16, 24, 40, 0.14), 0 3px 8px -2px rgba(16, 24, 40, 0.06);
 
   // ── Rhythm — the single knob that retunes density per breakpoint ──────────
-  --dash-gap: 16px;
-  --dash-pad-x: 20px;
-  --dash-pad-y: 16px;
-  --dash-row-y: 11px; // table row vertical padding
+  --dash-gap: 18px;
+  --dash-pad-x: 24px;
+  --dash-pad-y: 18px;
+  --dash-row-y: 12px; // table row vertical padding
 
   // ── Page width ────────────────────────────────────────────────────────────
   // The cap `components/layout/PageShell.vue` centres page content within, and
@@ -236,8 +295,8 @@
 
   // ── Motion ────────────────────────────────────────────────────────────────
   --dash-ease: cubic-bezier(0.2, 0.8, 0.3, 1);
-  --dash-fast: 0.12s;
-  --dash-slow: 0.24s;
+  --dash-fast: 0.14s;
+  --dash-slow: 0.26s;
   // Longer than the selection motions: the light/dark circle has to cross the
   // whole viewport, and anything much quicker reads as a flash rather than a
   // reveal. Still short enough that the page never feels blocked.
@@ -285,12 +344,12 @@ body.body--dark {
   // ── Surfaces ──────────────────────────────────────────────────────────────
   // Canvas < sunken < surface, which is the same order as light mode: a card
   // still sits above the page and an inset tile still sits below the card.
-  --dash-canvas: #080c12;
-  --dash-surface: #111823;
+  --dash-canvas: #090e16;
+  --dash-surface: #141c29;
   --dash-sunken: var(--dash-n-50);
   // The one deliberate break from the ramp: n-50 is "one step toward the page",
   // which darkens, and a darkening row hover is invisible on a dark table.
-  --dash-hover: #18212d;
+  --dash-hover: #1b2534;
 
   // ── Borders ───────────────────────────────────────────────────────────────
   --dash-line: var(--dash-n-200);
@@ -396,10 +455,52 @@ body.body--dark {
   // defined by its hairline alone, and every floating layer would look pasted
   // on. These are the same shapes with the alpha raised to where the shadow
   // still reads as depth.
-  --dash-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.5);
-  --dash-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.6);
-  --dash-shadow-md: 0 2px 4px -2px rgba(0, 0, 0, 0.5), 0 4px 8px -2px rgba(0, 0, 0, 0.55);
-  --dash-shadow-lg: 0 4px 6px -2px rgba(0, 0, 0, 0.45), 0 12px 16px -4px rgba(0, 0, 0, 0.55);
+  --dash-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --dash-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45), 0 2px 5px -1px rgba(0, 0, 0, 0.5);
+  --dash-shadow-md: 0 4px 12px -2px rgba(0, 0, 0, 0.5), 0 2px 4px -2px rgba(0, 0, 0, 0.45);
+  --dash-shadow-lg: 0 12px 32px -8px rgba(0, 0, 0, 0.62), 0 3px 8px -2px rgba(0, 0, 0, 0.45);
+
+  // ── App shell — dark navigation rail ──────────────────────────────────────
+  // Restores the navy rail for dark mode: depth comes from translucent white
+  // overlays on the navy, so hover and active read as the same surface at
+  // different weights rather than as pasted-on colour.
+  --nav-bg: #101f2d;
+  --nav-hover: rgba(255, 255, 255, 0.05);
+  --nav-active: rgba(255, 255, 255, 0.09);
+  --nav-line: rgba(255, 255, 255, 0.08);
+  --nav-ink: #ffffff;
+  --nav-ink-2: rgba(255, 255, 255, 0.66);
+  --nav-ink-3: rgba(255, 255, 255, 0.4);
+  --nav-ring: rgba(255, 255, 255, 0.22);
+  --nav-accent: #5b8cff;
+  --nav-accent-deep: #2f56c9;
+  --nav-accent-soft: rgba(91, 140, 255, 0.13);
+  --nav-indicator-bg: var(--nav-accent-soft);
+  --nav-indicator-border: transparent;
+  --nav-indicator-shadow: none;
+  --nav-indicator-blur: none;
+  --nav-indicator-bar: var(--nav-accent);
+  --nav-active-ink: var(--nav-ink);
+  --nav-active-icon: #a9c4ff;
+  --nav-active-hover: rgba(91, 140, 255, 0.08);
+  --nav-wash:
+    radial-gradient(120% 46% at 6% 0%, rgba(91, 140, 255, 0.16) 0%, rgba(91, 140, 255, 0) 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.035) 0%, rgba(255, 255, 255, 0) 22%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0) 62%, rgba(0, 0, 0, 0.22) 100%);
+  --nav-disc-bg: linear-gradient(145deg, var(--nav-accent) 0%, var(--nav-accent-deep) 100%);
+  --nav-disc-border: transparent;
+  --nav-disc-ink: #ffffff;
+  --nav-disc-shadow:
+    0 0 0 3px var(--nav-bg), inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 2px 8px rgba(16, 31, 45, 0.45);
+  --nav-disc-shadow-hover:
+    0 0 0 3px var(--nav-bg), inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 3px 11px rgba(16, 31, 45, 0.55);
+  --nav-disc-hover-filter: brightness(1.12);
+  --issues-tab-bg: var(--nav-bg);
+  --issues-tab-border: var(--nav-line);
+  --issues-tab-ink: var(--nav-ink-3);
+  --issues-tab-shadow: -4px 2px 14px rgba(16, 31, 45, 0.24);
 
   // ── Quasar chrome ─────────────────────────────────────────────────────────
   // Since v2.31 Quasar draws elevation in dark mode with a WHITE shadow
@@ -467,8 +568,8 @@ body::-webkit-scrollbar {
 @media (min-width: 1441px) {
   :root {
     --dash-gap: 20px;
-    --dash-pad-x: 22px;
-    --dash-pad-y: 18px;
+    --dash-pad-x: 28px;
+    --dash-pad-y: 20px;
   }
 }
 
@@ -528,11 +629,11 @@ body::-webkit-scrollbar {
 // ============================================================================
 // TYPOGRAPHY
 // ----------------------------------------------------------------------------
-// One family (Roboto, already shipped via Quasar `extras`), differentiated by
-// role through size / weight / tracking rather than by loading a second face.
+// Two families: Sora (display) for headings and large figures, Plus Jakarta
+// Sans (body) for everything else, self-hosted and declared in app.scss.
+// Sizes come from the --wg-t-* scale above: fixed rem steps for small UI text,
+// clamp() steps for headings/hero figures.
 //
-// Deliberately NOT using uppercase letter-spaced micro-labels: they were the
-// house style of an earlier generation of dashboards and now read as dated.
 // Labels are sentence case, one step down in size and two steps down in ink.
 //
 // Every numeric role is tabular — this is a payroll product, so columns of
@@ -541,25 +642,56 @@ body::-webkit-scrollbar {
 // ============================================================================
 
 .dash-eyebrow {
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0;
+  font-size: var(--wg-t-xs);
+  font-weight: var(--wg-w-medium);
+  letter-spacing: var(--wg-tracking-normal);
   color: var(--dash-ink-3);
   line-height: 1.4;
 }
 
 .dash-title {
-  font-size: 13.5px;
-  font-weight: 600;
-  letter-spacing: -0.006em;
+  font-family: var(--wg-font-display);
+  font-size: var(--wg-t-md);
+  font-weight: var(--wg-w-semibold);
+  letter-spacing: var(--wg-tracking-tight);
   color: var(--dash-ink);
-  line-height: 1.35;
+  line-height: var(--wg-leading-snug);
 }
 
 .dash-body {
-  font-size: 13px;
+  font-size: var(--wg-t-base);
   color: var(--dash-ink-2);
-  line-height: 1.5;
+  line-height: var(--wg-leading-normal);
+}
+
+// Headings across the app wear the display face. Kept as one grouped rule so
+// page headers, step shells, dialog titles and the login card stay in step.
+.dash-modal__title,
+.q-dialog-plugin .q-dialog__title,
+.issues__title,
+.card__title,
+.step-head__title,
+.ann-del__title,
+.inv-sent__title,
+.page-heading,
+.acc-head__title,
+.as-head__title,
+.ann-head__title,
+.att-head__title,
+.aud-head__title,
+.ded-head__title,
+.dv-head__title,
+.disb-head__title,
+.emp-head__title,
+.inv-head__title,
+.man-head__title,
+.sched-head__title,
+.app-nav__wordmark,
+.stat__value {
+  font-family: var(--wg-font-display);
+  font-weight: var(--wg-w-semibold);
+  line-height: var(--wg-leading-tight);
+  letter-spacing: var(--wg-tracking-tight);
 }
 
 .dash-num {
@@ -647,28 +779,27 @@ body::-webkit-scrollbar {
 /* The second line under a figure — a payroll row's contribution status rides
    under its amount. */
 .figure-link__sub {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   line-height: 1.3;
   color: var(--dash-ink-4);
 }
 
 .dash-metric {
-  font-size: 24px;
-  font-weight: 600;
-  letter-spacing: -0.025em;
-  line-height: 1.2;
+  font-family: var(--wg-font-display);
+  font-size: var(--wg-t-2xl);
+  font-weight: var(--wg-w-semibold);
+  letter-spacing: var(--wg-tracking-tight);
+  line-height: var(--wg-leading-tight);
   color: var(--dash-ink);
   font-variant-numeric: tabular-nums;
 }
 
 .dash-metric--lg {
-  font-size: 30px;
-  letter-spacing: -0.03em;
+  font-size: var(--wg-t-3xl);
 }
 
 .dash-metric--sm {
-  font-size: 17px;
-  letter-spacing: -0.018em;
+  font-size: var(--wg-t-lg);
 }
 
 // ============================================================================
@@ -686,7 +817,9 @@ body::-webkit-scrollbar {
   border: 1px solid var(--dash-line);
   border-radius: var(--dash-r-lg);
   box-shadow: var(--dash-shadow-xs);
-  overflow: hidden;
+  /* `clip` keeps rounded-corner clipping without creating a scroll container,
+     which would stop a detached sticky table header from pinning. */
+  overflow: clip;
 }
 
 // No hover elevation: a panel is a readout, not a control, and lifting it on
@@ -699,11 +832,11 @@ body::-webkit-scrollbar {
 .dash-panel__head {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   padding: var(--dash-pad-y) var(--dash-pad-x);
   border-bottom: 1px solid var(--dash-line);
   flex-shrink: 0;
-  min-height: 48px;
+  min-height: 54px;
   flex-wrap: wrap;
 }
 
@@ -733,7 +866,7 @@ body::-webkit-scrollbar {
 }
 
 .dash-panel__subtitle {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   margin-top: 2px;
   white-space: nowrap;
@@ -800,7 +933,7 @@ body::-webkit-scrollbar {
 }
 
 .dash-table__th {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink-3);
   white-space: nowrap;
@@ -832,7 +965,7 @@ body::-webkit-scrollbar {
 }
 
 .dash-table__td {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-2);
   min-width: 0;
   overflow: hidden;
@@ -855,7 +988,7 @@ body::-webkit-scrollbar {
   padding: 12px 10px;
   margin-top: 4px;
   border-top: 1px solid var(--dash-line);
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
   font-variant-numeric: tabular-nums;
@@ -947,7 +1080,7 @@ body::-webkit-scrollbar {
 // sits beside. The band's colour and the printed percentage carry the state.
 
 .dash-bar__label {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink-2);
   font-variant-numeric: tabular-nums;
@@ -975,7 +1108,7 @@ body::-webkit-scrollbar {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   line-height: 1.35;
   padding: 3px 9px 3px 7px;
@@ -1020,7 +1153,7 @@ body::-webkit-scrollbar {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -1083,13 +1216,13 @@ body::-webkit-scrollbar {
   min-height: 140px;
 }
 .dash-empty__title {
-  font-size: 13.5px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
   margin: 2px 0 0;
 }
 .dash-empty__sub {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   line-height: 1.5;
   max-width: 38ch;
@@ -1239,7 +1372,7 @@ body::-webkit-scrollbar {
   min-height: 30px;
   padding: 0 9px;
   border-radius: var(--dash-r-sm);
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
 }
 
@@ -1249,18 +1382,18 @@ body::-webkit-scrollbar {
 .dash-popup--modal .q-item {
   min-height: 28px;
   padding: 0 8px;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
 }
 .dash-popup--modal .q-item__section--side {
   min-width: 0;
   padding-right: 7px;
 }
 .dash-popup--modal .q-item__label {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   line-height: 1.35;
 }
 .dash-popup--modal .q-item__label--caption {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
 }
 .dash-popup .q-item:hover {
   background: var(--dash-n-50);
@@ -1289,18 +1422,19 @@ body::-webkit-scrollbar {
 // a toolbar button start the same way:
 //
 //   .dash-modal            the QCard — width modifier, radius, clipping
-//     .dash-modal__head    navy bar: 38px icon tile, title, subtitle, close
-//     .dash-modal__body    white, scrolls, owns the field metrics
-//     .dash-modal__foot    --dash-n-25 bar, right-aligned, quiet + solid pair
+//     .dash-modal__head    surface bar: 36px icon chip, title, subtitle, close
+//     .dash-modal__body    surface, scrolls, owns the field metrics
+//     .dash-modal__foot    surface bar under a hairline, quiet + solid pair
 //
-// Rules of the chrome:
-//   - The head is always --dash-brand. Tone (danger, success) is carried by the
-//     icon tile and by the action button, never by repainting the header — a
-//     red banner across the top of a confirmation reads as an error that has
-//     already happened rather than a choice still to be made.
-//   - The body is white. Grey bodies existed to make white fields separate from
-//     the ground; an outlined field on the system hairline does that already,
-//     and grey-on-grey-on-white was one surface too many.
+// Rules of the chrome (Modern Minimalist):
+//   - The head sits on the same surface as the body and is separated by a
+//     hairline, not a coloured band. Tone (danger, success) is carried by the
+//     icon chip and by the action button — a tinted chip is enough signal, and
+//     a full-width banner reads louder than the decision it introduces.
+//   - The body is the surface. Grey bodies existed to make white fields separate
+//     from the ground; an outlined field on the system hairline does that
+//     already. The footer is the same surface under a hairline for the same
+//     reason — one plane, two rules, no stacked bands.
 //   - Exactly one solid button per footer, and it sits last. Cancel is quiet.
 // ============================================================================
 
@@ -1370,50 +1504,58 @@ body::-webkit-scrollbar {
 .dash-modal__head {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 12px;
   flex: none;
-  padding: 13px 16px;
-  background: var(--dash-brand);
-  border-bottom: none;
+  padding: 14px 20px;
+  background: var(--dash-surface);
+  border-bottom: 1px solid var(--dash-line);
 }
 
 // One tile for both the glyph headers and the initials headers. QAvatar applies
 // `size` as an inline font-size that its own `width: 1em` reads, so a tile that
 // arrives as a QAvatar needs the font size overridden too, not just the box.
+// A quiet tinted chip, not a glassy block on navy: the tone lives in the chip's
+// ink and its soft background, which both flip with the theme tokens.
 .dash-modal__head-icon {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
-  min-width: 38px;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
   flex: none;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.14);
-  color: #ffffff;
+  background: var(--dash-n-100);
+  color: var(--dash-ink-2);
   overflow: hidden;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
 }
 .dash-modal__head-icon .q-avatar__content {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
 }
 .dash-modal__head-icon .q-icon {
-  font-size: 20px;
+  font-size: var(--wg-t-lg);
 }
+// Photo and logo heads: a ring keeps an image with a white edge from vanishing
+// into the light header.
 .dash-modal__head-icon img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  box-shadow: inset 0 0 0 1px var(--dash-line);
 }
 .dash-modal__head-icon--good {
-  background: rgba(23, 178, 106, 0.24);
+  background: var(--dash-good-bg);
+  color: var(--dash-good);
 }
 .dash-modal__head-icon--warn {
-  background: rgba(247, 144, 9, 0.26);
+  background: var(--dash-warn-bg);
+  color: var(--dash-warn);
 }
 .dash-modal__head-icon--danger {
-  background: rgba(240, 68, 56, 0.26);
+  background: var(--dash-critical-bg);
+  color: var(--dash-critical);
 }
 
 // The icon + titles group, which sits left of the close button. It exists as a
@@ -1433,34 +1575,40 @@ body::-webkit-scrollbar {
 }
 
 .dash-modal__title {
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.3;
-  color: #ffffff;
+  font-size: var(--wg-t-md);
+  font-weight: var(--wg-w-semibold);
+  letter-spacing: var(--wg-tracking-tight);
+  line-height: var(--wg-leading-tight);
+  color: var(--dash-ink);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .dash-modal__sub {
-  margin-top: 1px;
-  font-size: 12.5px;
-  line-height: 1.35;
-  color: rgba(255, 255, 255, 0.78);
+  margin-top: 2px;
+  font-size: var(--wg-t-xs);
+  line-height: 1.4;
+  color: var(--dash-ink-3);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 // Any button in the head — the close cross, and the occasional secondary icon
-// action next to it — is a ghost on the navy.
+// action next to it — is a quiet ghost on the surface.
 .dash-modal__head .q-btn {
   flex: none;
-  color: rgba(255, 255, 255, 0.8);
+  color: var(--dash-ink-3);
+  border-radius: var(--dash-r-sm);
 }
 .dash-modal__head .q-btn:hover {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.15);
+  color: var(--dash-ink);
+  background: var(--dash-n-100);
+}
+.dash-modal__head .q-btn:focus-visible {
+  outline: 2px solid var(--dash-accent);
+  outline-offset: 2px;
 }
 
 // A QForm that has to wrap both the body and the footer, so a submit button in
@@ -1496,10 +1644,10 @@ body::-webkit-scrollbar {
 .dash-modal__body {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   flex: 1;
   min-height: 0;
-  padding: 16px;
+  padding: 20px;
   overflow-y: auto;
   background: var(--dash-surface);
   // No scrollbar. Scrolling itself is untouched — wheel, trackpad, touch, and
@@ -1566,7 +1714,7 @@ body::-webkit-scrollbar {
 // a floating label needs the control to be tall enough to hold two lines of
 // text, and that is where the old 56px Quasar default came from.
 .dash-modal__body .q-field__control {
-  min-height: 34px;
+  min-height: 36px;
   border-radius: var(--dash-r-md);
   background: var(--dash-surface);
 }
@@ -1600,18 +1748,18 @@ body::-webkit-scrollbar {
 }
 .dash-modal__body .q-field__native,
 .dash-modal__body .q-field__input {
-  min-height: 32px;
+  min-height: 34px;
   padding: 0;
-  font-size: 12.5px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink);
 }
 .dash-modal__body .q-field__marginal {
-  height: 34px;
-  font-size: 18px;
+  height: 36px;
+  font-size: var(--wg-t-lg);
   color: var(--dash-ink-4);
 }
 .dash-modal__body .q-field__marginal .q-icon {
-  font-size: 17px;
+  font-size: var(--wg-t-lg);
 }
 // The control's own padding, rather than Quasar's 12px, which on a 34px box
 // left the text closer to the edge than to the centre.
@@ -1621,7 +1769,7 @@ body::-webkit-scrollbar {
 .dash-modal__body .q-field--error .q-field__bottom {
   padding-top: 3px;
   min-height: 0;
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
 }
 // A `use-chips` select puts its selection inside the control, so the chips have
 // to be smaller than the box they sit in.
@@ -1629,23 +1777,23 @@ body::-webkit-scrollbar {
   height: 22px;
   margin: 2px 4px 2px 0;
   padding: 0 7px;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   background: var(--dash-n-100);
   color: var(--dash-ink-2);
 }
 .dash-modal__body .q-field .q-chip .q-icon {
-  font-size: 14px;
+  font-size: var(--wg-t-base);
 }
 // Toggles and checkboxes beside a field label, at the same scale as the text.
 .dash-modal__body .q-toggle__inner {
-  font-size: 32px;
+  font-size: var(--wg-t-3xl);
 }
 .dash-modal__body .q-checkbox__inner {
-  font-size: 30px;
+  font-size: var(--wg-t-3xl);
 }
 .dash-modal__body .q-toggle__label,
 .dash-modal__body .q-checkbox__label {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
 }
 // Spinners on a number field are decoration a payroll form never wants: they
@@ -1672,7 +1820,7 @@ body::-webkit-scrollbar {
   min-width: 0;
 }
 .dash-modal__field-label {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   line-height: 1.35;
   color: var(--dash-ink-2);
@@ -1685,7 +1833,7 @@ body::-webkit-scrollbar {
   color: var(--dash-critical-mark);
 }
 .dash-modal__field-hint {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   line-height: 1.45;
   color: var(--dash-ink-4);
 }
@@ -1730,7 +1878,7 @@ body::-webkit-scrollbar {
 // shouting over content it was only introducing.
 .dash-modal__group-label {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
@@ -1760,7 +1908,7 @@ body::-webkit-scrollbar {
 .dash-modal__section-title {
   margin-bottom: 10px;
   padding-bottom: 8px;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
@@ -1785,7 +1933,7 @@ body::-webkit-scrollbar {
   border-bottom: none;
 }
 .dash-modal__label {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-3);
   white-space: nowrap;
 }
@@ -1795,28 +1943,28 @@ body::-webkit-scrollbar {
   justify-content: flex-end;
   gap: 6px;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   text-align: right;
   color: var(--dash-ink);
   font-variant-numeric: tabular-nums;
 }
 .dash-modal__value--strong {
-  font-size: 15px;
+  font-size: var(--wg-t-base);
   font-weight: 600;
   letter-spacing: -0.015em;
 }
 
 // Free text — a reason, a note, an admin reply.
 .dash-modal__note {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   line-height: 1.6;
   color: var(--dash-ink-2);
   white-space: pre-line;
 }
 .dash-modal__meta {
   margin-top: 6px;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-4);
 }
 
@@ -1830,8 +1978,8 @@ body::-webkit-scrollbar {
   justify-content: flex-end;
   gap: 8px;
   flex: none;
-  padding: 10px 16px;
-  background: var(--dash-n-25);
+  padding: 14px 20px;
+  background: var(--dash-surface);
   border-top: 1px solid var(--dash-line);
 }
 
@@ -1851,13 +1999,13 @@ body::-webkit-scrollbar {
 // `.q-card__actions .q-btn--rectangle { padding: 0 8px }` at equal weight.
 .dash-modal__foot .q-btn,
 .dash-modal__foot.q-card__actions .q-btn {
-  min-height: 36px;
-  padding: 0 15px;
+  min-height: 38px;
+  padding: 0 16px;
   border-radius: var(--dash-r-md);
   box-shadow: none;
 }
 .dash-modal__foot .q-btn__content {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
@@ -1891,10 +2039,10 @@ body::-webkit-scrollbar {
 // The one solid button, last in the row where the eye finishes.
 .dash-modal__submit.q-btn,
 .dash-modal__foot .dash-modal__submit.q-btn {
-  padding: 0 16px;
+  padding: 0 18px;
   background: var(--dash-brand);
   color: #ffffff;
-  box-shadow: var(--dash-shadow-xs);
+  box-shadow: none;
   border-radius: var(--dash-r-md);
 }
 .dash-modal__submit.q-btn:hover,
@@ -1908,10 +2056,11 @@ body::-webkit-scrollbar {
 // A review dialog constructive action.
 .dash-modal__approve.q-btn,
 .dash-modal__foot .dash-modal__approve.q-btn {
-  padding: 0 16px;
+  padding: 0 18px;
   background: var(--dash-good-fill);
   color: #ffffff;
-  box-shadow: var(--dash-shadow-xs);
+  box-shadow: none;
+  border-radius: var(--dash-r-md);
 }
 .dash-modal__approve.q-btn:hover,
 .dash-modal__foot .dash-modal__approve.q-btn:hover {
@@ -1928,6 +2077,7 @@ body::-webkit-scrollbar {
   border: 1px solid var(--dash-critical-line);
   background: var(--dash-surface);
   color: var(--dash-critical);
+  border-radius: var(--dash-r-md);
 }
 .dash-modal__reject.q-btn:hover,
 .dash-modal__foot .dash-modal__reject.q-btn:hover {
@@ -1938,10 +2088,11 @@ body::-webkit-scrollbar {
 // the destructive button IS the primary one and carries the fill.
 .dash-modal__danger.q-btn,
 .dash-modal__foot .dash-modal__danger.q-btn {
-  padding: 0 16px;
+  padding: 0 18px;
   background: var(--dash-critical-fill);
   color: #ffffff;
-  box-shadow: var(--dash-shadow-xs);
+  box-shadow: none;
+  border-radius: var(--dash-r-md);
 }
 .dash-modal__danger.q-btn:hover,
 .dash-modal__foot .dash-modal__danger.q-btn:hover {
@@ -1956,7 +2107,7 @@ body::-webkit-scrollbar {
 .dash-modal__foot-note {
   flex: 1;
   min-width: 0;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
 }
 
@@ -1970,12 +2121,12 @@ body::-webkit-scrollbar {
 // No icon in the body: the head tile already carries the tone, and a second
 // tinted glyph beside the sentence says the same thing twice.
 .dash-modal--confirm .dash-modal__body {
-  padding: 16px;
+  padding: 20px;
 }
 .dash-modal__confirm-text {
   flex: 1;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   line-height: 1.6;
   color: var(--dash-ink-2);
 }
@@ -2011,14 +2162,14 @@ body::-webkit-scrollbar {
   }
   .dash-modal__body.q-card__section,
   .dash-modal__body {
-    padding: 13px;
+    padding: 16px;
   }
   .dash-modal__foot.q-card__section,
   .dash-modal__foot.q-card__actions,
   .dash-modal__foot {
     flex-direction: column-reverse;
     align-items: stretch;
-    padding: 12px 14px;
+    padding: 14px 16px;
   }
   .dash-modal__foot .q-btn {
     width: 100%;
@@ -2078,17 +2229,17 @@ body::-webkit-scrollbar {
 }
 
 .q-dialog-plugin .q-dialog__title {
-  padding: 16px 18px 0;
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  line-height: 1.35;
+  padding: 20px 24px 0;
+  font-size: var(--wg-t-md);
+  font-weight: var(--wg-w-semibold);
+  letter-spacing: var(--wg-tracking-tight);
+  line-height: var(--wg-leading-tight);
   color: var(--dash-ink);
 }
 
 .q-dialog-plugin .q-dialog__message {
-  padding: 6px 18px 16px;
-  font-size: 13px;
+  padding: 6px 24px 20px;
+  font-size: var(--wg-t-sm);
   line-height: 1.6;
   color: var(--dash-ink-2);
   white-space: pre-line;
@@ -2096,10 +2247,10 @@ body::-webkit-scrollbar {
 
 // A prompt or select dialog puts its control here.
 .q-dialog-plugin .q-dialog-plugin__form {
-  padding: 0 18px 14px;
+  padding: 0 24px 16px;
 }
 .q-dialog-plugin .q-dialog-plugin__form .q-field__control {
-  min-height: 38px;
+  min-height: 36px;
   border-radius: var(--dash-r-md);
 }
 
@@ -2108,8 +2259,8 @@ body::-webkit-scrollbar {
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  padding: 10px 18px;
-  background: var(--dash-n-25);
+  padding: 14px 20px;
+  background: var(--dash-surface);
   border-top: 1px solid var(--dash-line);
 }
 
@@ -2119,14 +2270,14 @@ body::-webkit-scrollbar {
 }
 
 .q-dialog-plugin .q-card__actions .q-btn {
-  min-height: 36px;
-  padding: 0 15px;
+  min-height: 38px;
+  padding: 0 16px;
   border-radius: var(--dash-r-md);
   box-shadow: none;
 }
 
 .q-dialog-plugin .q-card__actions .q-btn__content {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
@@ -2147,11 +2298,11 @@ body::-webkit-scrollbar {
 // dialog raised without `cancel: true` — where its single button is both the
 // first and the last child — still gets the solid treatment.
 .q-dialog-plugin .q-card__actions .q-btn:last-child {
-  padding: 0 16px;
+  padding: 0 18px;
   border: 0;
   background: var(--dash-brand);
   color: #ffffff;
-  box-shadow: var(--dash-shadow-xs);
+  box-shadow: none;
 }
 .q-dialog-plugin .q-card__actions .q-btn:last-child:hover {
   background: var(--dash-brand-hover);
@@ -2296,7 +2447,7 @@ body::-webkit-scrollbar {
   // as part of it rather than as the top of the table.
   .q-table th {
     padding: 13px 12px 11px;
-    font-size: 12px;
+    font-size: var(--wg-t-xs);
     font-weight: 500;
     color: var(--dash-ink-3);
     border-bottom: 1px solid var(--dash-line);
@@ -2312,7 +2463,7 @@ body::-webkit-scrollbar {
 
   .q-table td {
     padding: var(--dash-row-y) 12px;
-    font-size: 13px;
+    font-size: var(--wg-t-sm);
     color: var(--dash-ink-2);
     border-bottom: 1px solid var(--dash-line-soft);
     vertical-align: middle;
@@ -2328,7 +2479,7 @@ body::-webkit-scrollbar {
     transition: background var(--dash-fast) var(--dash-ease);
   }
   .q-table tbody tr.dash-qtable__row:hover > td {
-    background: var(--dash-n-50);
+    background: var(--dash-hover);
   }
 
   .q-table th.num,
@@ -2388,7 +2539,7 @@ body::-webkit-scrollbar {
     outline: none;
   }
   .q-table tbody tr.dash-qtable__row--clickable:focus-visible > td {
-    background: var(--dash-n-50);
+    background: var(--dash-hover);
     box-shadow: inset 0 0 0 2px var(--dash-accent-ring);
   }
 
@@ -2416,6 +2567,107 @@ body::-webkit-scrollbar {
   }
 }
 
+// ============================================================================
+// STICKY TABLE HEADER — detached column strip shared by all list tables
+// ----------------------------------------------------------------------------
+// Rendered by components/common/StickyTableHead.vue above a <q-table hide-header>
+// inside a `.dash-sticky-table` wrapper (see useStickyTable.js). The strip sticks
+// below the fixed app header while the body never sticks; both grids use
+// `table-layout: fixed` with identical column widths and a shared min-width so
+// the headings stay over their cells, including during horizontal panning.
+// ============================================================================
+
+.dash-sticky-table {
+  padding: 0 6px;
+}
+
+.dash-sticky-table .q-table__middle > table,
+.dash-sticky-table__head-grid {
+  width: 100%;
+  min-width: var(--dash-grid-min, var(--att-grid-min, 0px));
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.dash-sticky-table .q-table {
+  width: 100%;
+}
+
+.dash-sticky-table__head {
+  position: sticky;
+  top: var(--header-h, 60px);
+  z-index: 3;
+  overflow: hidden;
+  background: var(--dash-surface);
+  border-bottom: 1px solid var(--dash-line);
+}
+
+// Inside a modal the dialog body — not the page — is the scrollport, so the
+// strip pins to the body's own top edge rather than the app header's offset.
+.dash-modal__body .dash-sticky-table__head {
+  top: 0;
+}
+
+.dash-sticky-table__head-grid {
+  transform: translate3d(calc(-1 * var(--dash-head-scroll, 0px)), 0, 0);
+  will-change: transform;
+}
+
+.dash-sticky-table__th {
+  padding: 13px 12px 11px;
+  font-size: var(--wg-t-xs);
+  font-weight: var(--wg-w-medium);
+  color: var(--dash-ink-3);
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-bottom: 1px solid var(--dash-line);
+  user-select: none;
+}
+
+.dash-sticky-table__th--sortable {
+  cursor: pointer;
+}
+
+.dash-sticky-table__th--sortable:hover {
+  color: var(--dash-ink);
+}
+
+.dash-sticky-table__th--sorted {
+  color: var(--dash-ink);
+  font-weight: var(--wg-w-semibold);
+}
+
+.dash-sticky-table__th:focus-visible {
+  outline: 2px solid var(--dash-accent);
+  outline-offset: -2px;
+}
+
+.dash-sticky-table__sort-icon {
+  margin-left: 2px;
+  vertical-align: -2px;
+}
+
+.dash-sticky-table__th.text-center {
+  text-align: center;
+}
+
+.dash-sticky-table__th.text-right {
+  text-align: right;
+}
+
+.dash-sticky-table__head--compact .dash-sticky-table__th {
+  padding: 9px 10px 8px;
+  font-size: var(--wg-t-xs);
+}
+
+@media (max-width: 1279px) {
+  .dash-sticky-table__th {
+    padding: 12px 10px 10px;
+  }
+}
+
 // Header variant for a table whose column labels sit directly under a toolbar
 // or filter band rather than under a panel head. The band already supplies the
 // space, so the labels drop their own top padding instead of doubling it.
@@ -2432,11 +2684,11 @@ body::-webkit-scrollbar {
 .dash-qtable--compact {
   .q-table th {
     padding: 9px 10px 8px;
-    font-size: 11.5px;
+    font-size: var(--wg-t-2xs);
   }
   .q-table td {
     padding: 7px 10px;
-    font-size: 12.5px;
+    font-size: var(--wg-t-xs);
   }
 }
 
@@ -2610,12 +2862,13 @@ body::-webkit-scrollbar {
 
 .dash-tskel__table {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
 }
 
 .dash-tskel__table th {
   padding: 13px 12px 11px;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink-3);
   text-align: left;
@@ -2657,7 +2910,7 @@ body::-webkit-scrollbar {
 
 .dash-tskel--compact .dash-tskel__table th {
   padding: 9px 10px 8px;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
 }
 .dash-tskel--compact .dash-tskel__table td {
   padding: 7px 10px;
