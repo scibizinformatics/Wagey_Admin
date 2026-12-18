@@ -1026,7 +1026,7 @@ defineExpose({
   flex: 1;
   margin: 0;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-critical);
 }
 .acc-alert__btn {
@@ -1068,13 +1068,13 @@ defineExpose({
 .acc-note__text {
   flex: 1;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   line-height: 1.45;
   color: var(--dash-warn);
 }
 .acc-note__cta {
   flex: none;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   color: var(--dash-warn);
   text-decoration: underline;
@@ -1114,7 +1114,7 @@ defineExpose({
   background: var(--dash-surface);
 }
 .acc-toolbar__search :deep(.q-field__native) {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink);
 }
 .acc-toolbar__search :deep(.q-field__marginal) {
@@ -1136,7 +1136,7 @@ defineExpose({
   background: var(--dash-surface);
 }
 .acc-toolbar__filter :deep(.q-field__native) {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink);
   min-height: 34px;
   padding: 0;
@@ -1148,7 +1148,7 @@ defineExpose({
 
 .acc-toolbar__count {
   margin: 0 0 0 auto;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   white-space: nowrap;
 }
@@ -1178,7 +1178,7 @@ defineExpose({
 }
 
 .acc-foot__range {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   white-space: nowrap;
 }
@@ -1193,7 +1193,7 @@ defineExpose({
   background: var(--dash-surface);
 }
 .acc-foot__size :deep(.q-field__native) {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
   min-height: 32px;
   padding: 0;
