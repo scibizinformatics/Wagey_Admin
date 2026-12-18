@@ -176,7 +176,7 @@ const formatted = computed(() => formatTime(props.time, props.timezone, props.ti
   border-radius: var(--dash-r-sm);
   background: var(--dash-surface);
   font-family: inherit;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink-4);
   cursor: pointer;
@@ -246,7 +246,7 @@ const formatted = computed(() => formatTime(props.time, props.timezone, props.ti
 }
 
 .punch__source {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   white-space: nowrap;
 }
