@@ -95,7 +95,7 @@ function refuse(reason) {
  * Exported because the caller needs to measure the same element to decide whether
  * the grab cursor is honest.
  */
-const SCROLLPORT = '.q-table__middle, .dash-tskel'
+const SCROLLPORT = '.q-table__middle, .dash-tskel, .dash-sticky-table__scroll'
 
 export function resolveScrollport(container) {
   return container?.querySelector(SCROLLPORT) ?? container ?? null
