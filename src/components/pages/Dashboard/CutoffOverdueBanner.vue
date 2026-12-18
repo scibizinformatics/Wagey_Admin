@@ -75,7 +75,7 @@ defineEmits(['openCutoff'])
 
 .overdue__title {
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: #912018;
   letter-spacing: -0.006em;
@@ -83,7 +83,7 @@ defineEmits(['openCutoff'])
 
 .overdue__message {
   margin: 2px 0 0;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   line-height: 1.5;
   color: var(--dash-critical);
 }
