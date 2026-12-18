@@ -400,7 +400,7 @@ const statusChips = computed(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-good);
 }
 
@@ -412,7 +412,7 @@ const statusChips = computed(() => {
   padding: 10px 12px;
   border: 1px solid;
   border-radius: 9px;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   line-height: 1.45;
 }
 
@@ -447,7 +447,7 @@ const statusChips = computed(() => {
 .aud-grid dd {
   margin: 0;
   padding: 9px 12px;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   border-bottom: 1px solid var(--dash-line-soft);
 }
 
@@ -540,7 +540,7 @@ const statusChips = computed(() => {
 }
 
 .aud-trail__who {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
   line-height: 1.4;
@@ -548,7 +548,7 @@ const statusChips = computed(() => {
 
 .aud-trail__when {
   flex: none;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   font-variant-numeric: tabular-nums;
 }
@@ -569,7 +569,7 @@ const statusChips = computed(() => {
   padding: 2px 8px;
   border-radius: var(--dash-r-sm);
   background: var(--dash-sunken);
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
 }
 
@@ -581,7 +581,7 @@ const statusChips = computed(() => {
 }
 
 .aud-trail__pair-key {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   letter-spacing: 0;
   opacity: 0.75;
@@ -605,7 +605,7 @@ const statusChips = computed(() => {
   border: 1px solid var(--dash-line);
   border-radius: 9px;
   background: var(--dash-sunken);
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
 }
 
@@ -617,7 +617,7 @@ const statusChips = computed(() => {
 
 .aud-tz {
   margin: 0;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
 }
 
@@ -628,7 +628,7 @@ const statusChips = computed(() => {
   align-items: center;
   gap: 6px;
   padding-left: 4px;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-good);
 }
