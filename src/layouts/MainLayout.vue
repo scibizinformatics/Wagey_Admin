@@ -1584,11 +1584,14 @@ body.body--dark .workspace:hover {
   background: linear-gradient(to right, transparent, var(--shell-panel-bg) 65%);
 }
 
-/* The search sits just past the strip; the auto margin on the right cluster
-   then takes the remaining space, so the field stays where the reader can
-   reach it and the right cluster stays pinned to the bar's edge. */
+/* The free space sits between the company strip and the search, so the search
+   (inline field ≥1100px, icon trigger below) hugs the right cluster and reads
+   as part of the notification/account group. The strip shrinks and scrolls to
+   absorb the slack; the search and right cluster stay put. */
 .app-header__search {
   flex-shrink: 0;
+  margin-left: auto;
+  margin-right: 8px;
 }
 
 /* ── Right cluster ── */
@@ -1597,7 +1600,6 @@ body.body--dark .workspace:hover {
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
-  margin-left: auto;
 }
 
 .app-header__rule {
