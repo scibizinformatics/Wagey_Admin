@@ -20,7 +20,7 @@
       <!-- Built from the live `costCenterColumns`, so the placeholder shares the
            real table's columns, labels and alignment. -->
       <template v-if="loadingCostCenters">
-        <TableSkeleton :columns="costCenterColumns" />
+        <TableSkeleton :columns="costCenterColumns" :min-width="tableMinWidth" />
       </template>
       <template v-else-if="!filteredCostCenters.length">
         <div class="dash-empty">
@@ -39,7 +39,34 @@
           </p>
         </div>
       </template>
-      <template v-else>
+      <div
+        v-else
+        ref="scrollEl"
+        class="dash-sticky-table dash-scroll-x--reveal"
+        :class="{
+          'is-pannable': pannable,
+          'is-scrolling': scrolling,
+          'is-dragging': dragging,
+        }"
+        :style="{ '--dash-grid-min': `${tableMinWidth}px` }"
+        role="region"
+        aria-label="Cost centers table"
+        @pointerenter="measurePannable"
+        @pointerdown.capture="onPointerDown"
+        @pointermove="onPointerMove"
+        @pointerup="onPointerUp"
+        @pointercancel="onPointerCancel"
+        @scroll.passive.capture="onScroll"
+      >
+        <StickyTableHead
+          v-if="!loadingCostCenters"
+          :columns="costCenterColumns"
+          :scroll-left="headerScrollLeft"
+          :min-width="tableMinWidth"
+          :sort-by="sortBy"
+          :descending="descending"
+          @update:sort="onSort"
+        />
         <q-table
           :rows="filteredCostCenters"
           :columns="costCenterColumns"
@@ -47,24 +74,19 @@
           flat
           no-data-label="No cost centers found"
           wrap-cells
+          hide-header
           class="dash-qtable settings-table"
           hide-pagination
           :rows-per-page-options="[0]"
+          :pagination="tablePagination"
+          @update:pagination="onPaginationUpdate"
         >
-          <template v-slot:header>
-            <q-tr class="table-header-row">
-              <q-th class="table-header-cell">Name</q-th>
-              <q-th class="table-header-cell">Bank Accounts</q-th>
-              <q-th class="table-header-cell">Status</q-th>
-              <q-th class="table-header-cell actions-header">Actions</q-th>
-            </q-tr>
-          </template>
           <template v-slot:body="props">
             <q-tr class="table-body-row">
-              <q-td class="table-body-cell"
+              <q-td key="name" :props="props" class="table-body-cell"
                 ><span class="item-name">{{ props.row.name }}</span></q-td
               >
-              <q-td class="table-body-cell">
+              <q-td key="bank_accounts" :props="props" class="table-body-cell">
                 <div v-if="props.row.bank_accounts && props.row.bank_accounts.length">
                   <q-chip
                     v-for="(bank, idx) in props.row.bank_accounts.slice(0, 2)"
@@ -88,7 +110,7 @@
                 </div>
                 <span v-else class="text-grey-5">No bank accounts</span>
               </q-td>
-              <q-td class="table-body-cell">
+              <q-td key="is_active" :props="props" class="table-body-cell">
                 <div
                   :class="[
                     'status-badge',
@@ -98,7 +120,7 @@
                   {{ props.row.is_active ? 'Active' : 'Inactive' }}
                 </div>
               </q-td>
-              <q-td class="table-body-cell actions-cell">
+              <q-td key="actions" :props="props" class="table-body-cell actions-cell">
                 <q-btn flat round dense icon="more_horiz" class="action-menu-btn">
                   <q-menu anchor="bottom right" self="top right" class="action-dropdown">
                     <q-list dense style="min-width: 150px">
@@ -129,7 +151,7 @@
             </q-tr>
           </template>
         </q-table>
-      </template>
+      </div>
     </div>
 
     <q-dialog v-model="costCenterDialog" persistent>
@@ -181,11 +203,7 @@
             v-for="(bank, idx) in costCenterForm.bank_accounts"
             :key="idx"
             class="q-mb-md"
-            style="
-            border: 1px solid var(--dash-line);
-            border-radius: 10px;
-            padding: 14px 14px 8px;
-          "
+            style="border: 1px solid var(--dash-line); border-radius: 10px; padding: 14px 14px 8px"
           >
             <div class="row q-col-gutter-sm items-center q-mb-xs">
               <div class="col text-caption text-weight-medium text-grey-7">
@@ -279,6 +297,8 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
+import StickyTableHead from '@/components/common/StickyTableHead.vue'
+import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
 import { useAdminCostCenters } from '@/composables/admin/useAdminCostCenters'
 
 const props = defineProps({
@@ -301,18 +321,68 @@ const {
   deleteCostCenter,
 } = useAdminCostCenters()
 
-const costCenterColumns = ref([
-  { name: 'name', label: 'Name', field: 'name', align: 'left', sortable: true },
-  { name: 'bank_accounts', label: 'Bank Accounts', field: 'bank_accounts', align: 'left' },
-  { name: 'is_active', label: 'Status', field: 'is_active', align: 'center' },
-  { name: 'actions', label: 'Actions', field: 'actions', align: 'center' },
-])
+const costCenterColumns = ref(
+  withFluidColumnWidths([
+    { name: 'name', label: 'Name', field: 'name', align: 'left', width: 200, sortable: true },
+    {
+      name: 'bank_accounts',
+      label: 'Bank Accounts',
+      field: 'bank_accounts',
+      align: 'left',
+      width: 240,
+    },
+    { name: 'is_active', label: 'Status', field: 'is_active', align: 'center', width: 112 },
+    {
+      name: 'actions',
+      label: 'Actions',
+      field: 'actions',
+      align: 'center',
+      width: 56,
+      headerClasses: 'text-right',
+    },
+  ]),
+)
+
+const tableMinWidth = 620
 
 const filteredCostCenters = computed(() => {
   if (!props.searchQuery) return costCenters.value
   const q = props.searchQuery.toLowerCase()
   return costCenters.value.filter((c) => (c.name || '').toLowerCase().includes(q))
 })
+
+const sortBy = ref('')
+const descending = ref(false)
+
+const tablePagination = computed(() => ({
+  sortBy: sortBy.value || null,
+  descending: descending.value,
+  page: 1,
+  rowsPerPage: 0,
+}))
+
+function onSort({ sortBy: nextSortBy, descending: nextDescending }) {
+  sortBy.value = nextSortBy || ''
+  descending.value = Boolean(nextDescending)
+}
+
+function onPaginationUpdate(value) {
+  onSort({ sortBy: value?.sortBy || '', descending: value?.descending })
+}
+
+const {
+  scrollEl,
+  dragging,
+  scrolling,
+  pannable,
+  headerScrollLeft,
+  measurePannable,
+  onScroll,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+} = useStickyTable(() => [loadingCostCenters.value, filteredCostCenters.value.length])
 
 onMounted(fetchCostCenters)
 </script>
