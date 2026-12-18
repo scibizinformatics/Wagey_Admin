@@ -742,7 +742,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
 
 .aud-head__title {
   margin: 0;
-  font-size: 22px;
+  font-size: var(--wg-t-xl);
   font-weight: 600;
   letter-spacing: -0.025em;
   color: var(--dash-ink);
@@ -751,7 +751,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
 
 .aud-head__sub {
   margin: 3px 0 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-3);
 }
 
@@ -773,7 +773,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
   flex: 1;
   margin: 0;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-critical);
 }
 .aud-alert__btn {
@@ -801,7 +801,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
 }
 .aud-note__text {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-info);
 }
 
@@ -821,7 +821,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
 .aud-panel {
   /* Clipped so the last row and the footer cannot paint square over the
      panel's bottom radius. */
-  overflow: hidden;
+  overflow: clip;
 }
 
 /* ── Footer ── */
@@ -842,7 +842,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
 }
 
 .aud-foot__range {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   white-space: nowrap;
 }
@@ -857,7 +857,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
   background: var(--dash-surface);
 }
 .aud-foot__size :deep(.q-field__native) {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
   min-height: 32px;
   padding: 0;
