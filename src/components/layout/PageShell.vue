@@ -22,8 +22,10 @@ defineProps({
 </script>
 
 <style scoped>
+/* Transparent on purpose: the layout paints the canvas and its radial glow, and
+   an opaque page would cover the glow behind the cards. */
 .page-shell {
-  background: var(--dash-canvas);
+  background: transparent;
   min-height: 100vh;
   padding: 0;
 }
@@ -64,13 +66,13 @@ defineProps({
 
 @media (max-width: 1024px) {
   .page-shell-container {
-    padding: 14px;
+    padding: 16px;
   }
 }
 
 @media (max-width: 480px) {
   .page-shell-container {
-    padding: 10px;
+    padding: 16px;
   }
 }
 </style>
