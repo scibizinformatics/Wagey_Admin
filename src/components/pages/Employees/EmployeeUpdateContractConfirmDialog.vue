@@ -74,7 +74,7 @@ const employeeName = computed(() => {
 .confirm-note {
   margin-top: 10px;
   padding: 4px 0 0;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
 }
 </style>
