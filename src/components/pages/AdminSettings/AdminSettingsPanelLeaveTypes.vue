@@ -20,7 +20,7 @@
       <!-- Built from the live `columns`, so the placeholder shares the real
            table's columns, labels and alignment. -->
       <template v-if="loading">
-        <TableSkeleton :columns="columns" />
+        <TableSkeleton :columns="columns" :min-width="tableMinWidth" />
       </template>
       <template v-else-if="!filteredLeaveTypes.length">
         <!-- A header strip over an empty grid reads as a table that failed to
@@ -48,35 +48,52 @@
           />
         </div>
       </template>
-      <template v-else>
+      <div
+        v-else
+        ref="scrollEl"
+        class="dash-sticky-table dash-scroll-x--reveal"
+        :class="{
+          'is-pannable': pannable,
+          'is-scrolling': scrolling,
+          'is-dragging': dragging,
+        }"
+        :style="{ '--dash-grid-min': `${tableMinWidth}px` }"
+        role="region"
+        aria-label="Leave types table"
+        @pointerenter="measurePannable"
+        @pointerdown.capture="onPointerDown"
+        @pointermove="onPointerMove"
+        @pointerup="onPointerUp"
+        @pointercancel="onPointerCancel"
+        @scroll.passive.capture="onScroll"
+      >
+        <StickyTableHead
+          v-if="!loading"
+          :columns="columns"
+          :scroll-left="headerScrollLeft"
+          :min-width="tableMinWidth"
+        />
         <q-table
           :rows="filteredLeaveTypes"
           :columns="columns"
           row-key="id"
           flat
           wrap-cells
+          hide-header
           class="dash-qtable settings-table"
           hide-pagination
           :rows-per-page-options="[0]"
         >
-          <template v-slot:header>
-            <q-tr class="table-header-row">
-              <q-th class="table-header-cell">Leave type</q-th>
-              <q-th class="table-header-cell">Attributes</q-th>
-              <q-th class="table-header-cell">Settings</q-th>
-              <q-th class="table-header-cell actions-header">Actions</q-th>
-            </q-tr>
-          </template>
           <template v-slot:body="props">
             <q-tr class="table-body-row">
-              <q-td class="table-body-cell">
+              <q-td key="name" :props="props" class="table-body-cell">
                 <span class="item-name">{{ props.row.name }}</span>
                 <span v-if="props.row.description" class="lt-desc">{{
                   props.row.description
                 }}</span>
               </q-td>
 
-              <q-td class="table-body-cell">
+              <q-td key="attributes" :props="props" class="table-body-cell">
                 <div class="lt-chips">
                   <span
                     v-for="chip in attributesFor(props.row)"
@@ -90,7 +107,7 @@
 
               <!-- The policy count opens the dialog that changes it, so the
                    figure and the way to act on it are the same control. -->
-              <q-td class="table-body-cell">
+              <q-td key="policies" :props="props" class="table-body-cell">
                 <button
                   v-if="summaryFor(props.row).hasAny"
                   type="button"
@@ -116,7 +133,7 @@
                 </button>
               </q-td>
 
-              <q-td class="table-body-cell actions-cell">
+              <q-td key="actions" :props="props" class="table-body-cell actions-cell">
                 <q-btn flat round dense icon="more_horiz" class="action-menu-btn">
                   <q-menu anchor="bottom right" self="top right" class="action-dropdown">
                     <q-list dense style="min-width: 170px">
@@ -156,7 +173,7 @@
             </q-tr>
           </template>
         </q-table>
-      </template>
+      </div>
     </div>
 
     <!-- ── Add / edit ───────────────────────────────────────────────────────-->
@@ -316,8 +333,10 @@
  */
 import { computed, onMounted, ref, watch } from 'vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
+import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import LeaveTypePoliciesDialog from './LeaveTypePoliciesDialog.vue'
+import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
 import { buildLeavePolicyDeleteConfirm } from './leavePolicyConfirm.js'
 import { useAdminLeaveTypes } from '@/composables/admin/useAdminLeaveTypes'
 import { useAdminLeavePolicies } from '@/composables/admin/useAdminLeavePolicies'
@@ -367,12 +386,21 @@ const { departments, loading: loadingDepartments, fetchDepartments } = useAdminD
 
 const funderOptions = FUNDERS
 
-const columns = [
-  { name: 'name', label: 'Leave type', field: 'name', align: 'left' },
-  { name: 'attributes', label: 'Attributes', field: 'attributes', align: 'left' },
-  { name: 'policies', label: 'Settings', field: 'policies', align: 'left' },
-  { name: 'actions', label: 'Actions', field: 'actions', align: 'center' },
-]
+const columns = withFluidColumnWidths([
+  { name: 'name', label: 'Leave type', field: 'name', align: 'left', width: 240 },
+  { name: 'attributes', label: 'Attributes', field: 'attributes', align: 'left', width: 200 },
+  { name: 'policies', label: 'Settings', field: 'policies', align: 'left', width: 170 },
+  {
+    name: 'actions',
+    label: 'Actions',
+    field: 'actions',
+    align: 'center',
+    width: 56,
+    headerClasses: 'text-right',
+  },
+])
+
+const tableMinWidth = 680
 
 const behaviourToggles = [
   {
@@ -423,6 +451,20 @@ const filteredLeaveTypes = computed(() => {
       ),
   )
 })
+
+const {
+  scrollEl,
+  dragging,
+  scrolling,
+  pannable,
+  headerScrollLeft,
+  measurePannable,
+  onScroll,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+} = useStickyTable(() => [loading.value, filteredLeaveTypes.value.length])
 
 function attributesFor(type) {
   return leaveTypeAttributes(type)
@@ -562,7 +604,7 @@ onMounted(fetchLeaveTypes)
      column down. See `.pos-desc` in AdminSettingsPanelPositions.vue. */
   white-space: normal;
   margin-top: 2px;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   line-height: 1.35;
   color: var(--dash-ink-4);
   max-width: 320px;
@@ -583,7 +625,7 @@ onMounted(fetchLeaveTypes)
   padding: 2px 8px;
   border-radius: var(--dash-r-pill);
   border: 1px solid transparent;
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -634,13 +676,13 @@ onMounted(fetchLeaveTypes)
 }
 
 .lt-policy-primary {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
 }
 
 .lt-policy-secondary {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
 }
 
@@ -660,7 +702,7 @@ onMounted(fetchLeaveTypes)
   height: 34px;
   padding: 0 16px;
   border-radius: var(--dash-r-md);
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   text-transform: none;
 }
