@@ -1,8 +1,8 @@
 <template>
-  <q-layout view="LHh Lpr lFf">
+  <q-layout view="LHh Lpr lFf" class="shell-layout">
     <!-- ═══ Header ═══════════════════════════════════════════════════════════ -->
-    <q-header class="app-header">
-      <div class="app-header__inner">
+    <q-header class="app-header floating-header">
+      <div class="app-header__inner floating-header__bar">
         <q-btn
           flat
           dense
@@ -346,10 +346,10 @@
       v-model="leftDrawerOpen"
       show-if-above
       side="left"
-      class="app-nav"
-      :width="drawerWidth"
+      class="app-nav floating-drawer"
+      :width="289"
       :mini="isCollapsed"
-      :mini-width="72"
+      :mini-width="104"
       :breakpoint="0"
     >
       <div class="app-nav__brand" :class="{ 'app-nav__brand--mini': isCollapsed }">
@@ -372,12 +372,6 @@
         :class="{ 'app-nav__body--mini': isCollapsed }"
         aria-label="Main"
       >
-        <span
-          class="nav-indicator"
-          :class="{ 'is-ready': navIndicatorReady }"
-          :style="navIndicatorStyle"
-          aria-hidden="true"
-        />
         <div v-for="group in navGroups" :key="group.label" class="nav-group">
           <!-- Collapsed, the group labels go and the groups are separated by
                space alone — dividers would cut the rail into boxes. -->
@@ -417,7 +411,7 @@
          area scrolls vertically, and a box that scrolls on one axis cannot let
          a child overflow the other, so nothing inside the drawer can straddle
          its edge. Hence fixed positioning, with the one number it needs — the
-         rail's current width — handed to it from `railWidth`. -->
+         floating card's right edge — handed to it from `railEdge`. -->
     <q-btn
       v-if="canCollapse && leftDrawerOpen"
       unelevated
@@ -425,7 +419,7 @@
       round
       size="11px"
       class="app-nav__collapse"
-      :style="{ left: railWidth + 'px' }"
+      :style="{ left: railEdge + 'px' }"
       :icon="isCollapsed ? 'chevron_right' : 'chevron_left'"
       :aria-label="isCollapsed ? 'Expand navigation' : 'Collapse navigation'"
       @click="toggleMini"
@@ -519,8 +513,14 @@
       <!-- Re-key the page, not the shell, when the workspace changes. The
            sidebar and header stay mounted so the workspace indicator can
            animate, while the active page remounts and reloads its
-           company-scoped data exactly as the old full-page reload did. -->
-      <router-view :key="workspaceKey" />
+           company-scoped data exactly as the old full-page reload did.
+           The transition only animates opacity/transform (compositor-only)
+           and `out-in` keeps a single page in the DOM at a time. -->
+      <router-view v-slot="{ Component }">
+        <transition name="page" mode="out-in" appear>
+          <component :is="Component" :key="workspaceKey" />
+        </transition>
+      </router-view>
     </q-page-container>
   </q-layout>
 </template>
@@ -860,15 +860,6 @@ function notifTint(notif) {
   return NOTIF_TINTS[key] ?? 'var(--dash-neutral-mark)'
 }
 
-// Breakpoints: <768 mobile (overlay), 768-1024 tablet, 1025-1439 desktop, >=1440 large desktop
-const drawerWidth = computed(() => {
-  const w = $q.screen.width
-  if (w < 768) return 272
-  if (w <= 1024) return 240
-  if (w < 1440) return 264
-  return 284
-})
-
 // Wide enough for a title, a two-line reason and a chip without wrapping the
 // chip onto its own line; on a phone it takes almost the whole screen, because
 // a two-column drawer there would leave neither column readable.
@@ -900,10 +891,10 @@ const issueAriaLabel = computed(() => {
 // than merely disabled.
 const canCollapse = useIsTablet()
 
-// What the rail actually measures right now — the collapse handle is pinned to
-// this so it rides the drawer's edge instead of being re-derived per breakpoint
-// in CSS, which is what the previous floating control did.
-const railWidth = computed(() => (isCollapsed.value ? 72 : drawerWidth.value))
+// The collapse handle straddles the floating card's right edge, not the drawer
+// root's: the card is inset 16px by its margin, so 104px mini = 16 + 72 card +
+// 16 gap and 289px full = 16 + 257 card + 16 gap.
+const railEdge = computed(() => (isCollapsed.value ? 88 : 273))
 
 // `miniPref` is what the user asked for; `isCollapsed` is whether it currently
 // applies. Keeping the two separate means a tablet user who collapses the rail
@@ -925,11 +916,6 @@ const {
 } = useActiveIndicator(tabsWrapperRef, {
   selector: '.workspace--active',
   watchSources: [() => selectedCompany.value, () => companyOptions.value.length],
-})
-
-const { style: navIndicatorStyle, ready: navIndicatorReady } = useActiveIndicator(navBodyRef, {
-  selector: '.nav-item--active',
-  watchSources: [() => route.fullPath, () => isCollapsed.value, () => leftDrawerOpen.value],
 })
 
 // ─── Notification handlers ────────────────────────────────────────────────────
@@ -1264,23 +1250,48 @@ onUnmounted(() => {
   display: none;
 }
 
-/* ═══ Header ═══════════════════════════════════════════════════════════════
-   A hairline bottom border instead of a Material drop shadow. The shadow made
-   the bar look like it hovered over the page; the rule just separates them. */
-.app-header {
-  background: var(--dash-surface);
-  border-bottom: 1px solid var(--dash-line);
+/* ═══ Floating shell ═══════════════════════════════════════════════════════
+   The canvas paints behind the drawer, header and page, so the radial glow at
+   the top right shows through the 16px gaps rather than being covered by an
+   opaque page. .page-shell is transparent for the same reason. */
+.shell-layout {
+  background: var(--dash-canvas) var(--shell-canvas-glow) no-repeat;
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+
+/* ── Header ──
+   The header itself is only the glass container: its 16px top padding is part
+   of the measured height (see --header-h), so QPageContainer's offset already
+   leaves room for it. The bar sits inside and carries the card chrome.
+   It is capped at the same --dash-page-max column as `.page-shell-container`
+   and centred in the content area (right of the drawer), so its left and right
+   edges line up with the cards below at every width. The base width is the
+   ≥1440 gutter (24px each side → 48px); the media queries below narrow it for
+   the 18px and 16px steps so the bar always matches PageShell's padding. */
+.floating-header {
+  background: transparent;
+  border: 0;
   box-shadow: none;
   color: var(--dash-ink);
+  padding: 16px 0 0;
   z-index: 1001;
 }
 
-.app-header__inner {
+.floating-header__bar {
   display: flex;
   align-items: center;
-  gap: 14px;
-  height: var(--header-h);
-  padding: 0 18px;
+  justify-content: space-between;
+  width: calc(min(100%, var(--dash-page-max)) - 48px);
+  margin: 0 auto;
+  height: 64px;
+  padding: 0 14px;
+  border-radius: 20px;
+  background: var(--shell-panel-bg);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--shell-panel-border);
+  box-shadow: var(--shell-bar-shadow);
 }
 
 .app-header__menu {
@@ -1296,16 +1307,13 @@ onUnmounted(() => {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
   min-width: 0;
   max-width: 100%;
-  /* 4px, so the raised chip's drop shadow lands inside the track's own padding
-     box — a horizontal scroller clips its children at that edge, and 3px would
-     shave the outer ring of the shadow off. */
   padding: 4px;
-  border: 1px solid var(--dash-line);
-  border-radius: 10px;
-  background: var(--dash-n-100);
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background: transparent;
   overflow-x: auto;
   scroll-behavior: smooth;
   -webkit-overflow-scrolling: touch;
@@ -1313,10 +1321,10 @@ onUnmounted(() => {
   scroll-snap-type: x mandatory;
 }
 
-/* Selection is one surface that slides between workspace segments. It sits
-   behind the buttons (which stay the interactive, focusable elements) and is
-   positioned in the strip's scroll-content coordinates so it travels with the
-   row when the strip scrolls. */
+/* Selection is one surface that slides between workspace segments — the tab
+   pill. It sits behind the buttons (which stay the interactive, focusable
+   elements) and is positioned in the strip's scroll-content coordinates so it
+   travels with the row when the strip scrolls. */
 .workspaces__indicator {
   position: absolute;
   top: 0;
@@ -1324,9 +1332,9 @@ onUnmounted(() => {
   z-index: 0;
   width: var(--indicator-width);
   height: var(--indicator-height);
-  border-radius: 7px;
-  background: var(--dash-workspace-active-bg);
-  box-shadow: var(--dash-shadow-sm);
+  border-radius: 12px;
+  background: var(--shell-tab-active-bg);
+  box-shadow: var(--shell-nav-active-ring);
   opacity: var(--indicator-opacity);
   pointer-events: none;
   transform: translate3d(var(--indicator-x), var(--indicator-y), 0);
@@ -1349,11 +1357,12 @@ onUnmounted(() => {
   flex-shrink: 0;
   scroll-snap-align: start;
   max-width: 180px;
-  padding: 4px 10px;
+  height: 40px;
+  padding: 0 14px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 12px;
   background: transparent;
-  color: var(--dash-ink-3);
+  color: var(--shell-tab-ink);
   font-size: var(--wg-t-sm);
   font-weight: 500;
   font-family: inherit;
@@ -1367,34 +1376,17 @@ onUnmounted(() => {
     box-shadow var(--dash-fast) var(--dash-ease);
 }
 
-/* Hairline between neighbours, carried on the right-hand segment of each pair.
-   It retracts around the raised chip and around whatever is hovered, so a
-   divider never runs into an edge that already separates. */
-.workspace + .workspace::before {
-  content: '';
-  position: absolute;
-  left: -2px;
-  top: 5px;
-  bottom: 5px;
-  width: 1px;
-  background: var(--dash-n-300);
-  transition: opacity var(--dash-fast) var(--dash-ease);
-}
-.workspace--active::before,
-.workspace--active + .workspace::before,
-.workspace:hover::before,
-.workspace:hover + .workspace::before {
-  opacity: 0;
-}
-
 .workspace:hover {
-  background: var(--dash-hover);
-  color: var(--dash-ink);
+  background: var(--shell-nav-hover);
+  color: var(--shell-tab-active-bg);
+}
+body.body--dark .workspace:hover {
+  color: #fff;
 }
 .workspace:focus-visible {
   outline: none;
   box-shadow:
-    0 0 0 2px var(--dash-n-100),
+    0 0 0 2px transparent,
     0 0 0 4px var(--dash-accent-ring);
 }
 
@@ -1404,7 +1396,7 @@ onUnmounted(() => {
 .workspace--active,
 .workspace--active:hover {
   background: transparent;
-  color: var(--dash-workspace-active-ink);
+  color: var(--shell-tab-active-ink);
 }
 
 .workspace--loading {
@@ -1426,12 +1418,12 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--dash-n-200);
+  background: var(--dash-n-100);
   color: var(--dash-ink-3);
 }
 .workspace--active .workspace__logo--fallback {
   background: rgba(255, 255, 255, 0.16);
-  color: var(--dash-workspace-active-ink);
+  color: var(--shell-tab-active-ink);
 }
 
 .workspace__name {
@@ -1451,7 +1443,7 @@ onUnmounted(() => {
   margin-left: -28px;
   flex-shrink: 0;
   pointer-events: none;
-  background: linear-gradient(to right, transparent, var(--dash-n-100) 65%);
+  background: linear-gradient(to right, transparent, var(--shell-panel-bg) 65%);
 }
 
 /* ── Right cluster ── */
@@ -1766,21 +1758,12 @@ onUnmounted(() => {
 }
 
 /* ═══ Navigation rail ══════════════════════════════════════════════════════ */
-.app-nav {
-  overflow-x: hidden;
-}
-/* The navy is unchanged; what sits on top of it is not. A cool wash falls from
-   the masthead and the floor darkens slightly, so the rail has a light source
-   instead of being one flat fill, and the brand blue bleeds a few hundred
-   pixels down from the top rather than stopping at the tile. All of it is far
-   below the threshold where it would read as a second colour — Quasar paints
-   `background-color` here itself, so these are layered as images over it. */
-.app-nav :deep(.q-drawer__content) {
-  display: flex;
-  flex-direction: column;
-  overflow-x: hidden;
-  border-right: 1px solid var(--nav-line);
-}
+/* The floating card itself (margin, radius, background, border, shadow and
+   the flex column that pins the brand above the scrolling list) is painted by
+   the unscoped `.q-drawer__content.floating-drawer` block at the bottom of
+   this file. Quasar moves the `class` attribute onto `.q-drawer__content`,
+   outside this component's scope, so a scoped `:deep` rule here would never
+   match. This file only lays out what goes inside the card. */
 
 /* The needs-attention drawer is the same surface as the rail, on the other
    edge. It shares the wash below rather than inventing a second navy, so the
@@ -1796,7 +1779,6 @@ onUnmounted(() => {
   border-left: 1px solid var(--nav-line);
 }
 
-.app-nav :deep(.q-drawer__content),
 .issues-drawer :deep(.q-drawer__content) {
   background-image: var(--nav-wash, none);
 }
@@ -1903,7 +1885,7 @@ body.body--dark .app-nav__mark img {
    look like a button you can hit — a bare chevron tucked inside the masthead
    reads as decoration at that size.
 
-   `left` comes from `railWidth` in the script and is nudged back by half the
+   `left` comes from `railEdge` in the script and is nudged back by half the
    disc; `top` is half the header's height, which is where the masthead's own
    centre line falls, so the handle lines up with the wordmark beside it. Both
    axes are then corrected by the translate. It is the only saturated thing on
@@ -2090,7 +2072,7 @@ body.body--dark .app-nav__mark img {
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 12px 12px 8px;
+  padding: 12px 0 8px;
 }
 /* Collapsed, the rail is a single centred column of glyphs. */
 .app-nav__body--mini {
@@ -2098,55 +2080,6 @@ body.body--dark .app-nav__mark img {
   display: flex;
   flex-direction: column;
   align-items: center;
-}
-
-/* The selected row's wash and gutter bar move as one surface. Its geometry is
-   measured from the active `.nav-item`, so both the expanded row and the
-   collapsed disc are covered without re-deriving sizes here. The bar sits in
-   the rail's gutter (the 12px/14px offsets below resolve to the drawer edge). */
-.nav-indicator {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 0;
-  box-sizing: border-box;
-  width: var(--indicator-width);
-  height: var(--indicator-height);
-  border-radius: var(--dash-r-lg);
-  background: var(--nav-indicator-bg, var(--nav-accent-soft));
-  border: 1px solid var(--nav-indicator-border, transparent);
-  box-shadow: var(--nav-indicator-shadow, none);
-  -webkit-backdrop-filter: var(--nav-indicator-blur, none);
-  backdrop-filter: var(--nav-indicator-blur, none);
-  opacity: var(--indicator-opacity);
-  pointer-events: none;
-  transform: translate3d(var(--indicator-x), var(--indicator-y), 0);
-  will-change: transform, width, height;
-}
-.nav-indicator.is-ready {
-  transition:
-    transform var(--dash-slow) var(--dash-ease),
-    width var(--dash-slow) var(--dash-ease),
-    height var(--dash-slow) var(--dash-ease),
-    opacity var(--dash-fast) var(--dash-ease);
-}
-.nav-indicator::before {
-  content: '';
-  position: absolute;
-  left: -12px;
-  top: 50%;
-  transform: translateY(-50%);
-  height: 20px;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: var(--nav-indicator-bar, var(--nav-accent));
-}
-.app-nav__body--mini .nav-indicator {
-  border-radius: var(--dash-r-pill);
-}
-.app-nav__body--mini .nav-indicator::before {
-  left: -14px;
-  height: 22px;
 }
 
 /* The gap between groups is the rail's main height budget: five of them at the
@@ -2172,13 +2105,14 @@ body.body--dark .app-nav__mark img {
    worth of height across the rail without the labels reading as cramped —
    they sit closer to the items they name, which is the pairing that matters. */
 .nav-group__label {
-  margin: 0 0 3px;
-  padding: 0 11px;
+  margin: 0 0 4px;
+  padding: 0 18px;
   font-size: var(--wg-t-2xs);
   line-height: 1.25;
   font-weight: 600;
-  letter-spacing: 0.004em;
-  color: var(--nav-ink-3);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--shell-nav-group-ink);
   white-space: nowrap;
 }
 
@@ -2194,26 +2128,26 @@ body.body--dark .app-nav__mark img {
 }
 
 /* ── Items ──────────────────────────────────────────────────────────────────
-   Selection is carried by the icon (outlined when inactive, filled when active,
-   see navIcon()), the label going white and semibold, and a blue bar pinned to
-   the row's left edge. There is still no highlight block behind the active item
-   — the bar marks the row without painting a shape around it, so the rail stays
-   quiet. Hover is the only thing that draws a surface. */
+   Selection is the row itself: a filled, hairline-ringed block with the icon
+   (outlined when inactive, filled when active — see navIcon()) and label both
+   in white, the label stepping up to semibold. Hover is a whisper of wash. */
 .nav-item {
   position: relative;
   z-index: 1;
   display: flex;
   align-items: center;
   gap: 12px;
-  width: 100%;
-  min-height: 34px;
-  padding: 6px 11px;
-  margin-bottom: 1px;
+  width: calc(100% - 16px);
+  min-height: 38px;
+  padding: 6px 12px;
+  margin: 0 8px 2px;
+  box-sizing: border-box;
   border: none;
   background: transparent;
-  border-radius: var(--dash-r-lg);
-  color: var(--nav-ink-2);
+  border-radius: 12px;
+  color: var(--shell-nav-ink);
   font-family: inherit;
+  font-size: var(--wg-t-sm);
   text-decoration: none;
   cursor: pointer;
   transition:
@@ -2222,52 +2156,44 @@ body.body--dark .app-nav__mark img {
 }
 
 /* Collapsed: a circular hit area, so the hover surface is a disc centred on the
-   glyph rather than a wide rounded rectangle in a 72px rail.
+   glyph rather than a wide rounded rectangle in a 72px card.
 
-   Held at 44px even though the glyph inside is only 19px. Collapsing is offered
-   at 1024px and below only, which is exactly where the rail is being touched rather
-   than clicked, so this is the one place in the shell where the target should
-   not shrink with its icon. */
+   Held at 44px even though the glyph inside is only 19px: collapsing is offered
+   at tablet width and below, where the rail is being touched rather than
+   clicked. */
 .nav-item--mini {
   width: 44px;
   height: 44px;
   min-height: 0;
   padding: 0;
-  /* The 44px target below is deliberate and stays; the gap between targets is
-     what gives. Collapsed, twelve discs at the old 4px were the tallest the
-     rail ever gets — taller than the expanded list — so this is the state that
-     overflows first on a short screen. */
-  margin-bottom: 2px;
+  margin: 0 auto 2px;
   gap: 0;
   justify-content: center;
-  border-radius: var(--dash-r-pill);
+  border-radius: 12px;
 }
 
 .nav-item:hover {
-  background: var(--nav-hover);
-  color: var(--nav-ink);
+  background: var(--shell-nav-hover);
+  color: var(--dash-ink);
 }
 
-/* The selected row's wash and gutter bar live on `.nav-indicator`; the row
-   itself stays transparent so the single indicator can travel between rows. */
-.nav-item--active {
-  background: transparent;
-  color: var(--nav-active-ink, var(--nav-ink));
-}
+/* Selection is the row itself — no travelling indicator: the active row paints
+   its own fill and hairline ring, which stays put in both expanded and
+   collapsed forms. */
+.nav-item--active,
 .nav-item--active:hover {
-  background: var(--nav-active-hover, transparent);
+  background: var(--shell-nav-active-bg);
+  color: var(--shell-nav-active-ink);
+  box-shadow: var(--shell-nav-active-ring);
 }
-/* Active glyphs take the accent; the label stays white, so the row is marked
-   twice without either signal getting loud. */
+/* Active glyphs take the same ink as the label so the row reads as one block. */
 .nav-item--active .nav-item__icon {
-  color: var(--nav-active-icon, #a9c4ff);
+  color: var(--shell-nav-active-ink);
 }
 
 .nav-item:focus-visible {
   outline: none;
-  box-shadow:
-    0 0 0 2px var(--nav-bg),
-    0 0 0 4px var(--nav-ring);
+  box-shadow: 0 0 0 2px var(--dash-accent-ring);
 }
 
 /* Idle glyphs sit a step below their labels, so a scan of the rail reads as a
@@ -2275,16 +2201,20 @@ body.body--dark .app-nav__mark img {
    Hover and selection bring them back up. */
 .nav-item__icon {
   flex-shrink: 0;
-  color: var(--nav-ink-3);
-  transition: color var(--dash-fast) var(--dash-ease);
+  color: inherit;
+  opacity: 0.85;
+  transition:
+    color var(--dash-fast) var(--dash-ease),
+    opacity var(--dash-fast) var(--dash-ease);
 }
 .nav-item:hover .nav-item__icon {
-  color: var(--nav-ink-2);
+  opacity: 1;
 }
 /* Beats the hover rule above, which would otherwise dim an active row's glyph
    on the way past it. */
 .nav-item--active:hover .nav-item__icon {
-  color: var(--nav-active-icon, #a9c4ff);
+  color: var(--shell-nav-active-ink);
+  opacity: 1;
 }
 
 .nav-item__label {
@@ -2325,7 +2255,7 @@ body.body--dark .app-nav__mark img {
   }
   .nav-item {
     min-height: 38px;
-    padding: 7px 11px;
+    padding: 7px 12px;
   }
 }
 
@@ -2664,30 +2594,25 @@ body.body--dark .app-nav__mark img {
 
 /* ═══ Responsive ═══════════════════════════════════════════════════════════ */
 @media (max-width: 1024px) {
-  .app-header__inner {
+  /* The rail stays in layout at this width, so the bar follows the same 16px
+     gutters as `.page-shell-container` inside the offset content area. */
+  .floating-header__bar {
+    width: calc(100% - 32px);
     gap: 10px;
     padding: 0 12px;
   }
   .workspace {
     max-width: 148px;
     font-size: var(--wg-t-xs);
-    padding: 4px 9px;
+    padding: 0 10px;
     gap: 6px;
   }
   .app-nav__body {
-    padding: 10px 10px 6px;
+    padding: 10px 0 6px;
   }
-  /* One step under the desktop values, not over them. These used to be 10px and
-     36px against a desktop 18px and 38px, which put the tablet rail's rows
-     *taller* than the desktop's once the desktop tightened — the narrower
-     breakpoint has less height to spend, not more. */
   .nav-group {
     margin-bottom: 9px;
   }
-  /* One step tighter again on tablet, with the masthead scaled to match so the
-     size relationship between the two holds at every width. */
-  /* The same axis one step down: a 24px mark is 26.2px wide, so 16px of padding
-     puts its centre at 29.1px against the tablet icon column's 29.5px. */
   .app-nav__brand {
     gap: 10px;
     padding: 0 14px 0 16px;
@@ -2700,11 +2625,6 @@ body.body--dark .app-nav__mark img {
   }
   .app-nav__tagline {
     font-size: var(--wg-t-2xs);
-  }
-  .nav-item {
-    min-height: 32px;
-    padding: 5px 10px;
-    gap: 11px;
   }
   .nav-item__label {
     font-size: var(--wg-t-xs);
@@ -2721,6 +2641,39 @@ body.body--dark .app-nav__mark img {
   }
   .account {
     padding: 3px;
+  }
+}
+
+/* Under 768 the bar carries only the menu button, the company strip and the
+   avatar: the alert bell and the theme switch would crowd the strip out. */
+@media (max-width: 767px) {
+  .app-header__right .icon-btn,
+  .app-header__right .theme-switch {
+    display: none;
+  }
+  .floating-header__bar {
+    padding: 0 10px;
+  }
+}
+
+/* The bar follows the same column ladder as `.page-shell-container`, so its
+   left/right edges land on the cards' edges at every width:
+   - 1025–1439: page padding 18px → bar is the column minus 36px;
+   - 1440–1919: page padding 24px → bar is the column minus 48px;
+   - 1920–2399: both are capped at 1920 → bar is the column minus 48px;
+   - ≥2400:     both are capped at 2200 → bar is the column minus 48px. */
+@media (min-width: 1025px) and (max-width: 1439px) {
+  .floating-header__bar {
+    width: calc(min(100%, var(--dash-page-max)) - 36px);
+  }
+}
+@media (min-width: 1440px) {
+  .floating-header__bar {
+    width: calc(min(100%, var(--dash-page-max)) - 48px);
+    padding: 0 16px;
+  }
+  .workspace {
+    max-width: 200px;
   }
 }
 
@@ -2780,5 +2733,75 @@ body.body--dark .app-nav__mark img {
   height: auto;
   max-height: 70vh;
   max-height: 70dvh;
+}
+
+/* ── Floating navigation drawer ──────────────────────────────────────────────
+   Unscoped for the same reason as the drawer rules above: Quasar renders the
+   `<aside class="q-drawer">` itself, and — importantly — moves the `class`
+   passed to `<q-drawer class="app-nav floating-drawer">` onto the inner
+   `.q-drawer__content` div, not onto the aside. So every selector here targets
+   `.q-drawer__content.floating-drawer` and matches the element that actually
+   carries the class; targeting `.floating-drawer.q-drawer` would never match.
+
+   Two things Quasar does that would break the card if left alone:
+   1. `.q-drawer__content` carries the `fit` class, whose width/height are
+      `100% !important` — the card's inset and `calc(100% - 32px)` size have to
+      beat that with `!important` or the margin pushes the card out of view.
+   2. `.q-drawer__content` also gets Quasar's `scroll` class (overflow: auto).
+      The inner `.app-nav__body` owns the scrolling, so the outer box only
+      clips the rounded corners and lays out as a flex column so the body can
+      take the remaining height. */
+.q-drawer--left:has(> .q-drawer__content.floating-drawer) {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.q-drawer__content.floating-drawer {
+  display: flex;
+  flex-direction: column;
+  width: auto !important;
+  height: calc(100% - 32px) !important;
+  margin: 16px;
+  box-sizing: border-box;
+  padding-top: 0;
+  border-radius: 16px;
+  background: var(--shell-panel-bg);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--shell-panel-border);
+  box-shadow: var(--shell-panel-shadow);
+  overflow: hidden;
+}
+
+/* ── Page transition ─────────────────────────────────────────────────────────
+   Unscoped because the transition classes land on the routed page's root
+   element, which lives outside this component's template scope. Opacity and
+   transform only — both compositor-only, so swapping pages never triggers
+   layout or paint work. `out-in` keeps one page in the DOM during a swap. */
+.page-enter-active {
+  transition:
+    opacity 150ms linear,
+    transform 180ms var(--dash-ease);
+}
+.page-leave-active {
+  transition:
+    opacity 90ms linear,
+    transform 90ms var(--dash-ease);
+}
+.page-enter-from {
+  opacity: 0;
+  transform: translate3d(0, 6px, 0);
+}
+.page-leave-to {
+  opacity: 0;
+  transform: translate3d(0, -3px, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter-active,
+  .page-leave-active {
+    transition-duration: 0.01ms;
+  }
 }
 </style>
