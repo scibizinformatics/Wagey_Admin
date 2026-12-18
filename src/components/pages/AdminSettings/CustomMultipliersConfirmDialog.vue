@@ -101,7 +101,7 @@ defineEmits(['update:modelValue', 'confirm'])
 <style scoped>
 .cmc__lede {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   line-height: 1.55;
   color: var(--dash-ink-2);
 }
@@ -120,7 +120,7 @@ defineEmits(['update:modelValue', 'confirm'])
   border-radius: var(--dash-r-pill);
   background: var(--dash-n-100);
   color: var(--dash-ink-3);
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -149,7 +149,7 @@ defineEmits(['update:modelValue', 'confirm'])
 
 .cmc__name {
   min-width: 0;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
 }
 
@@ -162,7 +162,7 @@ defineEmits(['update:modelValue', 'confirm'])
 }
 
 .cmc__was {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-4);
   text-decoration: line-through;
 }
@@ -172,7 +172,7 @@ defineEmits(['update:modelValue', 'confirm'])
 }
 
 .cmc__now {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
 }
@@ -191,7 +191,7 @@ defineEmits(['update:modelValue', 'confirm'])
   border-radius: var(--dash-r-md);
   background: var(--dash-warn-bg);
   color: var(--dash-warn);
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   line-height: 1.5;
 }
 .cmc__note .q-icon {
