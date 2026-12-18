@@ -188,7 +188,7 @@ const summaryRows = computed(() => [
 <style scoped>
 .apc__lede {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   line-height: 1.55;
   color: var(--dash-ink-2);
 }
@@ -221,13 +221,13 @@ const summaryRows = computed(() => [
 
 .apc__label {
   flex: none;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
 }
 
 .apc__value {
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
   text-align: right;
@@ -252,7 +252,7 @@ const summaryRows = computed(() => [
   border-radius: var(--dash-r-md);
   background: var(--dash-warn-bg);
   color: var(--dash-warn);
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   line-height: 1.5;
 }
 .apc__note .q-icon {
