@@ -2,7 +2,7 @@
   <div class="stat">
     <div class="stat__head">
       <span class="dash-swatch stat__mark" :style="{ background: markColor }" />
-      <p class="dash-eyebrow stat__label" :title="label">{{ label }}</p>
+      <p class="dash-eyebrow stat__label">{{ label }}</p>
       <q-icon :name="icon" size="15px" class="stat__icon" />
     </div>
 
@@ -20,6 +20,10 @@
         {{ sub }}
       </p>
     </div>
+
+    <q-tooltip anchor="top middle" self="bottom middle" :offset="[0, 6]" :delay="200">
+      {{ label }}
+    </q-tooltip>
   </div>
 </template>
 
