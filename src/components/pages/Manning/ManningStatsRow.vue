@@ -208,7 +208,7 @@ const tiles = computed(() => {
 }
 
 .man-stat__label {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   min-width: 0;
   overflow: hidden;
@@ -223,7 +223,7 @@ const tiles = computed(() => {
 }
 
 .man-stat__value {
-  font-size: 19px;
+  font-size: var(--wg-t-lg);
   font-weight: 600;
   letter-spacing: -0.022em;
   line-height: 1.15;
@@ -244,7 +244,7 @@ const tiles = computed(() => {
 }
 
 .man-stat__foot {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   overflow: hidden;
   text-overflow: ellipsis;
