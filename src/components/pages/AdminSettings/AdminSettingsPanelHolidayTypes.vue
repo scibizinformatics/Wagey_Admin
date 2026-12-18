@@ -20,7 +20,7 @@
       <!-- Built from the live `columns`, so the placeholder shares the real
            table's columns, labels and alignment. -->
       <template v-if="loading">
-        <TableSkeleton :columns="columns" />
+        <TableSkeleton :columns="columns" :min-width="tableMinWidth" />
       </template>
       <template v-else-if="!filteredHolidayTypes.length">
         <div class="dash-empty ht-empty">
@@ -45,29 +45,45 @@
           />
         </div>
       </template>
-      <template v-else>
+      <div
+        v-else
+        ref="scrollEl"
+        class="dash-sticky-table dash-scroll-x--reveal"
+        :class="{
+          'is-pannable': pannable,
+          'is-scrolling': scrolling,
+          'is-dragging': dragging,
+        }"
+        :style="{ '--dash-grid-min': `${tableMinWidth}px` }"
+        role="region"
+        aria-label="Holiday types table"
+        @pointerenter="measurePannable"
+        @pointerdown.capture="onPointerDown"
+        @pointermove="onPointerMove"
+        @pointerup="onPointerUp"
+        @pointercancel="onPointerCancel"
+        @scroll.passive.capture="onScroll"
+      >
+        <StickyTableHead
+          v-if="!loading"
+          :columns="columns"
+          :scroll-left="headerScrollLeft"
+          :min-width="tableMinWidth"
+        />
         <q-table
           :rows="filteredHolidayTypes"
           :columns="columns"
           row-key="id"
           flat
           wrap-cells
+          hide-header
           class="dash-qtable settings-table"
           hide-pagination
           :rows-per-page-options="[0]"
         >
-          <template v-slot:header>
-            <q-tr class="table-header-row">
-              <q-th class="table-header-cell">Holiday type</q-th>
-              <q-th class="table-header-cell">Code</q-th>
-              <q-th class="table-header-cell">Auto generation</q-th>
-              <q-th class="table-header-cell">Leave sources</q-th>
-              <q-th class="table-header-cell actions-header">Actions</q-th>
-            </q-tr>
-          </template>
           <template v-slot:body="props">
             <q-tr class="table-body-row">
-              <q-td class="table-body-cell">
+              <q-td key="name" :props="props" class="table-body-cell">
                 <span class="item-name">{{ props.row.name }}</span>
                 <span v-if="props.row.description" class="ht-desc">{{
                   props.row.description
@@ -76,11 +92,11 @@
 
               <!-- The code is what a Holiday names to attach itself, so it is
                    set in the same face it is typed in elsewhere. -->
-              <q-td class="table-body-cell">
+              <q-td key="code" :props="props" class="table-body-cell">
                 <code class="ht-code">{{ props.row.code || '—' }}</code>
               </q-td>
 
-              <q-td class="table-body-cell">
+              <q-td key="auto" :props="props" class="table-body-cell">
                 <span
                   class="status-badge"
                   :class="`ht-auto--${autoApplyFor(props.row).key}`"
@@ -92,7 +108,7 @@
 
               <!-- The chain itself, not a count: which leave is tried first is
                    the fact somebody opens this table to check. -->
-              <q-td class="table-body-cell">
+              <q-td key="sources" :props="props" class="table-body-cell">
                 <button
                   type="button"
                   class="ht-chain-cell"
@@ -107,7 +123,7 @@
                 </button>
               </q-td>
 
-              <q-td class="table-body-cell actions-cell">
+              <q-td key="actions" :props="props" class="table-body-cell actions-cell">
                 <q-btn flat round dense icon="more_horiz" class="action-menu-btn">
                   <q-menu anchor="bottom right" self="top right" class="action-dropdown">
                     <q-list dense style="min-width: 170px">
@@ -149,7 +165,7 @@
             </q-tr>
           </template>
         </q-table>
-      </template>
+      </div>
     </div>
 
     <!-- ── Add / edit ───────────────────────────────────────────────────────-->
@@ -404,8 +420,10 @@
  */
 import { computed, onMounted, ref, watch } from 'vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
+import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import HolidayTypePoliciesDialog from './HolidayTypePoliciesDialog.vue'
+import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
 import { buildHolidayPolicyRemoveConfirm, buildHolidayTypeDeleteConfirm } from './holidayConfirm.js'
 import { useAdminHolidayTypes } from '@/composables/admin/useAdminHolidayTypes'
 import { useAdminHolidayPolicies } from '@/composables/admin/useAdminHolidayPolicies'
@@ -461,13 +479,22 @@ const { leaveTypes, loading: loadingLeaveTypes, fetchLeaveTypes } = useAdminLeav
 
 const codeSuggestions = HOLIDAY_CODE_SUGGESTIONS
 
-const columns = [
-  { name: 'name', label: 'Holiday type', field: 'name', align: 'left' },
-  { name: 'code', label: 'Code', field: 'code', align: 'left' },
-  { name: 'auto', label: 'Auto generation', field: 'auto', align: 'left' },
-  { name: 'sources', label: 'Leave sources', field: 'sources', align: 'left' },
-  { name: 'actions', label: 'Actions', field: 'actions', align: 'center' },
-]
+const columns = withFluidColumnWidths([
+  { name: 'name', label: 'Holiday type', field: 'name', align: 'left', width: 240 },
+  { name: 'code', label: 'Code', field: 'code', align: 'left', width: 110 },
+  { name: 'auto', label: 'Auto generation', field: 'auto', align: 'left', width: 160 },
+  { name: 'sources', label: 'Leave sources', field: 'sources', align: 'left', width: 190 },
+  {
+    name: 'actions',
+    label: 'Actions',
+    field: 'actions',
+    align: 'center',
+    width: 56,
+    headerClasses: 'text-right',
+  },
+])
+
+const tableMinWidth = 760
 
 // ─── Table ──────────────────────────────────────────────────────────────────
 
@@ -482,6 +509,20 @@ const filteredHolidayTypes = computed(() => {
       type.policies.some((policy) => (policy.leaveTypeName || '').toLowerCase().includes(query)),
   )
 })
+
+const {
+  scrollEl,
+  dragging,
+  scrolling,
+  pannable,
+  headerScrollLeft,
+  measurePannable,
+  onScroll,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+} = useStickyTable(() => [loading.value, filteredHolidayTypes.value.length])
 
 function autoApplyFor(type) {
   return autoApplyState(type)
@@ -741,7 +782,7 @@ onMounted(fetchHolidayTypes)
      column down. See `.pos-desc` in AdminSettingsPanelPositions.vue. */
   white-space: normal;
   margin-top: 2px;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   line-height: 1.35;
   color: var(--dash-ink-4);
   max-width: 300px;
@@ -753,7 +794,7 @@ onMounted(fetchHolidayTypes)
   background: var(--dash-n-50);
   border: 1px solid var(--dash-line);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-2);
 }
 
@@ -808,7 +849,7 @@ onMounted(fetchHolidayTypes)
 }
 
 .ht-chain-primary {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
   overflow: hidden;
@@ -817,7 +858,7 @@ onMounted(fetchHolidayTypes)
 }
 
 .ht-chain-secondary {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
 }
 
@@ -833,7 +874,7 @@ onMounted(fetchHolidayTypes)
 /* ── Auto generation mode ─────────────────────────────────────────────────── */
 .ht-mode-intro {
   margin: 0 0 8px;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   line-height: 1.45;
   color: var(--dash-ink-4);
 }
@@ -891,14 +932,14 @@ onMounted(fetchHolidayTypes)
 }
 
 .ht-mode__label {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   line-height: 1.35;
   color: var(--dash-ink);
 }
 
 .ht-mode__desc {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   line-height: 1.45;
   color: var(--dash-ink-3);
 }
@@ -916,7 +957,7 @@ onMounted(fetchHolidayTypes)
   background: var(--dash-warn-bg);
   border: 1px solid var(--dash-warn-line);
   border-radius: var(--dash-r-md);
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   line-height: 1.45;
   color: var(--dash-warn);
 }
@@ -939,7 +980,7 @@ onMounted(fetchHolidayTypes)
   border: 1px solid var(--dash-line);
   border-radius: var(--dash-r-pill);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-3);
   cursor: pointer;
 }
@@ -957,7 +998,7 @@ onMounted(fetchHolidayTypes)
 
 .ht-hint {
   margin: 0;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   line-height: 1.45;
   color: var(--dash-ink-4);
 }
@@ -971,7 +1012,7 @@ onMounted(fetchHolidayTypes)
   height: 34px;
   padding: 0 16px;
   border-radius: var(--dash-r-md);
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   text-transform: none;
 }
