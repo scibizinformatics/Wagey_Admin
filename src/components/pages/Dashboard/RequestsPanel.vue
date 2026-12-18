@@ -76,7 +76,7 @@ const subtitle = computed(() => {
 .req__label {
   flex: 1;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-2);
   white-space: nowrap;
   overflow: hidden;
