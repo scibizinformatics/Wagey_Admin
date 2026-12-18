@@ -88,7 +88,7 @@
       <!-- Built from the live `columns`, so the placeholder shares the real
            table's columns, labels and alignment. -->
       <template v-if="loading || loadingTypes">
-        <TableSkeleton :columns="columns" />
+        <TableSkeleton :columns="columns" :min-width="componentsMinWidth" />
       </template>
       <template v-else-if="!filteredBrackets.length">
         <div class="dash-empty cb-empty">
@@ -113,31 +113,45 @@
           />
         </div>
       </template>
-      <template v-else>
+      <div
+        v-else
+        ref="scrollEl"
+        class="dash-sticky-table dash-scroll-x--reveal"
+        :class="{
+          'is-pannable': pannable,
+          'is-scrolling': scrolling,
+          'is-dragging': dragging,
+        }"
+        :style="{ '--dash-grid-min': `${componentsMinWidth}px` }"
+        role="region"
+        aria-label="Contribution components table"
+        @pointerenter="measurePannable"
+        @pointerdown.capture="onPointerDown"
+        @pointermove="onPointerMove"
+        @pointerup="onPointerUp"
+        @pointercancel="onPointerCancel"
+        @scroll.passive.capture="onScroll"
+      >
+        <StickyTableHead
+          v-if="!loading && !loadingTypes"
+          :columns="columns"
+          :scroll-left="headerScrollLeft"
+          :min-width="componentsMinWidth"
+        />
         <q-table
           :rows="filteredBrackets"
           :columns="columns"
           row-key="id"
           flat
           wrap-cells
+          hide-header
           class="dash-qtable settings-table cb-table"
           hide-pagination
           :rows-per-page-options="[0]"
         >
-          <template v-slot:header>
-            <q-tr class="table-header-row">
-              <q-th class="table-header-cell">Component</q-th>
-              <q-th class="table-header-cell">Type</q-th>
-              <q-th class="table-header-cell cb-num">Employee share</q-th>
-              <q-th class="table-header-cell cb-num">Employer share</q-th>
-              <q-th class="table-header-cell">Effective</q-th>
-              <q-th class="table-header-cell">Status</q-th>
-              <q-th class="table-header-cell actions-header">Actions</q-th>
-            </q-tr>
-          </template>
           <template v-slot:body="props">
             <q-tr class="table-body-row">
-              <q-td class="table-body-cell">
+              <q-td key="component" :props="props" class="table-body-cell">
                 <span class="item-name">{{ bracketTitle(props.row) }}</span>
                 <span v-if="props.row.name" class="cb-range">
                   {{ bracketRangeLabel(props.row) }}
@@ -150,7 +164,7 @@
                    for subcategories. A row created before the type requirement
                    may still carry none, so this cell also says "Unassigned" and
                    offers the way to fix it. -->
-              <q-td class="table-body-cell">
+              <q-td key="type" :props="props" class="table-body-cell">
                 <button
                   type="button"
                   class="cb-type-cell"
@@ -166,11 +180,17 @@
                 </button>
               </q-td>
 
-              <q-td class="table-body-cell cb-num">{{ employeeShareLabel(props.row) }}</q-td>
-              <q-td class="table-body-cell cb-num">{{ employerShareLabel(props.row) }}</q-td>
-              <q-td class="table-body-cell">{{ bracketEffectiveLabel(props.row) }}</q-td>
+              <q-td key="employee" :props="props" class="table-body-cell cb-num">{{
+                employeeShareLabel(props.row)
+              }}</q-td>
+              <q-td key="employer" :props="props" class="table-body-cell cb-num">{{
+                employerShareLabel(props.row)
+              }}</q-td>
+              <q-td key="effective" :props="props" class="table-body-cell">{{
+                bracketEffectiveLabel(props.row)
+              }}</q-td>
 
-              <q-td class="table-body-cell">
+              <q-td key="status" :props="props" class="table-body-cell">
                 <span
                   :class="[
                     'status-badge',
@@ -181,7 +201,7 @@
                 </span>
               </q-td>
 
-              <q-td class="table-body-cell actions-cell">
+              <q-td key="actions" :props="props" class="table-body-cell actions-cell">
                 <q-btn flat round dense icon="more_horiz" class="action-menu-btn">
                   <q-menu anchor="bottom right" self="top right" class="action-dropdown">
                     <q-list dense style="min-width: 190px">
@@ -228,7 +248,7 @@
             </q-tr>
           </template>
         </q-table>
-      </template>
+      </div>
     </div>
 
     <!-- ── Employee accounts ──────────────────────────────────────────────────
@@ -238,7 +258,7 @@
          the record of what was used before, not a row that never existed. -->
     <div v-else class="modern-table-container">
       <template v-if="loadingAccounts">
-        <TableSkeleton :columns="accountColumns" />
+        <TableSkeleton :columns="accountColumns" :min-width="accountMinWidth" />
       </template>
       <template v-else-if="!filteredAccounts.length">
         <div class="dash-empty cb-empty">
@@ -265,30 +285,45 @@
           />
         </div>
       </template>
-      <template v-else>
+      <div
+        v-else
+        ref="scrollElAccounts"
+        class="dash-sticky-table dash-scroll-x--reveal"
+        :class="{
+          'is-pannable': accountsPannable,
+          'is-scrolling': accountsScrolling,
+          'is-dragging': accountsDragging,
+        }"
+        :style="{ '--dash-grid-min': `${accountMinWidth}px` }"
+        role="region"
+        aria-label="Employee contribution accounts table"
+        @pointerenter="accountsMeasurePannable"
+        @pointerdown.capture="accountsOnPointerDown"
+        @pointermove="accountsOnPointerMove"
+        @pointerup="accountsOnPointerUp"
+        @pointercancel="accountsOnPointerCancel"
+        @scroll.passive.capture="accountsOnScroll"
+      >
+        <StickyTableHead
+          v-if="!loadingAccounts"
+          :columns="accountColumns"
+          :scroll-left="accountsHeaderScrollLeft"
+          :min-width="accountMinWidth"
+        />
         <q-table
           :rows="filteredAccounts"
           :columns="accountColumns"
           row-key="id"
           flat
           wrap-cells
+          hide-header
           class="dash-qtable settings-table cb-table"
           hide-pagination
           :rows-per-page-options="[0]"
         >
-          <template v-slot:header>
-            <q-tr class="table-header-row">
-              <q-th class="table-header-cell">Employee</q-th>
-              <q-th class="table-header-cell">Type</q-th>
-              <q-th class="table-header-cell">Account number</q-th>
-              <q-th class="table-header-cell">Added</q-th>
-              <q-th class="table-header-cell">Status</q-th>
-              <q-th class="table-header-cell actions-header">Actions</q-th>
-            </q-tr>
-          </template>
           <template v-slot:body="props">
             <q-tr class="table-body-row">
-              <q-td class="table-body-cell">
+              <q-td key="employee" :props="props" class="table-body-cell">
                 <button
                   type="button"
                   class="cb-employee-cell"
@@ -299,20 +334,22 @@
                 </button>
               </q-td>
 
-              <q-td class="table-body-cell">
+              <q-td key="type" :props="props" class="table-body-cell">
                 <span class="cb-type-name">{{ accountTypeFor(props.row) }}</span>
                 <span v-if="accountTypeCodeFor(props.row)" class="cb-type-code">
                   {{ accountTypeCodeFor(props.row) }}
                 </span>
               </q-td>
 
-              <q-td class="table-body-cell">
+              <q-td key="number" :props="props" class="table-body-cell">
                 <code class="cb-account-number">{{ props.row.accountNumber }}</code>
               </q-td>
 
-              <q-td class="table-body-cell">{{ accountCreatedLabel(props.row) }}</q-td>
+              <q-td key="created" :props="props" class="table-body-cell">{{
+                accountCreatedLabel(props.row)
+              }}</q-td>
 
-              <q-td class="table-body-cell">
+              <q-td key="status" :props="props" class="table-body-cell">
                 <span
                   :class="[
                     'status-badge',
@@ -323,7 +360,7 @@
                 </span>
               </q-td>
 
-              <q-td class="table-body-cell actions-cell">
+              <q-td key="actions" :props="props" class="table-body-cell actions-cell">
                 <q-btn flat round dense icon="more_horiz" class="action-menu-btn">
                   <q-menu anchor="bottom right" self="top right" class="action-dropdown">
                     <q-list dense style="min-width: 200px">
@@ -369,7 +406,7 @@
             </q-tr>
           </template>
         </q-table>
-      </template>
+      </div>
     </div>
 
     <ContributionBracketDialog
@@ -475,8 +512,10 @@
  */
 import { computed, onMounted, ref, watch } from 'vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
+import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import ContributionAccountDialog from './ContributionAccountDialog.vue'
+import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
 import ContributionAccountHistoryDialog from './ContributionAccountHistoryDialog.vue'
 import ContributionBracketDialog from './ContributionBracketDialog.vue'
 import ContributionTypesDialog from './ContributionTypesDialog.vue'
@@ -582,24 +621,56 @@ async function ensureRoster() {
   }
 }
 
-const columns = [
-  { name: 'component', label: 'Component', field: 'name', align: 'left' },
-  { name: 'type', label: 'Type', field: 'type', align: 'left' },
-  { name: 'employee', label: 'Employee share', field: 'employee', align: 'right' },
-  { name: 'employer', label: 'Employer share', field: 'employer', align: 'right' },
-  { name: 'effective', label: 'Effective', field: 'effectiveDate', align: 'left' },
-  { name: 'status', label: 'Status', field: 'isActive', align: 'left' },
-  { name: 'actions', label: 'Actions', field: 'actions', align: 'center' },
-]
+const columns = withFluidColumnWidths([
+  { name: 'component', label: 'Component', field: 'name', align: 'left', width: 230 },
+  { name: 'type', label: 'Type', field: 'type', align: 'left', width: 170 },
+  {
+    name: 'employee',
+    label: 'Employee share',
+    field: 'employee',
+    align: 'right',
+    width: 120,
+    headerClasses: 'text-right',
+  },
+  {
+    name: 'employer',
+    label: 'Employer share',
+    field: 'employer',
+    align: 'right',
+    width: 120,
+    headerClasses: 'text-right',
+  },
+  { name: 'effective', label: 'Effective', field: 'effectiveDate', align: 'left', width: 140 },
+  { name: 'status', label: 'Status', field: 'isActive', align: 'left', width: 100 },
+  {
+    name: 'actions',
+    label: 'Actions',
+    field: 'actions',
+    align: 'center',
+    width: 56,
+    headerClasses: 'text-right',
+  },
+])
 
-const accountColumns = [
-  { name: 'employee', label: 'Employee', field: 'employeeName', align: 'left' },
-  { name: 'type', label: 'Type', field: 'typeId', align: 'left' },
-  { name: 'number', label: 'Account number', field: 'accountNumber', align: 'left' },
-  { name: 'created', label: 'Added', field: 'createdAt', align: 'left' },
-  { name: 'status', label: 'Status', field: 'isActive', align: 'left' },
-  { name: 'actions', label: 'Actions', field: 'actions', align: 'center' },
-]
+const componentsMinWidth = 940
+
+const accountColumns = withFluidColumnWidths([
+  { name: 'employee', label: 'Employee', field: 'employeeName', align: 'left', width: 210 },
+  { name: 'type', label: 'Type', field: 'typeId', align: 'left', width: 170 },
+  { name: 'number', label: 'Account number', field: 'accountNumber', align: 'left', width: 170 },
+  { name: 'created', label: 'Added', field: 'createdAt', align: 'left', width: 130 },
+  { name: 'status', label: 'Status', field: 'isActive', align: 'left', width: 100 },
+  {
+    name: 'actions',
+    label: 'Actions',
+    field: 'actions',
+    align: 'center',
+    width: 56,
+    headerClasses: 'text-right',
+  },
+])
+
+const accountMinWidth = 840
 
 // ─── Views ──────────────────────────────────────────────────────────────────
 
@@ -783,6 +854,39 @@ const filteredAccounts = computed(() => {
 
   return sortContributionAccounts(rows)
 })
+
+const {
+  scrollEl,
+  dragging,
+  scrolling,
+  pannable,
+  headerScrollLeft,
+  measurePannable,
+  onScroll,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+} = useStickyTable(() => [
+  view.value,
+  loading.value,
+  loadingTypes.value,
+  filteredBrackets.value.length,
+])
+
+const {
+  scrollEl: scrollElAccounts,
+  dragging: accountsDragging,
+  scrolling: accountsScrolling,
+  pannable: accountsPannable,
+  headerScrollLeft: accountsHeaderScrollLeft,
+  measurePannable: accountsMeasurePannable,
+  onScroll: accountsOnScroll,
+  onPointerDown: accountsOnPointerDown,
+  onPointerMove: accountsOnPointerMove,
+  onPointerUp: accountsOnPointerUp,
+  onPointerCancel: accountsOnPointerCancel,
+} = useStickyTable(() => [view.value, loadingAccounts.value, filteredAccounts.value.length])
 
 // ─── Component dialog ───────────────────────────────────────────────────────
 
@@ -1184,7 +1288,7 @@ onMounted(() => {
   border-radius: var(--dash-r-sm) !important;
   background: transparent !important;
   color: var(--dash-ink-3) !important;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   text-transform: none;
   box-shadow: none;
@@ -1193,7 +1297,7 @@ onMounted(() => {
 
 .cb-view-toggle :deep(.q-btn .q-icon) {
   margin-right: 5px;
-  font-size: 15px;
+  font-size: var(--wg-t-base);
   color: var(--dash-ink-4);
 }
 
@@ -1263,7 +1367,7 @@ onMounted(() => {
 
 .cb-filter :deep(.q-field__native),
 .cb-filter :deep(.q-field__input) {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink);
 }
 
@@ -1279,7 +1383,7 @@ onMounted(() => {
   border-radius: var(--dash-r-md) !important;
   background: var(--dash-surface) !important;
   color: var(--dash-ink-2) !important;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   text-transform: none;
   white-space: nowrap;
@@ -1305,7 +1409,7 @@ onMounted(() => {
 .cb-range {
   display: block;
   margin-top: 2px;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   line-height: 1.35;
   color: var(--dash-ink-4);
   font-variant-numeric: tabular-nums;
@@ -1339,7 +1443,7 @@ onMounted(() => {
 }
 
 .cb-type-name {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
   line-height: 1.3;
@@ -1347,7 +1451,7 @@ onMounted(() => {
 
 .cb-type-code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
 }
 
@@ -1380,7 +1484,7 @@ onMounted(() => {
   border-radius: var(--dash-r-sm);
   background: var(--dash-n-50);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
   white-space: nowrap;
 }
@@ -1394,7 +1498,7 @@ onMounted(() => {
   height: 34px;
   padding: 0 16px;
   border-radius: var(--dash-r-md);
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   text-transform: none;
 }
