@@ -44,7 +44,7 @@ const pct = computed(() =>
 }
 
 .frac__text {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
