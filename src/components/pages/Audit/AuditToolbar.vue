@@ -450,7 +450,7 @@ const rangeReadout = computed(() => {
   background: var(--dash-surface);
 }
 .aud-search :deep(.q-field__native) {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink);
 }
 .aud-search :deep(.q-field__marginal) {
@@ -473,7 +473,7 @@ const rangeReadout = computed(() => {
   background: var(--dash-surface);
 }
 .aud-source :deep(.q-field__native) {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   color: var(--dash-ink);
   min-height: 34px;
@@ -498,7 +498,7 @@ const rangeReadout = computed(() => {
   background: var(--dash-surface);
 }
 .aud-filter :deep(.q-field__native) {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink);
   min-height: 34px;
   padding: 0;
@@ -522,7 +522,7 @@ const rangeReadout = computed(() => {
   background: var(--dash-surface);
 }
 .aud-employee :deep(.q-field__native) {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink);
   min-height: 34px;
@@ -533,7 +533,7 @@ const rangeReadout = computed(() => {
   color: var(--dash-ink-4);
 }
 .aud-employee__empty {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
 }
 
@@ -569,7 +569,7 @@ const rangeReadout = computed(() => {
 
 .aud-range__title {
   margin: 0 0 8px;
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -588,7 +588,7 @@ const rangeReadout = computed(() => {
   border: 1px solid var(--dash-line);
   border-radius: var(--dash-r-pill);
   background: var(--dash-surface);
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   font-weight: 500;
   color: var(--dash-ink-2);
   cursor: pointer;
@@ -627,7 +627,7 @@ const rangeReadout = computed(() => {
 }
 
 .aud-range__read {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-3);
   font-variant-numeric: tabular-nums;
 }
@@ -639,7 +639,7 @@ const rangeReadout = computed(() => {
 /* ── Count + refresh ── */
 .aud-toolbar__count {
   margin-left: auto;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   white-space: nowrap;
 }
