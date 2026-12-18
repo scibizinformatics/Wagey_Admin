@@ -52,7 +52,7 @@ const displayLabel = computed(() => {
 
 <style scoped>
 .pill--md {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   padding: 4px 11px 4px 9px;
 }
 
