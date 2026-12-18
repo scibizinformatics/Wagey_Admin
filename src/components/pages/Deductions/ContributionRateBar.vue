@@ -80,7 +80,7 @@ const tone = computed(() => collectedTone(props.pct))
   }
   .rate__label {
     min-width: 40px;
-    font-size: 11.5px;
+    font-size: var(--wg-t-2xs);
   }
 }
 </style>
