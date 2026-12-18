@@ -270,7 +270,7 @@ const lastCheckedLabel = computed(() => {
   align-items: center;
   gap: 6px;
   margin: 0 0 5px;
-  font-size: 10px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -291,7 +291,7 @@ const lastCheckedLabel = computed(() => {
 
 .issues__title {
   margin: 0;
-  font-size: 19px;
+  font-size: var(--wg-t-lg);
   font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.2;
@@ -301,7 +301,7 @@ const lastCheckedLabel = computed(() => {
 .issues__sub {
   margin: 5px 0 0;
   max-width: 300px;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   line-height: 1.45;
   color: var(--nav-ink-2);
 }
@@ -345,7 +345,7 @@ const lastCheckedLabel = computed(() => {
   overflow-y: auto;
   padding: 14px 16px 18px;
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+  scrollbar-color: var(--dash-line-strong) transparent;
 }
 
 .issues__body::-webkit-scrollbar {
@@ -354,7 +354,7 @@ const lastCheckedLabel = computed(() => {
 
 .issues__body::-webkit-scrollbar-thumb {
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.18);
+  background: var(--dash-line-strong);
 }
 
 /* ── Failed checks ─────────────────────────────────────────────────────── */
@@ -362,17 +362,17 @@ const lastCheckedLabel = computed(() => {
   margin-bottom: 12px;
   padding: 10px 11px;
   border-radius: 8px;
-  border: 1px solid rgba(240, 68, 56, 0.34);
-  background: rgba(194, 47, 36, 0.16);
+  border: 1px solid var(--dash-critical-line);
+  background: var(--dash-critical-bg);
 }
 
 .issues__errors-head {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
-  color: #ffd7d3;
+  color: var(--dash-critical);
 }
 
 .issues__errors-head .q-icon {
@@ -382,7 +382,7 @@ const lastCheckedLabel = computed(() => {
 
 .issues__error-retry {
   margin-left: auto;
-  color: #ffd7d3;
+  color: var(--dash-critical);
   font-weight: 600;
 }
 
@@ -400,7 +400,7 @@ const lastCheckedLabel = computed(() => {
   flex-direction: column;
   gap: 2px;
   padding-left: 25px;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   line-height: 1.4;
 }
 
@@ -440,7 +440,7 @@ const lastCheckedLabel = computed(() => {
   align-items: center;
   gap: 7px;
   min-width: 0;
-  font-size: 10.5px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -455,9 +455,9 @@ const lastCheckedLabel = computed(() => {
   height: 20px;
   padding: 0 7px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--nav-active);
   color: var(--nav-ink-2);
-  font-size: 10.5px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -500,7 +500,7 @@ const lastCheckedLabel = computed(() => {
   width: 30px;
   height: 30px;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--nav-active);
   color: var(--nav-ink-2);
   align-self: start;
 }
@@ -531,7 +531,7 @@ const lastCheckedLabel = computed(() => {
 .issues__item-title {
   overflow: hidden;
   color: var(--nav-ink);
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   line-height: 1.3;
   text-overflow: ellipsis;
@@ -542,7 +542,7 @@ const lastCheckedLabel = computed(() => {
   display: -webkit-box;
   overflow: hidden;
   color: var(--nav-ink-2);
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   line-height: 1.4;
   word-break: break-word;
   -webkit-box-orient: vertical;
@@ -575,7 +575,7 @@ const lastCheckedLabel = computed(() => {
   background: transparent;
   color: var(--nav-accent);
   font-family: inherit;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   text-align: left;
   cursor: pointer;
@@ -614,7 +614,7 @@ const lastCheckedLabel = computed(() => {
 .issues__empty-title {
   margin: 3px 0 0;
   color: var(--nav-ink);
-  font-size: 14px;
+  font-size: var(--wg-t-base);
   font-weight: 600;
 }
 
@@ -622,7 +622,7 @@ const lastCheckedLabel = computed(() => {
   max-width: 230px;
   margin: 0;
   color: var(--nav-ink-2);
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   line-height: 1.45;
 }
 
@@ -644,7 +644,7 @@ const lastCheckedLabel = computed(() => {
   width: 30px;
   height: 30px;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--dash-n-100);
 }
 
 .issues__skeleton-lines {
@@ -659,7 +659,7 @@ const lastCheckedLabel = computed(() => {
   width: 64%;
   height: 9px;
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.09);
+  background: var(--dash-n-200);
   animation: issues-pulse 1.4s ease-in-out infinite;
 }
 
@@ -694,7 +694,7 @@ const lastCheckedLabel = computed(() => {
   border-top: 1px solid var(--nav-line);
   background: rgba(0, 0, 0, 0.12);
   color: var(--nav-ink-3);
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
 }
 
 .issues__stamp {
@@ -710,7 +710,7 @@ const lastCheckedLabel = computed(() => {
   background: transparent;
   color: var(--nav-ink-2);
   font-family: inherit;
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   cursor: pointer;
 }
