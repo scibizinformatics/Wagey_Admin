@@ -34,9 +34,12 @@
       <DisbursementStatRow :tiles="statTiles" :loading="loading" />
 
       <DisbursementTableCard
+        :columns="columns"
         v-model:search="searchTerm"
         v-model:page="page"
         v-model:page-size="pageSize"
+        :sort-by="sortBy"
+        :descending="descending"
         title="Payment summary"
         :total="filteredData.length"
         :page-size-options="pageSizeOptions"
@@ -45,6 +48,7 @@
         search-placeholder="Search employee, method or status"
         unit-label="employee"
         unit-label-plural="employees"
+        @update:sort="onSort"
       >
         <!-- Both actions beside search rather than below the table. -->
         <template #actions>
@@ -76,6 +80,7 @@
           v-if="loading"
           :columns="columns"
           :rows="pageSize"
+          :min-width="TABLE_MIN_WIDTH"
           aria-label="Loading payment summary"
           wrap-class="dash-page-body"
         />
@@ -109,6 +114,7 @@
           row-key="id"
           flat
           hide-pagination
+          hide-header
         >
           <template #body-cell-employee="props">
             <q-td :props="props">
@@ -197,6 +203,7 @@ import PageShell from 'src/components/layout/PageShell.vue'
 import DisbursementStepShell from 'src/components/pages/Payroll/DisbursementStepShell.vue'
 import DisbursementStatRow from 'src/components/pages/Payroll/DisbursementStatRow.vue'
 import DisbursementTableCard from 'src/components/pages/Payroll/DisbursementTableCard.vue'
+import { resolveFluidColumns } from 'src/composables/useStickyTable'
 import { useDisbursementApi } from 'src/composables/disbursement/useDisbursementApi'
 import { usePayoutGroupIdentity } from 'src/composables/disbursement/usePayoutGroupIdentity'
 import { useDisbursementViewState } from 'src/composables/page/useDisbursementViewState'
@@ -204,6 +211,7 @@ import { avatarFor, buildEmployeeNameIndex } from 'src/composables/utils/employe
 import { formatDateTime } from 'src/composables/utils/format'
 import { useEmployees } from 'src/composables/page/useEmployees'
 import { useLoadedToast } from 'src/composables/useLoadedToast'
+import { sortRowsByColumn } from 'src/composables/utils/tableSort'
 
 const route = useRoute()
 const router = useRouter()
@@ -226,6 +234,8 @@ const loading = ref(true)
 const completion = ref(null)
 const employees = ref([])
 const searchTerm = ref('')
+const sortBy = ref('')
+const descending = ref(false)
 const page = ref(1)
 const pageSize = ref(10)
 const pageSizeOptions = [10, 20, 50]
@@ -239,22 +249,25 @@ const { restoreScroll } = useDisbursementViewState(`complete:${groupId}`, {
 })
 
 const columns = [
-  { name: 'employee', label: 'Employee', field: 'employee', align: 'left', sortable: true },
-  { name: 'position', label: 'Position', field: 'position', align: 'left', sortable: true },
-  { name: 'payment_method', label: 'Method', field: 'payment_method', align: 'left' },
-  { name: 'reference_no', label: 'Reference', field: 'reference_no', align: 'left' },
+  { name: 'employee', label: 'Employee', field: 'employee', align: 'left', sortable: true, minWidth: 240 },
+  { name: 'position', label: 'Position', field: 'position', align: 'left', sortable: true, minWidth: 180 },
+  { name: 'payment_method', label: 'Method', field: 'payment_method', align: 'left', minWidth: 120 },
+  { name: 'reference_no', label: 'Reference', field: 'reference_no', align: 'left', minWidth: 140 },
   {
     name: 'net_pay',
     label: 'Net pay',
     field: 'net_pay',
     align: 'right',
     sortable: true,
+    minWidth: 130,
     format: (v) => `\u20B1${parseFloat(v || 0).toLocaleString('en-PH')}`,
   },
-  { name: 'status', label: 'Status', field: 'status', align: 'left', sortable: true },
-  { name: 'released_on', label: 'Released', field: 'released_on', align: 'left' },
-  { name: 'received_by', label: 'Received by', field: 'received_by', align: 'left' },
+  { name: 'status', label: 'Status', field: 'status', align: 'left', sortable: true, minWidth: 130 },
+  { name: 'released_on', label: 'Released', field: 'released_on', align: 'left', minWidth: 160 },
+  { name: 'received_by', label: 'Received by', field: 'received_by', align: 'left', minWidth: 160 },
 ]
+
+const TABLE_MIN_WIDTH = resolveFluidColumns(columns)
 
 // The resolved run first: `pgi_status` in the query is a snapshot from whenever
 // the list page last loaded, so on a refresh it can name a step the run has long
@@ -401,10 +414,22 @@ const filteredData = computed(() => {
   })
 })
 
+// The detached header replaces QTable's own sortable header, so the full
+// filtered list is sorted here before it is sliced into the visible page.
+const sortedData = computed(() =>
+  sortRowsByColumn(filteredData.value, columns, sortBy.value, descending.value),
+)
+
+function onSort({ sortBy: nextSortBy, descending: nextDescending }) {
+  sortBy.value = nextSortBy || ''
+  descending.value = Boolean(nextDescending)
+  page.value = 1
+}
+
 const paginatedData = computed(() => {
-  if (!filteredData.value) return []
+  if (!sortedData.value) return []
   const start = (page.value - 1) * pageSize.value
-  return filteredData.value.slice(start, start + pageSize.value)
+  return sortedData.value.slice(start, start + pageSize.value)
 })
 
 // A remembered page can outrun a list that shrank while the tab was elsewhere —
@@ -460,7 +485,7 @@ onMounted(async () => {
   border-radius: var(--dash-r-md);
   background: var(--dash-brand);
   color: #fff;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   box-shadow: var(--dash-shadow-xs);
 }
@@ -472,7 +497,7 @@ onMounted(async () => {
   height: 34px;
   padding: 0 11px;
   border-radius: var(--dash-r-md);
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink-2);
 }
@@ -503,7 +528,7 @@ onMounted(async () => {
 
 .done__title {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--wg-t-base);
   font-weight: 600;
   letter-spacing: -0.012em;
   color: var(--dash-good);
@@ -511,7 +536,7 @@ onMounted(async () => {
 
 .done__sub {
   margin: 2px 0 0;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-good);
 }
 
@@ -523,12 +548,12 @@ onMounted(async () => {
 }
 
 .done__total-label {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-good);
 }
 
 .done__total-value {
-  font-size: 22px;
+  font-size: var(--wg-t-xl);
   font-weight: 600;
   letter-spacing: -0.025em;
   color: var(--dash-good);
@@ -566,12 +591,12 @@ onMounted(async () => {
   object-fit: cover;
 }
 .identity-initials {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   color: #fff;
 }
 .identity-name {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
   white-space: nowrap;
@@ -600,7 +625,7 @@ onMounted(async () => {
   min-height: 32px;
   padding: 0 9px;
   border-radius: var(--dash-r-sm);
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
 }
 .disb-popup .q-item:hover {
