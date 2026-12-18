@@ -20,7 +20,7 @@
       <!-- Built from the live `columns`, so the placeholder shares the real
            table's columns, labels and alignment. -->
       <template v-if="loading">
-        <TableSkeleton :columns="columns" />
+        <TableSkeleton :columns="columns" :min-width="tableMinWidth" />
       </template>
       <template v-else-if="!filteredCategories.length">
         <!-- A header strip over an empty grid reads as a table that failed to
@@ -48,28 +48,45 @@
           />
         </div>
       </template>
-      <template v-else>
+      <div
+        v-else
+        ref="scrollEl"
+        class="dash-sticky-table dash-scroll-x--reveal"
+        :class="{
+          'is-pannable': pannable,
+          'is-scrolling': scrolling,
+          'is-dragging': dragging,
+        }"
+        :style="{ '--dash-grid-min': `${tableMinWidth}px` }"
+        role="region"
+        aria-label="Compensable time categories table"
+        @pointerenter="measurePannable"
+        @pointerdown.capture="onPointerDown"
+        @pointermove="onPointerMove"
+        @pointerup="onPointerUp"
+        @pointercancel="onPointerCancel"
+        @scroll.passive.capture="onScroll"
+      >
+        <StickyTableHead
+          v-if="!loading"
+          :columns="columns"
+          :scroll-left="headerScrollLeft"
+          :min-width="tableMinWidth"
+        />
         <q-table
           :rows="filteredCategories"
           :columns="columns"
           row-key="id"
           flat
           wrap-cells
+          hide-header
           class="dash-qtable settings-table"
           hide-pagination
           :rows-per-page-options="[0]"
         >
-          <template v-slot:header>
-            <q-tr class="table-header-row">
-              <q-th class="table-header-cell">Category</q-th>
-              <q-th class="table-header-cell">Subcategories</q-th>
-              <q-th class="table-header-cell">Status</q-th>
-              <q-th class="table-header-cell actions-header">Actions</q-th>
-            </q-tr>
-          </template>
           <template v-slot:body="props">
             <q-tr class="table-body-row">
-              <q-td class="table-body-cell">
+              <q-td key="name" :props="props" class="table-body-cell">
                 <span class="item-name">{{ props.row.name }}</span>
                 <span v-if="props.row.description" class="ct-desc">
                   {{ props.row.description }}
@@ -79,7 +96,7 @@
               <!-- The figure and the way to act on it are the same control, so
                    an admin can open a category's subcategories from the row
                    without hunting the menu for it. -->
-              <q-td class="table-body-cell">
+              <q-td key="subcategories" :props="props" class="table-body-cell">
                 <button
                   type="button"
                   class="ct-subs-cell"
@@ -91,7 +108,7 @@
                 </button>
               </q-td>
 
-              <q-td class="table-body-cell">
+              <q-td key="status" :props="props" class="table-body-cell">
                 <span
                   :class="[
                     'status-badge',
@@ -102,7 +119,7 @@
                 </span>
               </q-td>
 
-              <q-td class="table-body-cell actions-cell">
+              <q-td key="actions" :props="props" class="table-body-cell actions-cell">
                 <q-btn flat round dense icon="more_horiz" class="action-menu-btn">
                   <q-menu anchor="bottom right" self="top right" class="action-dropdown">
                     <q-list dense style="min-width: 180px">
@@ -149,7 +166,7 @@
             </q-tr>
           </template>
         </q-table>
-      </template>
+      </div>
     </div>
 
     <!-- ── Add / edit category ────────────────────────────────────────────────
@@ -274,7 +291,9 @@
  */
 import { computed, onMounted, ref, watch } from 'vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
+import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import CompensableSubcategoriesDialog from './CompensableSubcategoriesDialog.vue'
+import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
 import { useAdminCompensableCategories } from '@/composables/admin/useAdminCompensableCategories'
 import { useAdminCompensableSubcategories } from '@/composables/admin/useAdminCompensableSubcategories'
 import { useAllowances } from '@/composables/page/useAllowances'
@@ -313,12 +332,27 @@ const {
 
 const { allowanceTypes, loading: loadingAllowanceTypes, fetchAllowanceTypes } = useAllowances()
 
-const columns = [
-  { name: 'name', label: 'Category', field: 'name', align: 'left' },
-  { name: 'subcategories', label: 'Subcategories', field: 'subcategories', align: 'left' },
-  { name: 'status', label: 'Status', field: 'isActive', align: 'left' },
-  { name: 'actions', label: 'Actions', field: 'actions', align: 'center' },
-]
+const columns = withFluidColumnWidths([
+  { name: 'name', label: 'Category', field: 'name', align: 'left', width: 250 },
+  {
+    name: 'subcategories',
+    label: 'Subcategories',
+    field: 'subcategories',
+    align: 'left',
+    width: 200,
+  },
+  { name: 'status', label: 'Status', field: 'isActive', align: 'left', width: 114 },
+  {
+    name: 'actions',
+    label: 'Actions',
+    field: 'actions',
+    align: 'center',
+    width: 56,
+    headerClasses: 'text-right',
+  },
+])
+
+const tableMinWidth = 620
 
 // ─── Table ──────────────────────────────────────────────────────────────────
 
@@ -331,6 +365,20 @@ const filteredCategories = computed(() => {
       (category.description || '').toLowerCase().includes(query),
   )
 })
+
+const {
+  scrollEl,
+  dragging,
+  scrolling,
+  pannable,
+  headerScrollLeft,
+  measurePannable,
+  onScroll,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+} = useStickyTable(() => [loading.value, filteredCategories.value.length])
 
 /**
  * The count only when the categories route embedded the subcategories — the
@@ -410,7 +458,7 @@ onMounted(fetchCategories)
      column down. See `.pos-desc` in AdminSettingsPanelPositions.vue. */
   white-space: normal;
   margin-top: 2px;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   line-height: 1.35;
   color: var(--dash-ink-4);
   max-width: 320px;
@@ -438,13 +486,13 @@ onMounted(fetchCategories)
 }
 
 .ct-subs-primary {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
 }
 
 .ct-subs-secondary {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
 }
 
@@ -456,7 +504,7 @@ onMounted(fetchCategories)
 }
 
 .ct-active__text {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink);
 }
@@ -470,7 +518,7 @@ onMounted(fetchCategories)
   height: 34px;
   padding: 0 16px;
   border-radius: var(--dash-r-md);
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   text-transform: none;
 }
