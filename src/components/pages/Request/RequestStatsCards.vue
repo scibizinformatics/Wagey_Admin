@@ -71,13 +71,13 @@ const segments = computed(() => {
   align-items: baseline;
   gap: 4px;
   padding-right: 2px;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 400;
   color: var(--dash-ink-3);
   white-space: nowrap;
 }
 .stat-total strong {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
   font-variant-numeric: tabular-nums;
@@ -91,13 +91,13 @@ const segments = computed(() => {
   border: 1px solid var(--dash-neutral-line);
   background: var(--dash-neutral-bg);
   color: var(--dash-neutral);
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 400;
   line-height: 1.35;
   white-space: nowrap;
 }
 .stat-chip strong {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   color: inherit;
   font-variant-numeric: tabular-nums;
