@@ -20,7 +20,7 @@
       <!-- Built from the live `siteColumns`, so the placeholder shares the
            real table's columns, labels and alignment. -->
       <template v-if="loadingSites">
-        <TableSkeleton :columns="siteColumns" />
+        <TableSkeleton :columns="siteColumns" :min-width="tableMinWidth" />
       </template>
       <template v-else-if="!filteredSites.length">
         <div class="dash-empty">
@@ -37,7 +37,34 @@
           </p>
         </div>
       </template>
-      <template v-else>
+      <div
+        v-else
+        ref="scrollEl"
+        class="dash-sticky-table dash-scroll-x--reveal"
+        :class="{
+          'is-pannable': pannable,
+          'is-scrolling': scrolling,
+          'is-dragging': dragging,
+        }"
+        :style="{ '--dash-grid-min': `${tableMinWidth}px` }"
+        role="region"
+        aria-label="Sites table"
+        @pointerenter="measurePannable"
+        @pointerdown.capture="onPointerDown"
+        @pointermove="onPointerMove"
+        @pointerup="onPointerUp"
+        @pointercancel="onPointerCancel"
+        @scroll.passive.capture="onScroll"
+      >
+        <StickyTableHead
+          v-if="!loadingSites"
+          :columns="siteColumns"
+          :scroll-left="headerScrollLeft"
+          :min-width="tableMinWidth"
+          :sort-by="sortBy"
+          :descending="descending"
+          @update:sort="onSort"
+        />
         <q-table
           :rows="filteredSites"
           :columns="siteColumns"
@@ -45,26 +72,19 @@
           flat
           no-data-label="No sites found"
           wrap-cells
+          hide-header
           class="dash-qtable settings-table"
           hide-pagination
           :rows-per-page-options="[0]"
+          :pagination="tablePagination"
+          @update:pagination="onPaginationUpdate"
         >
-          <template v-slot:header>
-            <q-tr class="table-header-row">
-              <q-th class="table-header-cell">Site Name</q-th>
-              <q-th class="table-header-cell">Address</q-th>
-              <q-th class="table-header-cell">Ownership</q-th>
-              <q-th class="table-header-cell">Requirements</q-th>
-              <q-th class="table-header-cell">Status</q-th>
-              <q-th class="table-header-cell actions-header">Actions</q-th>
-            </q-tr>
-          </template>
           <template v-slot:body="props">
             <q-tr class="table-body-row">
               <!-- The logo is only worth a column inline with the name it
                    belongs to; a site without one falls back to its initial
                    rather than leaving a hole in the column. -->
-              <q-td class="table-body-cell">
+              <q-td key="name" :props="props" class="table-body-cell">
                 <div class="site-name-cell">
                   <span class="site-logo">
                     <img
@@ -79,8 +99,10 @@
                   <span class="item-name">{{ props.row.name }}</span>
                 </div>
               </q-td>
-              <q-td class="table-body-cell">{{ props.row.location }}</q-td>
-              <q-td class="table-body-cell">
+              <q-td key="location" :props="props" class="table-body-cell">{{
+                props.row.location
+              }}</q-td>
+              <q-td key="ownership_type" :props="props" class="table-body-cell">
                 <div
                   :class="[
                     'ownership-badge',
@@ -93,7 +115,7 @@
               <!-- The endpoint answers per site, so this column is a batch of
                    one request each; until it lands the cell shimmers rather
                    than claiming the site has nothing set. -->
-              <q-td class="table-body-cell">
+              <q-td key="requirements" :props="props" class="table-body-cell">
                 <span v-if="loadingRequirements" class="dash-shimmer req-shimmer" />
                 <template v-else-if="requirementSummary(props.row)?.hasAny">
                   <button
@@ -113,7 +135,7 @@
                 </template>
                 <span v-else class="req-none" aria-label="No position requirements set">—</span>
               </q-td>
-              <q-td class="table-body-cell">
+              <q-td key="is_active" :props="props" class="table-body-cell">
                 <div
                   :class="[
                     'status-badge',
@@ -123,7 +145,7 @@
                   {{ props.row.is_active ? 'Active' : 'Inactive' }}
                 </div>
               </q-td>
-              <q-td class="table-body-cell actions-cell">
+              <q-td key="actions" :props="props" class="table-body-cell actions-cell">
                 <q-btn flat round dense icon="more_horiz" class="action-menu-btn">
                   <q-menu anchor="bottom right" self="top right" class="action-dropdown">
                     <q-list dense style="min-width: 150px">
@@ -163,7 +185,7 @@
             </q-tr>
           </template>
         </q-table>
-      </template>
+      </div>
     </div>
 
     <q-dialog v-model="siteDialog" persistent @before-show="onDialogOpen">
@@ -423,7 +445,9 @@
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
+import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import SitePositionRequirementsDialog from './SitePositionRequirementsDialog.vue'
+import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
 import {
   useAdminSites,
   SITE_OWNERSHIP_TYPES,
@@ -454,14 +478,37 @@ const {
 const ownershipOptions = SITE_OWNERSHIP_TYPES
 const locationTypeOptions = SITE_LOCATION_TYPES
 
-const siteColumns = ref([
-  { name: 'name', label: 'Site Name', field: 'name', align: 'left', sortable: true },
-  { name: 'location', label: 'Location', field: 'location', align: 'left' },
-  { name: 'ownership_type', label: 'Ownership', field: 'ownership_type', align: 'left' },
-  { name: 'requirements', label: 'Requirements', field: 'requirements', align: 'left' },
-  { name: 'is_active', label: 'Status', field: 'is_active', align: 'center' },
-  { name: 'actions', label: 'Actions', field: 'actions', align: 'center' },
-])
+const siteColumns = ref(
+  withFluidColumnWidths([
+    { name: 'name', label: 'Site Name', field: 'name', align: 'left', width: 210, sortable: true },
+    { name: 'location', label: 'Address', field: 'location', align: 'left', width: 200 },
+    {
+      name: 'ownership_type',
+      label: 'Ownership',
+      field: 'ownership_type',
+      align: 'left',
+      width: 120,
+    },
+    {
+      name: 'requirements',
+      label: 'Requirements',
+      field: 'requirements',
+      align: 'left',
+      width: 140,
+    },
+    { name: 'is_active', label: 'Status', field: 'is_active', align: 'center', width: 100 },
+    {
+      name: 'actions',
+      label: 'Actions',
+      field: 'actions',
+      align: 'center',
+      width: 56,
+      headerClasses: 'text-right',
+    },
+  ]),
+)
+
+const tableMinWidth = 840
 
 const filteredSites = computed(() => {
   if (!props.searchQuery) return sites.value
@@ -473,6 +520,39 @@ const filteredSites = computed(() => {
       (s.ownership_type || '').toLowerCase().includes(q),
   )
 })
+
+const sortBy = ref('')
+const descending = ref(false)
+
+const tablePagination = computed(() => ({
+  sortBy: sortBy.value || null,
+  descending: descending.value,
+  page: 1,
+  rowsPerPage: 0,
+}))
+
+function onSort({ sortBy: nextSortBy, descending: nextDescending }) {
+  sortBy.value = nextSortBy || ''
+  descending.value = Boolean(nextDescending)
+}
+
+function onPaginationUpdate(value) {
+  onSort({ sortBy: value?.sortBy || '', descending: value?.descending })
+}
+
+const {
+  scrollEl,
+  dragging,
+  scrolling,
+  pannable,
+  headerScrollLeft,
+  measurePannable,
+  onScroll,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+} = useStickyTable(() => [loadingSites.value, filteredSites.value.length])
 
 // ─── Logo picker ───────────────────────────────────────────────────────────
 /*
@@ -753,7 +833,7 @@ onMounted(fetchSites)
   border-radius: var(--dash-r-sm);
   background: var(--dash-n-50);
   border: 1px solid var(--dash-line);
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   color: var(--dash-ink-3);
 }
@@ -811,7 +891,7 @@ onMounted(fetchSites)
 }
 
 .logo-filename {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink);
   overflow: hidden;
@@ -838,7 +918,7 @@ onMounted(fetchSites)
 }
 
 .logo-hint {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
 }
 
@@ -872,7 +952,7 @@ onMounted(fetchSites)
 }
 
 .req-primary {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
   font-variant-numeric: tabular-nums;
@@ -882,7 +962,7 @@ onMounted(fetchSites)
    columns already carry pills, and a third one turned the row into a row of
    chips with no hierarchy left. */
 .req-secondary {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-3);
   font-variant-numeric: tabular-nums;
 }
