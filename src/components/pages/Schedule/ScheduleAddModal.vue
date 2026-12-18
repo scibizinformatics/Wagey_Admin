@@ -174,7 +174,7 @@
                             <q-item-label
                               v-for="(part, i) in scope.opt.label.split(' / ')"
                               :key="i"
-                              style="font-size: 13px; line-height: 1.5"
+                              style="font-size: var(--wg-t-sm); line-height: 1.5"
                               >{{ part }}</q-item-label
                             >
                           </template>
@@ -184,7 +184,7 @@
                               white-space: nowrap;
                               overflow: hidden;
                               text-overflow: ellipsis;
-                              font-size: 13px;
+                              font-size: var(--wg-t-sm);
                             "
                             >{{ scope.opt.label }}</q-item-label
                           >
@@ -863,7 +863,7 @@ function onSubmit() {
   border-radius: var(--dash-r-md);
   background: var(--dash-info-bg);
   color: var(--dash-info);
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   line-height: 1.5;
 }
 .auto-plan-note__row {
@@ -882,7 +882,7 @@ function onSubmit() {
   padding: 0;
   min-height: 0;
   color: var(--dash-warn-mark);
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   text-transform: none;
 }
@@ -893,7 +893,7 @@ function onSubmit() {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink-2);
 }
@@ -923,7 +923,7 @@ function onSubmit() {
 .rot-force__hint {
   margin-top: -2px;
   padding-left: 40px;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   line-height: 1.45;
   color: var(--dash-ink-3);
 }
