@@ -144,7 +144,7 @@ const visible = computed(() =>
   border: 1px solid var(--dash-warn-line);
   border-radius: var(--dash-r-md);
   background: var(--dash-warn-bg);
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-2);
 }
 
@@ -161,7 +161,7 @@ const visible = computed(() =>
 
 .review-blockers__title {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
 }
@@ -174,13 +174,13 @@ const visible = computed(() =>
 /* The server's own sentence can be long; it recedes under the counts so the
    reader leads with the number they have to act on. */
 .review-blockers__text--quiet {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
 }
 
 .review-blockers__warning {
   margin: 4px 0 0;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   line-height: 1.45;
   color: var(--dash-warn-mark);
 }
@@ -199,7 +199,7 @@ const visible = computed(() =>
   border-radius: var(--dash-r-md);
   background: var(--dash-brand);
   color: #fff;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   box-shadow: var(--dash-shadow-xs);
 }
@@ -212,7 +212,7 @@ const visible = computed(() =>
   padding: 0 8px;
   border-radius: var(--dash-r-md);
   color: var(--dash-ink-3);
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
 }
 .review-blockers__recheck:hover {
