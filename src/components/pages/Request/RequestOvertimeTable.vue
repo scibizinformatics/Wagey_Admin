@@ -107,7 +107,12 @@
 
     <!-- Loading. Built from the live `otColumns`, so the placeholder shares
          the real table's columns, labels and alignment. -->
-    <TableSkeleton v-if="loading" :columns="otColumns" wrap-class="request-tskel" />
+    <TableSkeleton
+      v-if="loading"
+      :columns="otColumns"
+      :min-width="TABLE_MIN_WIDTH"
+      wrap-class="request-tskel"
+    />
 
     <!-- Empty -->
     <div v-else-if="rows.length === 0" class="grid-empty">
@@ -145,7 +150,45 @@
       </div>
 
       <!-- Grid -->
-      <div class="grid-scroll dash-scroll-x">
+      <div
+        ref="scrollEl"
+        class="grid-scroll dash-sticky-table dash-scroll-x--reveal"
+        :class="{
+          'is-pannable': pannable,
+          'is-scrolling': scrolling,
+          'is-dragging': dragging,
+        }"
+        :style="{ '--dash-grid-min': `${TABLE_MIN_WIDTH}px` }"
+        role="region"
+        aria-label="Overtime requests table"
+        @pointerenter="measurePannable"
+        @pointerdown.capture="onPointerDown"
+        @pointermove="onPointerMove"
+        @pointerup="onPointerUp"
+        @pointercancel="onPointerCancel"
+        @scroll.passive.capture="onScroll"
+      >
+        <StickyTableHead
+          :columns="tableColumns"
+          :scroll-left="headerScrollLeft"
+          :min-width="TABLE_MIN_WIDTH"
+        >
+          <template #leading>
+            <th class="dash-sticky-table__th text-center" :style="{ width: `${SELECT_WIDTH}px` }">
+              <q-checkbox
+                :model-value="allSelected"
+                @update:model-value="$emit('toggle-select-all')"
+                :disable="actionableCount === 0"
+                dense
+                size="xs"
+              >
+                <q-tooltip v-if="actionableCount">
+                  {{ allSelected ? 'Clear selection' : selectAllHint }}
+                </q-tooltip>
+              </q-checkbox>
+            </th>
+          </template>
+        </StickyTableHead>
         <q-table
           :rows="rows"
           :columns="otColumns"
@@ -153,43 +196,9 @@
           flat
           class="dash-qtable dash-qtable--flush request-grid overtime-grid"
           hide-pagination
+          hide-header
           :rows-per-page-options="[0]"
         >
-          <template v-slot:header="props">
-            <q-tr class="grid-head-row" :props="props">
-              <q-th key="select" :props="props" class="grid-head-cell ot-cell-select">
-                <q-checkbox
-                  :model-value="allSelected"
-                  @update:model-value="$emit('toggle-select-all')"
-                  :disable="actionableCount === 0"
-                  dense
-                  size="xs"
-                >
-                  <q-tooltip v-if="actionableCount">
-                    {{ allSelected ? 'Clear selection' : selectAllHint }}
-                  </q-tooltip>
-                </q-checkbox>
-              </q-th>
-              <q-th key="employeeName" :props="props" class="grid-head-cell ot-cell-employee">
-                Employee
-              </q-th>
-              <q-th key="category" :props="props" class="grid-head-cell ot-cell-category">
-                Category
-              </q-th>
-              <q-th key="date" :props="props" class="grid-head-cell ot-cell-date">Date</q-th>
-              <q-th key="hours" :props="props" class="grid-head-cell ot-cell-hours">Hours</q-th>
-              <q-th key="reason" :props="props" class="grid-head-cell ot-cell-reason">Reason</q-th>
-              <q-th key="status" :props="props" class="grid-head-cell ot-cell-status">Status</q-th>
-              <q-th
-                key="actions"
-                :props="props"
-                class="grid-head-cell grid-head-cell--right ot-cell-actions"
-              >
-                Actions
-              </q-th>
-            </q-tr>
-          </template>
-
           <template v-slot:body="props">
             <q-tr
               class="dash-qtable__row grid-row"
@@ -327,7 +336,9 @@
 
 <script setup>
 import { computed } from 'vue'
+import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
+import { useStickyTable, resolveFluidColumns } from 'src/composables/useStickyTable'
 import RequestRowMenu from './RequestRowMenu.vue'
 import { avatarFor } from '@/composables/utils/employee'
 import {
@@ -407,20 +418,37 @@ const sortOptions = [
   { label: 'Newest first', value: 'Newest' },
 ]
 
-const otColumns = [
-  { name: 'select', label: '', field: '', align: 'center' },
-  { name: 'employeeName', label: 'Employee', field: 'employeeName', align: 'left' },
-  { name: 'category', label: 'Category', field: 'categoryName', align: 'left' },
-  { name: 'date', label: 'Date', field: 'date', align: 'left' },
+const SELECT_WIDTH = 44
+
+const tableColumns = [
+  { name: 'employeeName', label: 'Employee', field: 'employeeName', align: 'left', minWidth: 210 },
+  { name: 'category', label: 'Category', field: 'categoryName', align: 'left', minWidth: 150 },
+  { name: 'date', label: 'Date', field: 'date', align: 'left', minWidth: 130 },
   // `displayHours`, not `hours`: the field is the column's declared data
   // source, and `hours` is the claim. The body slot renders `displayHours`
   // today and sorting is off, so this is inert — but leaving it pointing at the
   // claim is exactly the latent bug that comes back the moment someone enables
   // sorting on this column.
-  { name: 'hours', label: 'Hours', field: 'displayHours', align: 'left' },
-  { name: 'reason', label: 'Reason', field: 'reason', align: 'left' },
-  { name: 'status', label: 'Status', field: 'status', align: 'left' },
-  { name: 'actions', label: 'Actions', field: 'actions', align: 'right' },
+  { name: 'hours', label: 'Hours', field: 'displayHours', align: 'left', minWidth: 130 },
+  { name: 'reason', label: 'Reason', field: 'reason', align: 'left', minWidth: 120 },
+  { name: 'status', label: 'Status', field: 'status', align: 'left', minWidth: 120 },
+  { name: 'actions', label: 'Actions', field: 'actions', align: 'right', minWidth: 76 },
+]
+
+const TABLE_MIN_WIDTH = resolveFluidColumns(tableColumns, SELECT_WIDTH)
+
+const otColumns = [
+  {
+    name: 'select',
+    label: '',
+    field: '',
+    align: 'center',
+    width: SELECT_WIDTH,
+    minWidth: SELECT_WIDTH,
+    style: `width: ${SELECT_WIDTH}px`,
+    headerStyle: `width: ${SELECT_WIDTH}px`,
+  },
+  ...tableColumns,
 ]
 
 // The row's own actions, in the order a reviewer works through them. The menu
@@ -495,6 +523,20 @@ const filedLabel = (row) => {
 }
 const formatHours = formatOvertimeHours
 const statusPillClass = overtimeStatusPillClass
+
+const {
+  scrollEl,
+  dragging,
+  scrolling,
+  pannable,
+  headerScrollLeft,
+  measurePannable,
+  onScroll,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+} = useStickyTable(() => [props.loading, props.rows.length])
 </script>
 
 <style scoped src="./requestGrid.css"></style>
@@ -502,9 +544,6 @@ const statusPillClass = overtimeStatusPillClass
 <style scoped>
 .table-section {
   background: var(--dash-surface);
-}
-.overtime-grid {
-  min-width: 940px;
 }
 /* Selection is a state, not an outcome — an informational band, rather than
    the green "everything succeeded" bar a finished action would earn. */
@@ -523,7 +562,7 @@ const statusPillClass = overtimeStatusPillClass
 }
 .bulk-count {
   margin-right: 2px;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   color: var(--dash-info);
   font-variant-numeric: tabular-nums;
@@ -532,33 +571,12 @@ const statusPillClass = overtimeStatusPillClass
   height: 28px;
   min-height: 28px;
   padding: 0 10px;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   border-radius: var(--dash-r-sm);
 }
-.ot-cell-select {
-  width: 44px;
-}
-.ot-cell-employee {
-  width: 210px;
-}
-.ot-cell-category {
-  width: 150px;
-}
-.ot-cell-date {
-  width: 130px;
-}
-.ot-cell-hours {
-  width: 130px;
-}
-.ot-cell-status {
-  width: 120px;
-}
-/* One 30px menu trigger, so the column only has to clear its own header
-   label. It used to be sized for up to three side-by-side buttons. */
-.ot-cell-actions {
-  width: 76px;
-}
+/* Column widths live on the column definitions (minWidth), so the detached
+   header, body and skeleton all share one source. */
 /* An acronym, so it keeps its capitals — but not the extra tracking and 700
    weight that turned it into a shout inside a 13px cell. It stands alone in the
    category cell now, so it carries no offset from whatever sits beside it, and
@@ -571,7 +589,7 @@ const statusPillClass = overtimeStatusPillClass
   background: var(--dash-info-bg);
   border: 1px solid var(--dash-info-line);
   color: var(--dash-info);
-  font-size: 10.5px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   line-height: 15px;
   cursor: help;
@@ -587,19 +605,12 @@ const statusPillClass = overtimeStatusPillClass
   background: var(--dash-surface);
 }
 .hours-input :deep(.q-field__native) {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 1024px) {
-  .ot-cell-category {
-    width: 130px;
-  }
-  .ot-cell-employee {
-    width: 190px;
-  }
-}
+
 </style>
