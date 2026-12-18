@@ -237,7 +237,7 @@ const FILTERED_SUB =
   flex-shrink: 0;
 }
 .aud-card__initials {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   color: #fff;
 }
@@ -245,7 +245,7 @@ const FILTERED_SUB =
 .aud-card__name {
   flex: 1;
   min-width: 0;
-  font-size: 13.5px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
   overflow: hidden;
@@ -267,7 +267,7 @@ const FILTERED_SUB =
 .aud-card__module {
   display: block;
   margin-bottom: 3px;
-  font-size: 10px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -275,7 +275,7 @@ const FILTERED_SUB =
 }
 .aud-card__message-text {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   line-height: 1.5;
   color: var(--dash-ink);
   word-break: break-word;
@@ -292,25 +292,25 @@ const FILTERED_SUB =
   background: var(--dash-n-25);
 }
 .move__from {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-4);
 }
 .move__arrow {
   color: var(--dash-ink-4);
 }
 .move__to {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   color: var(--dash-ink);
 }
 .move__none {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-style: italic;
   color: var(--dash-ink-4);
 }
 .aud-card__on {
   margin-left: auto;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-3);
   white-space: nowrap;
 }
@@ -326,7 +326,7 @@ const FILTERED_SUB =
 }
 .aud-card__reason {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   color: var(--dash-ink);
 }
@@ -340,7 +340,7 @@ const FILTERED_SUB =
    capitalised label in the value would compete with the reason above it. */
 .aud-card__facts dt {
   padding-top: 1px;
-  font-size: 10px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -348,14 +348,14 @@ const FILTERED_SUB =
 }
 .aud-card__facts dd {
   margin: 0;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   line-height: 1.45;
   color: var(--dash-ink-2);
   word-break: break-word;
 }
 .aud-card__details {
   margin: 0;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   line-height: 1.45;
   color: var(--dash-ink-3);
   word-break: break-word;
@@ -373,14 +373,14 @@ const FILTERED_SUB =
   gap: 6px;
 }
 .aud-card__time {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink);
   font-variant-numeric: tabular-nums;
 }
 .aud-card__scheduled {
   margin-left: auto;
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   white-space: nowrap;
 }
@@ -391,7 +391,7 @@ const FILTERED_SUB =
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-3);
 }
 .aud-card__by {
