@@ -70,7 +70,7 @@ defineProps({
 
 .indicator__label {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 400;
   color: var(--dash-ink-3);
   white-space: nowrap;
@@ -80,7 +80,7 @@ defineProps({
 
 .indicator__value {
   margin: 2px 0 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
   white-space: nowrap;
