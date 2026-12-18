@@ -1458,6 +1458,15 @@ onMounted(async () => {
   background: var(--dash-n-25);
 }
 
+/* Quasar's panel carries `.q-panel.scroll` (`overflow: auto`), which becomes
+   the sticky scrollport for `.dash-sticky-table__head` inside each sub-tab —
+   the strip pinned against the panel instead of the viewport and overlapped
+   the first row. Same fix as RequestPage.vue: let the page own the sticky
+   context. */
+.transparent-panels :deep(.q-panel) {
+  overflow: visible !important;
+}
+
 .tab-pills {
   display: flex;
   gap: 6px;

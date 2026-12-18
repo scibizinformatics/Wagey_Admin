@@ -132,7 +132,7 @@
             <div
               v-else
               ref="scrollEl"
-              class="cutoff-table-container dash-sticky-table dash-scroll-x--reveal"
+              class="cutoff-table-container grid-scroll dash-sticky-table dash-scroll-x--reveal"
               :class="{
                 'is-pannable': pannable,
                 'is-scrolling': scrolling,

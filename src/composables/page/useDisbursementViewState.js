@@ -74,23 +74,29 @@ export function useDisbursementViewState(logicalKey, stateRefs) {
   }
 
   // ── Scroll ──
-  // The full-window layout scrolls the document — router/index.js's
-  // scrollBehavior speaks in window coordinates for the same reason — so the
-  // remembered position is a window one. Recorded continuously rather than at
-  // unmount: by the time the route change unmounts this page, the router's own
-  // scroll-to-top may already have run.
+  // The shell scrolls inside the floating content card, not the document, so
+  // the remembered position is the card's scrollTop. Fall back to the window
+  // when the card is absent (e.g. a unit-rendered page outside the layout).
+  // Recorded continuously rather than at unmount: the route change resets the
+  // card after the page has unmounted, and the router's own scrollBehavior
+  // still speaks to the window.
   let onScroll = null
+  let scrollTarget = null
+  const contentCard = () => document.querySelector('.shell-content-card')
   onMounted(() => {
-    onScroll = () => scrollByKey.set(key, window.scrollY)
-    window.addEventListener('scroll', onScroll, { passive: true })
+    const card = contentCard()
+    scrollTarget = card || window
+    onScroll = () => scrollByKey.set(key, card ? card.scrollTop : window.scrollY)
+    scrollTarget.addEventListener('scroll', onScroll, { passive: true })
   })
   onBeforeUnmount(() => {
-    if (onScroll) window.removeEventListener('scroll', onScroll)
+    if (onScroll && scrollTarget) scrollTarget.removeEventListener('scroll', onScroll)
     onScroll = null
+    scrollTarget = null
   })
 
   /**
-   * Puts the window back where the reader left it. Call once the page's own
+   * Puts the scrollport back where the reader left it. Call once the page's own
    * load has finished (`loading.value = false`): the table only reaches its
    * remembered height after the rows render, so this retries across frames and
    * settles for whatever height exists rather than scrolling forever.
@@ -100,6 +106,16 @@ export function useDisbursementViewState(logicalKey, stateRefs) {
     if (!y) return
     let tries = 0
     const apply = () => {
+      const card = contentCard()
+      if (card) {
+        if (card.scrollTop === y) return
+        if (card.scrollHeight - card.clientHeight < y && tries++ < 30) {
+          requestAnimationFrame(apply)
+          return
+        }
+        card.scrollTop = y
+        return
+      }
       if (window.scrollY === y) return
       if (document.documentElement.scrollHeight - window.innerHeight < y && tries++ < 30) {
         requestAnimationFrame(apply)

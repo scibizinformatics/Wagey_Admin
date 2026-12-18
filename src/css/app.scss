@@ -504,7 +504,11 @@ $separator-size: 1px;
 // paints its own card in MainLayout's unscoped block; the needs-attention
 // drawer still takes --nav-bg (see dashboard.scss).
 // ============================================================================
-.q-drawer:not(.floating-drawer) .q-drawer__content {
+// Quasar moves the `class` passed to <q-drawer> onto `.q-drawer__content`, so
+// the floating marker sits on the content, not the aside. Exclude it there;
+// checking only `.q-drawer:not(.floating-drawer)` always matched the nav drawer
+// and repainted its card with --nav-bg (visible as a teal drift on dark).
+.q-drawer:not(.floating-drawer) .q-drawer__content:not(.floating-drawer) {
   background-color: var(--nav-bg, #101f2d) !important;
 }
 

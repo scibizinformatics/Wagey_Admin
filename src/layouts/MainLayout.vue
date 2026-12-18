@@ -22,6 +22,7 @@
           v-if="companyOptions.length || loadingCompanies"
           ref="tabsWrapperRef"
           class="workspaces"
+          :style="workspaceStripStyle"
           role="tablist"
           aria-label="Companies"
         >
@@ -62,9 +63,16 @@
           <div v-if="showOverflowHint" class="workspaces__fade" />
         </div>
 
+        <!-- Page search. Sits between the workspace strip and the notification
+             bell: wide screens type straight into the bar, narrow screens get
+             an icon that opens a centred palette. Scope is the sidebar's
+             destinations only. -->
+        <PageSearch :pages="searchablePages" class="app-header__search" />
+
         <!-- ── Right cluster ── -->
         <div class="app-header__right">
           <q-btn
+            v-if="!$q.screen.gt.sm"
             flat
             round
             dense
@@ -236,41 +244,6 @@
             </q-menu>
           </q-btn>
 
-          <!-- Theme switch. Two cells on a shared pill track with a sliding
-               thumb, styled through `.theme-switch__cell .q-icon`. Each cell
-               sets its explicit theme so the pill also mirrors the active
-               choice; `displayIsDark` trails until the view transition settles
-               so the thumb never races the theme snapshot. -->
-          <div class="theme-switch" role="group" aria-label="Color theme" data-theme-toggle>
-            <span
-              class="theme-switch__thumb"
-              :class="{ 'theme-switch__thumb--dark': displayIsDark }"
-              aria-hidden="true"
-            />
-            <button
-              type="button"
-              class="theme-switch__cell"
-              :class="{ 'is-active': !displayIsDark }"
-              :aria-pressed="!displayIsDark"
-              aria-label="Switch to light theme"
-              @click="setTheme('light', $event)"
-            >
-              <q-icon name="o_light_mode" size="16px" />
-              <q-tooltip>Light theme</q-tooltip>
-            </button>
-            <button
-              type="button"
-              class="theme-switch__cell"
-              :class="{ 'is-active': displayIsDark }"
-              :aria-pressed="displayIsDark"
-              aria-label="Switch to dark theme"
-              @click="setTheme('dark', $event)"
-            >
-              <q-icon name="o_dark_mode" size="16px" />
-              <q-tooltip>Dark theme</q-tooltip>
-            </button>
-          </div>
-
           <span class="app-header__rule" />
 
           <!-- The account control is a real button rather than a label with a
@@ -347,10 +320,10 @@
       show-if-above
       side="left"
       class="app-nav floating-drawer"
-      :width="289"
+      :width="268"
       :mini="isCollapsed"
       :mini-width="104"
-      :breakpoint="0"
+      :breakpoint="1023.98"
     >
       <div class="app-nav__brand" :class="{ 'app-nav__brand--mini': isCollapsed }">
         <!-- The mark is a white glyph, so on the navy it needs a surface of its
@@ -364,6 +337,59 @@
           <span class="app-nav__wordmark">Wagey</span>
           <span class="app-nav__tagline">Admin console</span>
         </span>
+        <!-- Theme switch. Two cells on a shared pill track with a sliding
+             thumb, styled through `.theme-switch__cell .q-icon`. Each cell
+             sets its explicit theme so the pill also mirrors the active
+             choice; `displayIsDark` trails until the view transition settles
+             so the thumb never races the theme snapshot. Collapsed to a
+             compact toggle because the mini rail has no room for the pill. -->
+        <div
+          v-if="!isCollapsed"
+          class="theme-switch"
+          role="group"
+          aria-label="Color theme"
+          data-theme-toggle
+        >
+          <span
+            class="theme-switch__thumb"
+            :class="{ 'theme-switch__thumb--dark': displayIsDark }"
+            aria-hidden="true"
+          />
+          <button
+            type="button"
+            class="theme-switch__cell"
+            :class="{ 'is-active': !displayIsDark }"
+            :aria-pressed="!displayIsDark"
+            aria-label="Switch to light theme"
+            @click="setTheme('light', $event)"
+          >
+            <q-icon name="o_light_mode" size="16px" />
+            <q-tooltip>Light theme</q-tooltip>
+          </button>
+          <button
+            type="button"
+            class="theme-switch__cell"
+            :class="{ 'is-active': displayIsDark }"
+            :aria-pressed="displayIsDark"
+            aria-label="Switch to dark theme"
+            @click="setTheme('dark', $event)"
+          >
+            <q-icon name="o_dark_mode" size="16px" />
+            <q-tooltip>Dark theme</q-tooltip>
+          </button>
+        </div>
+        <button
+          v-else
+          type="button"
+          class="app-nav__theme-toggle"
+          :aria-label="displayIsDark ? 'Switch to light theme' : 'Switch to dark theme'"
+          :aria-pressed="displayIsDark"
+          data-theme-toggle
+          @click="setTheme(displayIsDark ? 'light' : 'dark', $event)"
+        >
+          <q-icon :name="displayIsDark ? 'o_light_mode' : 'o_dark_mode'" size="15px" />
+          <q-tooltip>{{ displayIsDark ? 'Switch to light theme' : 'Switch to dark theme' }}</q-tooltip>
+        </button>
       </div>
 
       <nav
@@ -413,7 +439,7 @@
          its edge. Hence fixed positioning, with the one number it needs — the
          floating card's right edge — handed to it from `railEdge`. -->
     <q-btn
-      v-if="canCollapse && leftDrawerOpen"
+      v-if="canCollapse && leftDrawerOpen && $q.screen.gt.sm"
       unelevated
       dense
       round
@@ -516,11 +542,13 @@
            company-scoped data exactly as the old full-page reload did.
            The transition only animates opacity/transform (compositor-only)
            and `out-in` keeps a single page in the DOM at a time. -->
-      <router-view v-slot="{ Component }">
-        <transition name="page" mode="out-in" appear>
-          <component :is="Component" :key="workspaceKey" />
-        </transition>
-      </router-view>
+      <div ref="contentCardRef" class="shell-content-card">
+        <router-view v-slot="{ Component }">
+          <transition name="page" mode="out-in" appear @after-leave="resetContentScroll">
+            <component :is="Component" :key="workspaceKey" />
+          </transition>
+        </router-view>
+      </div>
     </q-page-container>
   </q-layout>
 </template>
@@ -544,6 +572,7 @@ import { api } from 'src/boot/axios'
 // since been deleted.
 import wageyLogo from 'src/assets/wagey_mark.png'
 import IssueDrawer from '@/components/layout/IssueDrawer.vue'
+import PageSearch from '@/components/layout/PageSearch.vue'
 import { useToast } from '@/composables/useToast'
 import { useTheme } from '@/composables/useTheme'
 import { useActiveIndicator } from '@/composables/useActiveIndicator'
@@ -600,7 +629,14 @@ const navGroups = [
     label: 'Payroll',
     items: [
       { label: 'Disbursement', icon: 'paid', to: '/app/payroll' },
-      { label: 'Deductions', icon: 'money_off', to: '/app/deductions' },
+      // The page is titled Contributions while the rail and the address say
+      // Deductions, so search answers to either name.
+      {
+        label: 'Deductions',
+        icon: 'money_off',
+        to: '/app/deductions',
+        aliases: ['Contributions'],
+      },
     ],
   },
   {
@@ -622,6 +658,12 @@ const navGroups = [
   },
 ]
 
+// Flattened for the header page search: the sidebar's own destinations, in
+// sidebar order, with the group name carried for grouping and matching.
+const searchablePages = navGroups.flatMap((group) =>
+  group.items.map((item) => ({ ...item, group: group.label })),
+)
+
 // ─── Nav item state ───────────────────────────────────────────────────────────
 function isActive(link) {
   return route.path === link.to
@@ -640,7 +682,10 @@ function navIcon(link) {
 }
 
 // ─── UI state ─────────────────────────────────────────────────────────────────
-const leftDrawerOpen = ref(true)
+// Below 1024px the drawer is an overlay, so it starts closed there; desktop
+// (and the 1024px tablet edge, which still keeps the rail in layout) opens it.
+const leftDrawerOpen = ref($q.screen.gt.sm)
+const contentCardRef = ref(null)
 const miniPref = ref(false)
 const notifModal = ref(false)
 const accountMenu = ref(false)
@@ -659,6 +704,10 @@ const NOTIF_FILTERS = [
 const notifFilter = ref('all')
 
 const tabsWrapperRef = ref(null)
+const workspaceStripWidth = ref(null)
+const workspaceStripStyle = computed(() =>
+  workspaceStripWidth.value == null ? undefined : { width: `${workspaceStripWidth.value}px` },
+)
 const navBodyRef = ref(null)
 // The element the scroll listener was actually attached to, kept so it can be
 // detached on unmount — see the comment in onMounted.
@@ -893,8 +942,15 @@ const canCollapse = useIsTablet()
 
 // The collapse handle straddles the floating card's right edge, not the drawer
 // root's: the card is inset 16px by its margin, so 104px mini = 16 + 72 card +
-// 16 gap and 289px full = 16 + 257 card + 16 gap.
-const railEdge = computed(() => (isCollapsed.value ? 88 : 273))
+// 16 gap and 268px full = 16 + 236 card + 16 gap.
+const railEdge = computed(() => (isCollapsed.value ? 88 : 252))
+
+// The content card is the only scrollport in the shell. Reset it once the
+// leaving page has unmounted (after-leave, not a route watcher: resetting while
+// the old page is still listening would overwrite its remembered scroll).
+function resetContentScroll() {
+  if (contentCardRef.value) contentCardRef.value.scrollTop = 0
+}
 
 // `miniPref` is what the user asked for; `isCollapsed` is whether it currently
 // applies. Keeping the two separate means a tablet user who collapses the rail
@@ -1122,6 +1178,34 @@ function scrollToActiveTab() {
   })
 }
 
+function updateWorkspaceStripWidth() {
+  const el = tabsWrapperRef.value
+  if (!el || companyOptions.value.length <= 3) {
+    workspaceStripWidth.value = null
+    return
+  }
+  const tabs = el.querySelectorAll('.workspace:not(.workspace--loading)')
+  if (tabs.length <= 3) {
+    workspaceStripWidth.value = null
+    return
+  }
+  const style = window.getComputedStyle(el)
+  const wrapperRect = el.getBoundingClientRect()
+  const thirdRect = tabs[2].getBoundingClientRect()
+  const width =
+    thirdRect.right -
+    wrapperRect.left +
+    el.scrollLeft +
+    (parseFloat(style.paddingRight) || 0) +
+    (parseFloat(style.borderRightWidth) || 0)
+  workspaceStripWidth.value = Math.round(width)
+}
+
+function handleWorkspaceResize() {
+  updateWorkspaceStripWidth()
+  updateOverflowHint()
+}
+
 function updateOverflowHint() {
   const el = tabsWrapperRef.value
   if (!el) return
@@ -1207,6 +1291,7 @@ onMounted(async () => {
     await fetchCompanies()
   }
   await nextTick()
+  updateWorkspaceStripWidth()
   updateOverflowHint()
   loadSavedCompany()
   await nextTick()
@@ -1214,7 +1299,7 @@ onMounted(async () => {
   reconnect() // Re-connect WS now that companyId is resolved
   await loadCurrentUser()
 
-  window.addEventListener('resize', updateOverflowHint)
+  window.addEventListener('resize', handleWorkspaceResize)
   window.addEventListener('storage', onExternalCompanyChange)
   // Held in a plain variable, not re-read from the template ref on the way out:
   // Vue nulls template refs while unmounting the subtree, which happens *before*
@@ -1229,7 +1314,7 @@ onMounted(async () => {
 
 onUnmounted(() => {
   cleanupNotifications()
-  window.removeEventListener('resize', updateOverflowHint)
+  window.removeEventListener('resize', handleWorkspaceResize)
   window.removeEventListener('storage', onExternalCompanyChange)
   document.removeEventListener('pointerdown', onIssuesOutsidePointer, true)
   if (scrollHintTarget) {
@@ -1257,24 +1342,79 @@ onUnmounted(() => {
 .shell-layout {
   background: var(--dash-canvas) var(--shell-canvas-glow) no-repeat;
   background-attachment: fixed;
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0 !important;
+  overflow: hidden;
+}
+
+/* ── Page container and content card ──
+   Quasar writes the top offset and the drawer offset onto `.q-page-container`
+   as inline styles; everything except the left offset (which keeps tracking the
+   drawer width) is overridden here so the content card sits 16px below the
+   header bar and 16px in from the right and bottom edges. The card itself is
+   the only scrollport: the rail and header never move. */
+.q-page-container {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  box-sizing: border-box;
+  padding-top: 96px !important;
+  padding-right: 16px !important;
+  padding-bottom: 16px !important;
+}
+
+.shell-content-card {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  border-radius: var(--shell-panel-radius);
+  background: var(--shell-panel-bg);
+  border: 1px solid var(--shell-panel-border);
+  box-shadow: var(--shell-panel-shadow);
+  /* Sticky strips inside the card pin to the card's own top edge, not the app
+     header's, and page cards step down from the panel surface to the slightly
+     tinted inner-card surface with a thin border and no elevation. Dialogs and
+     menus are teleported to <body>, so they keep the root (untinted) tokens. */
+  --header-h: 0px;
+  --dash-surface: var(--shell-card-bg);
+  --dash-line: var(--shell-card-border);
+  --dash-shadow-xs: none;
+  --dash-shadow-sm: none;
+}
+
+/* PageShell was sized to the old window-scrolling layout (100vh). Inside the
+   card it fills the card instead, so full-height pages such as the Dashboard
+   fit their internal scroll regions to the card's height. */
+.shell-content-card :deep(.page-shell) {
+  /* QPage writes min-height: <viewport - header> inline, which is taller than
+     the card by the header offset plus gutters; override it so short pages do
+     not force a scrollbar and full-height pages fit the card exactly. */
+  min-height: 100% !important;
+}
+.shell-content-card :deep(.page-shell.full-height) {
+  height: 100%;
+  min-height: 0 !important;
+}
+.shell-content-card :deep(.page-shell-container.full-height) {
+  height: 100%;
 }
 
 /* ── Header ──
-   The header itself is only the glass container: its 16px top padding is part
-   of the measured height (see --header-h), so QPageContainer's offset already
-   leaves room for it. The bar sits inside and carries the card chrome.
-   It is capped at the same --dash-page-max column as `.page-shell-container`
-   and centred in the content area (right of the drawer), so its left and right
-   edges line up with the cards below at every width. The base width is the
-   ≥1440 gutter (24px each side → 48px); the media queries below narrow it for
-   the 18px and 16px steps so the bar always matches PageShell's padding. */
+   The header itself is only the transparent container: 16px top padding and a
+   16px right gutter are part of its box, and its left edge is Quasar's inline
+   drawer offset, so the 16px gap from the rail comes from the drawer width
+   itself. The bar sits inside and carries the panel chrome, filling the entire
+   content column edge to edge. */
 .floating-header {
   background: transparent;
   border: 0;
   box-shadow: none;
   color: var(--dash-ink);
-  padding: 16px 0 0;
+  padding: 16px 16px 0 0;
   z-index: 1001;
 }
 
@@ -1282,14 +1422,12 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  width: calc(min(100%, var(--dash-page-max)) - 48px);
-  margin: 0 auto;
+  width: 100%;
+  margin: 0;
   height: 64px;
-  padding: 0 14px;
-  border-radius: 20px;
+  padding: 0 16px;
+  border-radius: var(--shell-panel-radius);
   background: var(--shell-panel-bg);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
   border: 1px solid var(--shell-panel-border);
   box-shadow: var(--shell-bar-shadow);
 }
@@ -1446,6 +1584,13 @@ body.body--dark .workspace:hover {
   background: linear-gradient(to right, transparent, var(--shell-panel-bg) 65%);
 }
 
+/* The search sits just past the strip; the auto margin on the right cluster
+   then takes the remaining space, so the field stays where the reader can
+   reach it and the right cluster stays pinned to the bar's edge. */
+.app-header__search {
+  flex-shrink: 0;
+}
+
 /* ── Right cluster ── */
 .app-header__right {
   display: flex;
@@ -1479,7 +1624,7 @@ body.body--dark .workspace:hover {
 /* ── Theme switch ──────────────────────────────────────────────────────────
    Two cells over a soft pill track with one sliding thumb. The active cell's
    icon carries the accent ink; inactive sits back in muted ink. Styled once
-   here via `.theme-switch__cell .q-icon` so it follows the header tokens in
+   here via `.theme-switch__cell .q-icon` so it follows the panel tokens in
    both themes. */
 .theme-switch {
   position: relative;
@@ -1500,7 +1645,7 @@ body.body--dark .workspace:hover {
   width: 28px;
   height: 28px;
   border-radius: var(--dash-r-pill);
-  background: var(--dash-surface);
+  background: var(--shell-panel-bg);
   border: 1px solid var(--dash-line);
   box-shadow: var(--dash-shadow-sm);
   pointer-events: none;
@@ -1581,7 +1726,7 @@ body.body--dark .workspace:hover {
   padding: 0 4px;
   border-radius: var(--dash-r-pill);
   background: var(--dash-critical-mark);
-  border: 2px solid var(--dash-surface);
+  border: 2px solid var(--shell-panel-bg);
   color: #fff;
   font-size: var(--wg-t-2xs);
   font-weight: 600;
@@ -1603,7 +1748,7 @@ body.body--dark .workspace:hover {
   height: 9px;
   border-radius: var(--dash-r-pill);
   background: var(--dash-warn-mark);
-  border: 2px solid var(--dash-surface);
+  border: 2px solid var(--shell-panel-bg);
 }
 
 /* ── Account control ── */
@@ -1627,7 +1772,7 @@ body.body--dark .workspace:hover {
 .account:focus-visible {
   outline: none;
   box-shadow:
-    0 0 0 2px var(--dash-surface),
+    0 0 0 2px var(--shell-panel-bg),
     0 0 0 4px var(--dash-accent-ring);
 }
 
@@ -1674,7 +1819,7 @@ body.body--dark .workspace:hover {
 /* ── Account menu ── */
 .acct {
   width: 248px;
-  background: var(--dash-surface);
+  background: var(--shell-panel-bg);
 }
 
 .acct__head {
@@ -1803,14 +1948,41 @@ body.body--dark .workspace:hover {
   flex-shrink: 0;
   min-height: var(--header-h);
 }
-/* Collapsed: the mark alone, centred, with no rule beneath — the rail reads as
-   one continuous dark surface with a column of glyphs. The collapse handle is
-   no longer part of this block; it rides the rail's edge. */
+/* Collapsed: the mark and compact theme toggle, centred, with no rule beneath
+   — the rail reads as one continuous surface with a column of glyphs. The
+   collapse handle is no longer part of this block; it rides the rail's edge. */
 .app-nav__brand--mini {
   justify-content: center;
-  gap: 0;
-  padding: 0;
+  gap: 6px;
+  padding: 0 4px;
   border-bottom: none;
+}
+
+/* The mini rail shows the mark and a compact theme toggle side by side. */
+.app-nav__theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--nav-line);
+  border-radius: var(--dash-r-pill);
+  background: var(--nav-hover);
+  color: var(--nav-ink-2);
+  cursor: pointer;
+  transition:
+    background var(--dash-fast) var(--dash-ease),
+    color var(--dash-fast) var(--dash-ease);
+}
+.app-nav__theme-toggle:hover {
+  background: var(--nav-active);
+  color: var(--nav-ink);
+}
+.app-nav__theme-toggle:focus-visible {
+  outline: 2px solid var(--nav-accent);
+  outline-offset: 1px;
 }
 
 /* No tile — the mark sits bare on the navy, which is what it was drawn for.
@@ -1825,7 +1997,6 @@ body.body--dark .workspace:hover {
   height: 26px;
   display: flex;
   align-items: center;
-  /* Collapsed the mark is alone in the rail and centres itself in it. */
   justify-content: center;
   flex-shrink: 0;
 }
@@ -1839,10 +2010,10 @@ body.body--dark .workspace:hover {
 body.body--dark .app-nav__mark img {
   filter: none;
 }
-/* Collapsed, the mark is alone in a 72px rail and carries the brand by itself,
-   so it steps up. */
+/* Collapsed, the mark shares the 72px rail with the compact theme toggle; this
+   height keeps both on one row with room for the gap. */
 .app-nav__brand--mini .app-nav__mark {
-  height: 30px;
+  height: 24px;
 }
 
 .app-nav__lockup {
@@ -2278,7 +2449,7 @@ body.body--dark .app-nav__mark img {
   position: relative;
   display: flex;
   flex-direction: column;
-  background: var(--dash-surface);
+  background: var(--shell-panel-bg);
 }
 
 .notif__head {
@@ -2390,7 +2561,7 @@ body.body--dark .app-nav__mark img {
 }
 .notif__filter--active,
 .notif__filter--active:hover {
-  background: var(--dash-surface);
+  background: var(--shell-panel-bg);
   color: var(--dash-ink);
   font-weight: 600;
   box-shadow: var(--dash-shadow-sm);
@@ -2588,16 +2759,15 @@ body.body--dark .app-nav__mark img {
   right: 0;
   bottom: 0;
   height: 14px;
-  background: linear-gradient(to top, var(--dash-surface), transparent);
+  background: linear-gradient(to top, var(--shell-panel-bg), transparent);
   pointer-events: none;
 }
 
 /* ═══ Responsive ═══════════════════════════════════════════════════════════ */
 @media (max-width: 1024px) {
-  /* The rail stays in layout at this width, so the bar follows the same 16px
-     gutters as `.page-shell-container` inside the offset content area. */
+  /* The rail stays in layout at this width (1024 is the last desktop width),
+     so the bar just tightens its own interior for the narrower column. */
   .floating-header__bar {
-    width: calc(100% - 32px);
     gap: 10px;
     padding: 0 12px;
   }
@@ -2613,11 +2783,11 @@ body.body--dark .app-nav__mark img {
   .nav-group {
     margin-bottom: 9px;
   }
-  .app-nav__brand {
+  .app-nav__brand:not(.app-nav__brand--mini) {
     gap: 10px;
     padding: 0 14px 0 16px;
   }
-  .app-nav__mark {
+  .app-nav__brand:not(.app-nav__brand--mini) .app-nav__mark {
     height: 24px;
   }
   .app-nav__wordmark {
@@ -2645,10 +2815,9 @@ body.body--dark .app-nav__mark img {
 }
 
 /* Under 768 the bar carries only the menu button, the company strip and the
-   avatar: the alert bell and the theme switch would crowd the strip out. */
+   avatar: the alert bell would crowd the strip out. */
 @media (max-width: 767px) {
-  .app-header__right .icon-btn,
-  .app-header__right .theme-switch {
+  .app-header__right .icon-btn {
     display: none;
   }
   .floating-header__bar {
@@ -2656,22 +2825,21 @@ body.body--dark .app-nav__mark img {
   }
 }
 
-/* The bar follows the same column ladder as `.page-shell-container`, so its
-   left/right edges land on the cards' edges at every width:
-   - 1025–1439: page padding 18px → bar is the column minus 36px;
-   - 1440–1919: page padding 24px → bar is the column minus 48px;
-   - 1920–2399: both are capped at 1920 → bar is the column minus 48px;
-   - ≥2400:     both are capped at 2200 → bar is the column minus 48px. */
-@media (min-width: 1025px) and (max-width: 1439px) {
-  .floating-header__bar {
-    width: calc(min(100%, var(--dash-page-max)) - 36px);
+/* Under 1024px the rail is an overlay, so it no longer offsets the header or
+   the content container: both get the same 16px gutter on the left instead.
+   The .98 catches fractional CSS widths (browser zoom, DPR scaling) that sit
+   just under 1024; keep in step with QDrawer's `:breakpoint="1023.98"`. */
+@media (max-width: 1023.98px) {
+  .floating-header {
+    left: 0 !important;
+    padding-left: 16px;
+  }
+  .q-page-container {
+    padding-left: 16px !important;
   }
 }
+
 @media (min-width: 1440px) {
-  .floating-header__bar {
-    width: calc(min(100%, var(--dash-page-max)) - 48px);
-    padding: 0 16px;
-  }
   .workspace {
     max-width: 200px;
   }
@@ -2765,10 +2933,8 @@ body.body--dark .app-nav__mark img {
   margin: 16px;
   box-sizing: border-box;
   padding-top: 0;
-  border-radius: 16px;
+  border-radius: var(--shell-panel-radius);
   background: var(--shell-panel-bg);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
   border: 1px solid var(--shell-panel-border);
   box-shadow: var(--shell-panel-shadow);
   overflow: hidden;

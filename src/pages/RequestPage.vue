@@ -3479,6 +3479,17 @@ onUnmounted(() => {
 .tab-panels {
   background: transparent;
 }
+/* Quasar's panel element carries `.q-panel.scroll` — an `overflow: auto`
+   scrollport. Even when its content fits and it never scrolls, that makes it
+   the nearest scroll container for every `position: sticky` descendant, so
+   `.dash-sticky-table__head` pinned against the panel's own top (panel.top +
+   header height) instead of the viewport: 24px low on the page, overlapping
+   the first row, and scrolling away with the page. Turning the panel into a
+   plain box hands the sticky context back to the page so the strip pins under
+   the header and sits flush over its body. */
+.tab-panels :deep(.q-panel) {
+  overflow: visible !important;
+}
 .tab-panel-content {
   padding: 0;
 }

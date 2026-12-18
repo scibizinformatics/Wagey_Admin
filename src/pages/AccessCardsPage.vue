@@ -357,6 +357,13 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
 .tab-panels {
   background: transparent;
 }
+/* Quasar's panel carries `.q-panel.scroll` (`overflow: auto`), which becomes
+   the sticky scrollport for `.dash-sticky-table__head` inside the views — the
+   strip pinned against the panel instead of the viewport and overlapped the
+   first row. Same fix as RequestPage.vue: let the page own the sticky context. */
+.tab-panels :deep(.q-panel) {
+  overflow: visible !important;
+}
 .tab-panel-content {
   padding: 0;
 }

@@ -643,6 +643,13 @@ onMounted(applyDeepLink)
 .as-panels {
   background: transparent;
 }
+/* Quasar's panel carries `.q-panel.scroll` (`overflow: auto`), which becomes
+   the sticky scrollport for `.dash-sticky-table__head` inside each panel — the
+   strip pinned against the panel instead of the viewport and overlapped the
+   first row. Same fix as RequestPage.vue: let the page own the sticky context. */
+.as-panels :deep(.q-panel) {
+  overflow: visible !important;
+}
 .as-panels :deep(.q-tab-panel) {
   padding: 0;
 }

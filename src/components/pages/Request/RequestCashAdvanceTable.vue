@@ -78,7 +78,7 @@
     <div
       v-else
       ref="scrollEl"
-      class="dash-sticky-table dash-scroll-x--reveal"
+      class="grid-scroll dash-sticky-table dash-scroll-x--reveal"
       :class="{
         'is-pannable': pannable,
         'is-scrolling': scrolling,
