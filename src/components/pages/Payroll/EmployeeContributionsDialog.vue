@@ -198,7 +198,7 @@ function close() {
   border-radius: var(--dash-r-sm) var(--dash-r-sm) 0 0;
   background: transparent;
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   color: var(--dash-ink-4);
   cursor: pointer;
