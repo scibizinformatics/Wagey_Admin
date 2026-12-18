@@ -238,14 +238,14 @@ function goBack() {
 /* Where you are in the sequence, above the thing you are working on. */
 .step-head__eyebrow {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-accent);
 }
 
 .step-head__title {
   margin: 2px 0 0;
-  font-size: 22px;
+  font-size: var(--wg-t-xl);
   font-weight: 600;
   letter-spacing: -0.025em;
   line-height: 1.2;
@@ -261,7 +261,7 @@ function goBack() {
 
 .step-head__sub {
   margin: 3px 0 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-3);
 }
 
@@ -302,7 +302,7 @@ function goBack() {
   border: 1px solid var(--dash-line);
   border-radius: var(--dash-r-md);
   background: var(--dash-n-25);
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-2);
 }
 
@@ -328,7 +328,7 @@ function goBack() {
   border-radius: var(--dash-r-md);
   background: var(--dash-brand);
   color: #fff;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   box-shadow: var(--dash-shadow-xs);
 }
@@ -338,7 +338,7 @@ function goBack() {
 
 @media (max-width: 1024px) {
   .step-head__title {
-    font-size: 20px;
+    font-size: var(--wg-t-xl);
   }
 }
 
