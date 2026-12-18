@@ -338,7 +338,7 @@ function submit() {
 @import './AdminSettingsPanelShared.scss';
 
 .cb-currency {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-4);
 }
 
