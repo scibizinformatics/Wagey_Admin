@@ -875,7 +875,7 @@ body.body--dark .card {
 
 .card__title {
   margin: 0 0 6px;
-  font-size: 22px;
+  font-size: var(--wg-t-xl);
   // Declared, not inherited: Quasar's base typography gives `h1` a 6rem line
   // height, which on a 22px title opens a ~105px line box and blows the whole
   // header apart. Any heading in this card has to set its own.
@@ -889,7 +889,7 @@ body.body--dark .card {
 .card__sub {
   margin: 0 auto;
   max-width: 30ch;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   line-height: 1.55;
   color: var(--lg-ink-3);
   animation: riseIn 0.55s var(--lg-ease) 0.18s both;
@@ -916,7 +916,7 @@ body.body--dark .card {
 .field__label {
   display: block;
   margin-bottom: 7px;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--lg-ink-2);
 }
@@ -973,7 +973,7 @@ body.body--dark .card {
   background: transparent;
   color: var(--lg-ink);
   font-family: inherit;
-  font-size: 14px;
+  font-size: var(--wg-t-base);
   letter-spacing: -0.005em;
 
   // Edge/Chromium draw their own reveal control inside a password field the
@@ -1053,7 +1053,7 @@ body.body--dark .card {
   align-items: center;
   gap: 5px;
   margin: 7px 0 0;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-warn);
 }
 
@@ -1077,7 +1077,7 @@ body.body--dark .card {
   border: 0;
   background: none;
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   // The rail navy, matching the brand tile. It is a dark link rather than the
   // action blue, so the only blue on the card is the submit button.
@@ -1151,7 +1151,7 @@ body.body--dark .card {
 }
 
 .check__label {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--lg-ink-2);
 }
 
@@ -1172,7 +1172,7 @@ body.body--dark .card {
   background: var(--lg-brand);
   color: #ffffff;
   font-family: inherit;
-  font-size: 14px;
+  font-size: var(--wg-t-base);
   font-weight: 600;
   letter-spacing: -0.005em;
   cursor: pointer;
@@ -1255,7 +1255,7 @@ body.body--dark .card {
 
 .card__note {
   margin: 0;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   line-height: 1.6;
   color: var(--lg-ink-3);
 }
@@ -1269,7 +1269,7 @@ body.body--dark .card {
   border: 0;
   background: none;
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--lg-ink-3);
   cursor: pointer;
@@ -1310,7 +1310,7 @@ body.body--dark .card {
   align-items: center;
   gap: 6px;
   min-width: 0;
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
 
   // Hairline connector, drawn after every step but the last.
   &:not(:last-child)::after {
@@ -1333,7 +1333,7 @@ body.body--dark .card {
   border: 1px solid var(--lg-line-strong);
   background: transparent;
   color: var(--lg-ink-3);
-  font-size: 10.5px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   transition:
@@ -1384,7 +1384,7 @@ body.body--dark .card {
   border-radius: 8px;
   border: 1px solid var(--lg-line);
   background: var(--lg-field);
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--lg-ink-2);
   animation: riseIn 0.55s var(--lg-ease) var(--d, 0ms) both;
 
@@ -1411,7 +1411,7 @@ body.body--dark .card {
 
 // ── One-time code ───────────────────────────────────────────────────────────
 .input__el--code {
-  font-size: 16px;
+  font-size: var(--wg-t-md);
   font-weight: 600;
   // Tabular figures so the six digits hold a fixed rhythm as they are typed,
   // and wide tracking so a code can be read back over the phone.
@@ -1426,7 +1426,7 @@ body.body--dark .card {
 
 .resend {
   margin: 0;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--lg-ink-3);
   animation: riseIn 0.55s var(--lg-ease) var(--d, 0ms) both;
 }
@@ -1463,7 +1463,7 @@ body.body--dark .card {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--lg-ink-3);
   transition: color var(--lg-fast) var(--lg-ease);
 }
