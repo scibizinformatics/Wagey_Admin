@@ -38,7 +38,7 @@ defineProps({
 .page-shell-container {
   max-width: var(--dash-page-max);
   margin: 0 auto;
-  padding: 20px;
+  padding: 24px;
 }
 .page-shell-container.full-height {
   height: 100vh;
@@ -58,7 +58,7 @@ defineProps({
 
 @media (min-width: 1025px) and (max-width: 1439px) {
   .page-shell-container {
-    padding: 16px;
+    padding: 18px;
   }
 }
 
