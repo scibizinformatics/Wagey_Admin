@@ -59,7 +59,7 @@ defineEmits(['action'])
   border-bottom: 1px solid #f1f3f5;
 }
 .panel-title {
-  font-size: 15px;
+  font-size: var(--wg-t-base);
   font-weight: 600;
   color: #111827;
 }
@@ -103,7 +103,7 @@ defineEmits(['action'])
   background: #22c55e;
 }
 .attention-text {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: #374151;
   white-space: nowrap;
   overflow: hidden;
@@ -112,7 +112,7 @@ defineEmits(['action'])
 .attention-action {
   color: #1a73e8;
   font-weight: 500;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   flex-shrink: 0;
 }
 
@@ -124,7 +124,7 @@ defineEmits(['action'])
   }
   .attention-text {
     white-space: normal;
-    font-size: 12.5px;
+    font-size: var(--wg-t-xs);
   }
   .attention-action {
     margin-left: auto;
