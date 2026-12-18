@@ -76,7 +76,7 @@ function handleAction(action) {
   flex-shrink: 0;
 }
 .action-label {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
@@ -97,7 +97,7 @@ function handleAction(action) {
     gap: 8px;
   }
   .action-label {
-    font-size: 12px;
+    font-size: var(--wg-t-xs);
   }
 }
 </style>
