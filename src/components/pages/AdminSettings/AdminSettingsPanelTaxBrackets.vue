@@ -20,7 +20,7 @@
       <!-- Built from the live `columns`, so the placeholder shares the real
            table's columns, labels and alignment. -->
       <template v-if="loading">
-        <TableSkeleton :columns="columns" />
+        <TableSkeleton :columns="columns" :min-width="tableMinWidth" />
       </template>
       <template v-else-if="!filteredBrackets.length">
         <div class="dash-empty tb-empty">
@@ -45,38 +45,57 @@
           />
         </div>
       </template>
-      <template v-else>
+      <div
+        v-else
+        ref="scrollEl"
+        class="dash-sticky-table dash-scroll-x--reveal"
+        :class="{
+          'is-pannable': pannable,
+          'is-scrolling': scrolling,
+          'is-dragging': dragging,
+        }"
+        :style="{ '--dash-grid-min': `${tableMinWidth}px` }"
+        role="region"
+        aria-label="Tax brackets table"
+        @pointerenter="measurePannable"
+        @pointerdown.capture="onPointerDown"
+        @pointermove="onPointerMove"
+        @pointerup="onPointerUp"
+        @pointercancel="onPointerCancel"
+        @scroll.passive.capture="onScroll"
+      >
+        <StickyTableHead
+          v-if="!loading"
+          :columns="columns"
+          :scroll-left="headerScrollLeft"
+          :min-width="tableMinWidth"
+        />
         <q-table
           :rows="filteredBrackets"
           :columns="columns"
           row-key="id"
           flat
           wrap-cells
+          hide-header
           class="dash-qtable settings-table tb-table"
           hide-pagination
           :rows-per-page-options="[0]"
         >
-          <template v-slot:header>
-            <q-tr class="table-header-row">
-              <q-th class="table-header-cell">Bracket</q-th>
-              <q-th class="table-header-cell tb-num">Fixed tax</q-th>
-              <q-th class="table-header-cell tb-num">Rate over minimum</q-th>
-              <q-th class="table-header-cell actions-header">Actions</q-th>
-            </q-tr>
-          </template>
           <template v-slot:body="props">
             <q-tr class="table-body-row">
-              <q-td class="table-body-cell">
+              <q-td key="bracket" :props="props" class="table-body-cell">
                 <span class="item-name">{{ taxBracketRangeLabel(props.row) }}</span>
               </q-td>
 
-              <q-td class="table-body-cell tb-num dash-num">
+              <q-td key="fixed" :props="props" class="table-body-cell tb-num dash-num">
                 {{ taxBracketFixedLabel(props.row) }}
               </q-td>
 
-              <q-td class="table-body-cell tb-num">{{ taxPercentLabel(props.row.percentOver) }}</q-td>
+              <q-td key="percent" :props="props" class="table-body-cell tb-num">{{
+                taxPercentLabel(props.row.percentOver)
+              }}</q-td>
 
-              <q-td class="table-body-cell actions-cell">
+              <q-td key="actions" :props="props" class="table-body-cell actions-cell">
                 <q-btn flat round dense icon="more_horiz" class="action-menu-btn">
                   <q-menu anchor="bottom right" self="top right" class="action-dropdown">
                     <q-list dense style="min-width: 170px">
@@ -107,7 +126,7 @@
             </q-tr>
           </template>
         </q-table>
-      </template>
+      </div>
     </div>
 
     <TaxBracketDialog
@@ -146,8 +165,10 @@
  */
 import { computed, onMounted, ref, watch } from 'vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
+import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import TaxBracketDialog from './TaxBracketDialog.vue'
+import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
 import { useCompany } from '@/composables/page/useCompany'
 import { useAdminTaxBrackets } from '@/composables/admin/useAdminTaxBrackets'
 import { buildDeleteConfirm } from '@/composables/utils/confirmWording'
@@ -191,12 +212,49 @@ const filteredBrackets = computed(() => {
   )
 })
 
-const columns = [
-  { name: 'bracket', label: 'Bracket', field: 'minimum', align: 'left' },
-  { name: 'fixed', label: 'Fixed tax', field: 'fixedTax', align: 'right' },
-  { name: 'percent', label: 'Rate over minimum', field: 'percentOver', align: 'right' },
-  { name: 'actions', label: 'Actions', field: 'actions', align: 'center' },
-]
+const columns = withFluidColumnWidths([
+  { name: 'bracket', label: 'Bracket', field: 'minimum', align: 'left', width: 220 },
+  {
+    name: 'fixed',
+    label: 'Fixed tax',
+    field: 'fixedTax',
+    align: 'right',
+    width: 150,
+    headerClasses: 'text-right',
+  },
+  {
+    name: 'percent',
+    label: 'Rate over minimum',
+    field: 'percentOver',
+    align: 'right',
+    width: 170,
+    headerClasses: 'text-right',
+  },
+  {
+    name: 'actions',
+    label: 'Actions',
+    field: 'actions',
+    align: 'center',
+    width: 56,
+    headerClasses: 'text-right',
+  },
+])
+
+const tableMinWidth = 600
+
+const {
+  scrollEl,
+  dragging,
+  scrolling,
+  pannable,
+  headerScrollLeft,
+  measurePannable,
+  onScroll,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+} = useStickyTable(() => [loading.value, filteredBrackets.value.length])
 
 // ─── Component dialog ───────────────────────────────────────────────────────
 
@@ -304,7 +362,7 @@ onMounted(() => {
   height: 34px;
   padding: 0 16px;
   border-radius: var(--dash-r-md);
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   text-transform: none;
 }
