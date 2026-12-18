@@ -3178,7 +3178,7 @@ onUnmounted(() => {
 }
 .page-heading {
   margin: 0;
-  font-size: 22px;
+  font-size: var(--wg-t-xl);
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.025em;
@@ -3189,7 +3189,7 @@ onUnmounted(() => {
    one step down at tablet width. See EmployeesPage's .emp-head__title. */
 @media (max-width: 1024px) {
   .page-heading {
-    font-size: 20px;
+    font-size: var(--wg-t-xl);
   }
 }
 .page-meta {
@@ -3198,7 +3198,7 @@ onUnmounted(() => {
   flex-wrap: wrap;
   gap: 0 7px;
   margin-top: 3px;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-3);
 }
 .page-meta-item {
@@ -3275,7 +3275,7 @@ onUnmounted(() => {
   height: 36px;
   min-height: 36px;
   padding: 0 14px;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   letter-spacing: -0.005em;
   border-radius: var(--dash-r-md);
@@ -3303,7 +3303,7 @@ onUnmounted(() => {
   height: 28px;
   min-height: 28px;
   padding: 0 11px;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   border: 1px solid transparent;
   border-radius: var(--dash-r-sm);
@@ -3315,7 +3315,7 @@ onUnmounted(() => {
     color var(--dash-fast) var(--dash-ease);
 }
 .view-toggle :deep(.q-btn .q-icon) {
-  font-size: 15px;
+  font-size: var(--wg-t-base);
   margin-right: 5px;
   color: var(--dash-ink-4);
 }
@@ -3342,7 +3342,7 @@ onUnmounted(() => {
   border: 1px solid var(--dash-line);
   border-radius: var(--dash-r-lg);
   box-shadow: var(--dash-shadow-xs);
-  overflow: hidden;
+  overflow: clip;
 }
 
 /* ===== Tab bar =====
@@ -3434,7 +3434,7 @@ onUnmounted(() => {
   color: var(--dash-accent);
 }
 .queue-tab-label {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink-3);
   line-height: 1.3;
@@ -3456,7 +3456,7 @@ onUnmounted(() => {
   background: var(--dash-warn-bg);
   border: 1px solid var(--dash-warn-line);
   color: var(--dash-warn);
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   line-height: 16px;
   text-align: center;
@@ -3523,7 +3523,7 @@ onUnmounted(() => {
 
 @media (max-width: 599px) {
   .page-meta {
-    font-size: 12px;
+    font-size: var(--wg-t-xs);
   }
   .queue-tab {
     padding: 11px 9px 12px;
