@@ -327,7 +327,7 @@ function submit() {
 
 .ca-number-field :deep(.q-field__native) {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   letter-spacing: 0.01em;
 }
 
