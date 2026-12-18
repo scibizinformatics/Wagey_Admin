@@ -151,7 +151,7 @@ function runAction(toast, action) {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 13.5px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   line-height: 1.35;
   color: var(--dash-ink);
@@ -166,13 +166,13 @@ function runAction(toast, action) {
   border-radius: 999px;
   background: var(--dash-n-100);
   color: var(--dash-ink-2);
-  font-size: 10.5px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   line-height: 17px;
   text-align: center;
 }
 .wg-toast__caption {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   line-height: 1.45;
   color: var(--dash-ink-3);
   word-break: break-word;
@@ -189,7 +189,7 @@ function runAction(toast, action) {
   border-radius: 7px;
   padding: 4px 10px;
   font: inherit;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   color: var(--dash-ink-2);
   cursor: pointer;
@@ -222,7 +222,7 @@ function runAction(toast, action) {
     color 0.15s ease;
 }
 .wg-toast__close .material-icons-outlined {
-  font-size: 15px;
+  font-size: var(--wg-t-base);
 }
 .wg-toast:hover .wg-toast__close {
   opacity: 1;
