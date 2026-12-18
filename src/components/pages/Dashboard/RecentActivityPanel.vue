@@ -68,7 +68,7 @@ defineProps({
   flex-shrink: 0;
 }
 .panel-title {
-  font-size: 15px;
+  font-size: var(--wg-t-base);
   font-weight: 600;
   color: #111827;
 }
@@ -93,7 +93,7 @@ defineProps({
   background: linear-gradient(135deg, #1a73e8, #6c63ff);
   color: #fff;
   font-weight: 600;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   flex-shrink: 0;
 }
 .activity-info {
@@ -101,17 +101,17 @@ defineProps({
   min-width: 0;
 }
 .activity-user {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: #111827;
 }
 .activity-time {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   color: #9ca3af;
   margin-top: 1px;
 }
 .activity-status-badge {
-  font-size: 10px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   color: #1a73e8;
   background: #e8f4ff;
@@ -121,7 +121,7 @@ defineProps({
   flex-shrink: 0;
 }
 .activity-details {
-  font-size: 10px;
+  font-size: var(--wg-t-2xs);
   color: #6b7280;
   white-space: nowrap;
   overflow: hidden;
@@ -162,7 +162,7 @@ defineProps({
     padding: 12px 14px;
   }
   .panel-title {
-    font-size: 14px;
+    font-size: var(--wg-t-base);
   }
   .activity-row {
     padding: 10px 14px;
