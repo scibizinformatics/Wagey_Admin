@@ -526,7 +526,7 @@ function openDocumentTypes() {
   align-items: center;
   gap: 10px;
   padding: 18px 2px;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-3);
 }
 
@@ -536,7 +536,7 @@ function openDocumentTypes() {
 
 .docs-retry {
   color: var(--dash-critical);
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   text-decoration: underline;
 }
 
@@ -578,7 +578,7 @@ function openDocumentTypes() {
 }
 
 .docs-row__name {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
 }
@@ -587,7 +587,7 @@ function openDocumentTypes() {
   display: flex;
   flex-wrap: wrap;
   gap: 0 5px;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-3);
 }
 
@@ -629,14 +629,14 @@ function openDocumentTypes() {
 
 .docs-empty__title {
   margin: 4px 0 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
 }
 
 .docs-empty__sub {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
 }
 
@@ -645,7 +645,7 @@ function openDocumentTypes() {
   align-items: flex-start;
   gap: 8px;
   padding: 10px 12px;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   line-height: 1.5;
   color: var(--dash-ink-2);
   background: var(--dash-n-25);
@@ -663,14 +663,14 @@ function openDocumentTypes() {
 .docs-notice__action {
   margin-left: -8px;
   color: var(--dash-brand-ink);
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
 }
 
 .docs-hint {
   display: block;
   margin-top: 4px;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   line-height: 1.4;
   color: var(--dash-ink-4);
 }
