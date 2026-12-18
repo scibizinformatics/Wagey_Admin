@@ -2543,7 +2543,7 @@ onMounted(async () => {
 
 .sched-head__title {
   margin: 0;
-  font-size: 22px;
+  font-size: var(--wg-t-xl);
   font-weight: 600;
   letter-spacing: -0.025em;
   color: var(--dash-ink);
@@ -2552,7 +2552,7 @@ onMounted(async () => {
 
 .sched-head__sub {
   margin: 3px 0 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-3);
 }
 
@@ -2570,7 +2570,7 @@ onMounted(async () => {
   border-radius: var(--dash-r-md);
   background: var(--dash-brand);
   color: #fff;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   box-shadow: var(--dash-shadow-xs);
 }
@@ -2587,7 +2587,7 @@ onMounted(async () => {
   border: 1px solid var(--dash-line-strong);
   background: var(--dash-surface);
   color: var(--dash-ink-2);
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
 }
 .btn-secondary:hover {
@@ -2605,7 +2605,7 @@ onMounted(async () => {
   border-radius: var(--dash-r-pill);
   background: var(--dash-brand);
   color: #fff;
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
 }
 
@@ -2614,7 +2614,7 @@ onMounted(async () => {
   /* Clips the four corners so rows and the footer cannot paint over the radius.
      It does not constrain height — the card grows with the grid, which now
      renders every row on the page rather than scrolling inside a fixed frame. */
-  overflow: hidden;
+  overflow: clip;
 }
 
 /* ── Footer ── */
@@ -2637,7 +2637,7 @@ onMounted(async () => {
 }
 
 .sched-foot__stat {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   color: var(--dash-ink);
   white-space: nowrap;
@@ -2650,7 +2650,7 @@ onMounted(async () => {
 }
 
 .sched-foot__range {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   white-space: nowrap;
 }
@@ -2665,7 +2665,7 @@ onMounted(async () => {
   background: var(--dash-surface);
 }
 .sched-foot__size :deep(.q-field__native) {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
   min-height: 32px;
   padding: 0;
@@ -2679,7 +2679,7 @@ onMounted(async () => {
   min-width: 30px;
   min-height: 30px;
   border-radius: var(--dash-r-sm);
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink-3);
 }
@@ -2706,7 +2706,7 @@ onMounted(async () => {
    ========================================================================== */
 @media (max-width: 1024px) {
   .sched-head__title {
-    font-size: 20px;
+    font-size: var(--wg-t-xl);
   }
   .sched-foot {
     padding: 10px 14px;
@@ -2757,7 +2757,7 @@ onMounted(async () => {
   min-height: 33px;
   padding: 0 9px;
   border-radius: var(--dash-r-sm);
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-2);
 }
 .add-menu__item:hover {
@@ -2771,12 +2771,12 @@ onMounted(async () => {
 }
 .add-menu__item--muted {
   color: var(--dash-ink-4);
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   pointer-events: none;
 }
 .add-menu__header {
   padding: 6px 9px 3px;
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 500;
   color: var(--dash-ink-4);
   min-height: 0;
