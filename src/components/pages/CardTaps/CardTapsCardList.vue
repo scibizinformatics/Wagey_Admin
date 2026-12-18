@@ -188,7 +188,7 @@ function durationLabel(row) {
   flex-shrink: 0;
 }
 .ct-card__initials {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   color: #fff;
 }
@@ -198,7 +198,7 @@ function durationLabel(row) {
 }
 .ct-card__name {
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
   white-space: nowrap;
@@ -207,7 +207,7 @@ function durationLabel(row) {
 }
 .ct-card__meta {
   margin: 1px 0 0;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   white-space: nowrap;
   overflow: hidden;
@@ -237,7 +237,7 @@ function durationLabel(row) {
   background: var(--dash-accent-bg);
 }
 .ct-card__taps-count {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -257,13 +257,13 @@ function durationLabel(row) {
 }
 .ct-slot__label {
   display: block;
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
 }
 .ct-slot__value {
   display: block;
   margin-top: 2px;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   color: var(--dash-ink);
   white-space: nowrap;
