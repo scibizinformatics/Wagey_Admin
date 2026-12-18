@@ -562,7 +562,7 @@ const submit = () => {
 }
 
 .avatar-hint {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   text-align: center;
 }
@@ -591,7 +591,7 @@ const submit = () => {
 
 .detail-card-label {
   margin-bottom: 3px;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
@@ -599,7 +599,7 @@ const submit = () => {
 }
 
 .detail-card-value {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
   word-break: break-word;
