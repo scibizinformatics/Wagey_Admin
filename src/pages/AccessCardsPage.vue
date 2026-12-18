@@ -195,7 +195,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
 
 .acc-head__title {
   margin: 0;
-  font-size: 22px;
+  font-size: var(--wg-t-xl);
   font-weight: 600;
   letter-spacing: -0.025em;
   color: var(--dash-ink);
@@ -204,7 +204,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
 
 .acc-head__sub {
   margin: 3px 0 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-3);
 }
 
@@ -237,7 +237,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
   border-radius: var(--dash-r-md);
   background: var(--dash-brand);
   color: #ffffff;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   letter-spacing: -0.005em;
 }
@@ -254,7 +254,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
   border: 1px solid var(--dash-line);
   border-radius: var(--dash-r-lg);
   box-shadow: var(--dash-shadow-xs);
-  overflow: hidden;
+  overflow: clip;
 }
 
 /* ── Tab bar ──
@@ -340,7 +340,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
   color: var(--dash-accent);
 }
 .queue-tab-label {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink-3);
   line-height: 1.3;
@@ -363,7 +363,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
 
 @media (max-width: 1024px) {
   .acc-head__title {
-    font-size: 20px;
+    font-size: var(--wg-t-xl);
   }
   .acc-head__actions {
     justify-content: flex-end;
