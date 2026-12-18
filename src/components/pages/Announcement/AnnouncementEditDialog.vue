@@ -843,7 +843,7 @@ watch(
   background: #ffffff;
 }
 .ann-switch__text {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -865,12 +865,12 @@ watch(
   flex-wrap: wrap;
 }
 .ann-group__title {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   color: var(--dash-ink);
 }
 .ann-group__hint {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
 }
 
@@ -913,7 +913,7 @@ watch(
   min-width: 0;
 }
 .ann-audience__opt-label {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   color: var(--dash-ink);
 }
@@ -921,7 +921,7 @@ watch(
   color: var(--dash-accent);
 }
 .ann-audience__opt-sub {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -944,7 +944,7 @@ watch(
   align-items: flex-start;
   gap: 7px;
   margin: 0;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   line-height: 1.45;
   color: var(--dash-warn);
 }
@@ -965,12 +965,12 @@ watch(
   gap: 8px;
 }
 .ann-narrow__title {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   color: var(--dash-ink-2);
 }
 .ann-narrow__hint {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
 }
 .ann-narrow__head .ann-people__act {
@@ -986,7 +986,7 @@ watch(
   background: var(--dash-critical-bg);
   border: 1px solid var(--dash-critical-line);
   border-radius: var(--dash-r-md);
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-critical);
 }
 .ann-targets__error-text {
@@ -1008,7 +1008,7 @@ watch(
 }
 .ann-filters :deep(.q-field__native),
 .ann-filters :deep(.q-field__input) {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
 }
 
 /* ── People picker ── */
@@ -1019,7 +1019,7 @@ watch(
   margin-bottom: 5px;
 }
 .ann-people__meta {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   font-variant-numeric: tabular-nums;
 }
@@ -1030,7 +1030,7 @@ watch(
   margin-left: auto;
   background: none;
   border: 0;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   font-weight: 500;
   color: var(--dash-accent);
   cursor: pointer;
@@ -1054,14 +1054,14 @@ watch(
 }
 
 .ann-opt__label {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink);
   line-height: 1.3;
 }
 /* Position · department · pay type, so two people with the same name are
    distinguishable in the list. */
 .ann-opt__caption {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   line-height: 1.35;
 }
@@ -1097,7 +1097,7 @@ watch(
 .ann-files__link {
   flex: 1;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1113,7 +1113,7 @@ watch(
 .ann-files__size,
 .ann-files__note {
   flex: none;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   font-variant-numeric: tabular-nums;
 }
@@ -1135,7 +1135,7 @@ watch(
   background: var(--dash-surface);
   border: 1px dashed var(--dash-line-strong);
   border-radius: var(--dash-r-md);
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink-2);
   cursor: pointer;
@@ -1153,7 +1153,7 @@ watch(
 }
 
 .ann-dlg__no-option {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-3);
 }
 
