@@ -63,7 +63,7 @@
                             <q-item-label
                               v-for="(part, i) in scope.opt.label.split(' / ')"
                               :key="i"
-                              style="font-size: 13px; line-height: 1.5"
+                              style="font-size: var(--wg-t-sm); line-height: 1.5"
                               >{{ part }}</q-item-label
                             >
                           </template>
@@ -73,7 +73,7 @@
                               white-space: nowrap;
                               overflow: hidden;
                               text-overflow: ellipsis;
-                              font-size: 13px;
+                              font-size: var(--wg-t-sm);
                             "
                           >
                             {{ scope.opt.label }}
@@ -192,7 +192,7 @@
                             <q-item-label
                               v-for="(part, i) in scope.opt.label.split(' / ')"
                               :key="i"
-                              style="font-size: 13px; line-height: 1.5"
+                              style="font-size: var(--wg-t-sm); line-height: 1.5"
                               >{{ part }}</q-item-label
                             >
                           </template>
@@ -202,7 +202,7 @@
                               white-space: nowrap;
                               overflow: hidden;
                               text-overflow: ellipsis;
-                              font-size: 13px;
+                              font-size: var(--wg-t-sm);
                             "
                             >{{ scope.opt.label }}</q-item-label
                           >
@@ -381,7 +381,7 @@ function onSubmit() {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink-2);
 }
@@ -423,7 +423,7 @@ function onSubmit() {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
 }
 /* The line that says what the new template does to the existing assignment.
    It was an emoji over 11px uppercase text in an inline style; the icon and the
@@ -433,13 +433,13 @@ function onSubmit() {
   align-items: center;
   gap: 6px;
   margin-bottom: 8px;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   color: var(--dash-warn);
 }
 
 .rsm-preview__facts {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   line-height: 1.5;
   color: var(--dash-ink-2);
 }
