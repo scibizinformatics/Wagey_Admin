@@ -691,26 +691,26 @@ const visibleMultiplierFields = computed(() => {
 }
 
 .daily-rate-label {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   font-weight: 500;
 }
 
 .daily-rate-value {
-  font-size: 13px;
-  font-weight: 700;
+  font-size: var(--wg-t-sm);
+  font-weight: 600;
   color: var(--dash-accent);
 }
 
 .daily-rate-formula {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   margin-left: auto;
 }
 
 /* Section label */
 .section-label {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   margin-bottom: 6px;
   font-weight: 500;
@@ -777,13 +777,13 @@ const visibleMultiplierFields = computed(() => {
 }
 
 .multiplier-label {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-brand-ink);
 }
 
 .multiplier-desc {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-3);
 }
 
@@ -799,13 +799,13 @@ const visibleMultiplierFields = computed(() => {
 }
 
 .multiplier-value-display {
-  font-size: 14px;
+  font-size: var(--wg-t-base);
   font-weight: 600;
   color: var(--dash-good);
 }
 
 .multiplier-source {
-  font-size: 10px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   margin-left: 4px;
 }
@@ -855,12 +855,12 @@ const visibleMultiplierFields = computed(() => {
   background: var(--dash-accent);
   color: #ffffff;
   border-radius: 50%;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--wg-t-2xs);
+  font-weight: 600;
 }
 
 .eligibility-name {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-brand-ink);
   font-weight: 500;
 }
