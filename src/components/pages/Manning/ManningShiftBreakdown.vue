@@ -113,7 +113,7 @@ defineProps({
 .man-shifts__th {
   padding: 7px 10px 6px;
   text-align: left;
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 500;
   color: var(--dash-ink-4);
   border-bottom: 1px solid var(--dash-line-soft);
@@ -130,7 +130,7 @@ defineProps({
 
 .man-shifts__td {
   padding: 7px 10px;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
   border-bottom: 1px solid var(--dash-line-soft);
   vertical-align: middle;
@@ -156,7 +156,7 @@ defineProps({
 }
 
 .man-shifts__label {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-3);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -185,7 +185,7 @@ defineProps({
 }
 
 .man-shifts__flag {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   padding: 1px 7px 1px 5px;
 }
 
@@ -193,7 +193,7 @@ defineProps({
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-4);
 }
 
