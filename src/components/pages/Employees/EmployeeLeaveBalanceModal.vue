@@ -233,7 +233,7 @@ const cancel = () => {
 
 .elb-mode :deep(.q-btn) {
   height: 34px;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink-2);
 }
@@ -251,7 +251,7 @@ const cancel = () => {
   background: var(--dash-n-25);
   border: 1px solid var(--dash-line);
   border-radius: var(--dash-r-md);
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   line-height: 1.5;
   color: var(--dash-ink-2);
 }
