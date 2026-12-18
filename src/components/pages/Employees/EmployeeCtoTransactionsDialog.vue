@@ -179,7 +179,7 @@ function close() {
   align-items: center;
   gap: 8px;
   padding: 18px 4px;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
 }
 
@@ -219,7 +219,7 @@ function close() {
 }
 
 .cto-row__date {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   color: var(--dash-ink);
   white-space: nowrap;
@@ -237,7 +237,7 @@ function close() {
    earned row is the only one that gets a colour, because spending CTO is a
    normal use of the balance rather than a fault. */
 .cto-row__amount {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
   white-space: nowrap;
@@ -255,7 +255,7 @@ function close() {
 
 .cto-row__reason {
   margin: 6px 0 0;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   line-height: 1.45;
   color: var(--dash-ink-2);
   overflow-wrap: anywhere;
@@ -280,13 +280,13 @@ function close() {
 }
 
 .cto-row__fact-label {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
 }
 
 .cto-row__fact-value {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink-2);
 }
@@ -298,7 +298,7 @@ function close() {
   margin-top: 7px;
   padding-top: 7px;
   border-top: 1px solid var(--dash-line-soft);
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
 }
 
@@ -321,14 +321,14 @@ function close() {
 
 .cto-empty__title {
   margin: 8px 0 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
 }
 
 .cto-empty__sub {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
 }
 </style>
