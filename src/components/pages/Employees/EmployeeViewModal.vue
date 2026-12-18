@@ -240,7 +240,7 @@ const close = () => emit('update:modelValue', false)
 .view-tabs {
   background: var(--dash-brand);
   padding: 0 18px;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   flex: none;
 }
 .view-tabs :deep(.q-tab) {
@@ -265,7 +265,7 @@ const close = () => emit('update:modelValue', false)
   flex-shrink: 0;
 }
 .avatar-fallback :deep(.q-avatar__content) {
-  font-size: 16px;
+  font-size: var(--wg-t-md);
   line-height: 1;
 }
 
@@ -294,7 +294,7 @@ const close = () => emit('update:modelValue', false)
 
 .detail-card-label {
   margin-bottom: 3px;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
@@ -302,7 +302,7 @@ const close = () => emit('update:modelValue', false)
 }
 
 .detail-card-value {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
   word-break: break-word;
