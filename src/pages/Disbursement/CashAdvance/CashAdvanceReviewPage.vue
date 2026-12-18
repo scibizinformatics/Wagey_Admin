@@ -31,6 +31,7 @@
       <DisbursementStatRow :tiles="statTiles" :loading="loading" />
 
       <DisbursementTableCard
+        :columns="columns"
         v-model:search="searchTerm"
         v-model:page="page"
         v-model:page-size="pageSize"
@@ -53,6 +54,7 @@
           v-if="loading"
           :columns="columns"
           :rows="pageSize"
+          :min-width="TABLE_MIN_WIDTH"
           aria-label="Loading cash advance requests"
           wrap-class="dash-page-body"
         />
@@ -81,6 +83,7 @@
           row-key="epiId"
           flat
           hide-pagination
+          hide-header
         >
           <template #body="props">
             <q-tr :props="props">
@@ -195,6 +198,7 @@ import RowMenu from 'src/components/common/RowMenu.vue'
 import CashAdvanceStepShell from 'src/components/pages/CashAdvance/CashAdvanceStepShell.vue'
 import DisbursementStatRow from 'src/components/pages/Payroll/DisbursementStatRow.vue'
 import DisbursementTableCard from 'src/components/pages/Payroll/DisbursementTableCard.vue'
+import { resolveFluidColumns } from 'src/composables/useStickyTable'
 import { buildCashAdvanceBulkDecisionConfirm } from 'src/components/pages/CashAdvance/cashAdvanceConfirm'
 import {
   buildResetReleaseConfirm,
@@ -274,51 +278,53 @@ watch(
 )
 
 const columns = [
-  { name: 'employee', label: 'Employee', field: 'name', align: 'left', style: 'min-width: 230px' },
+  { name: 'employee', label: 'Employee', field: 'name', align: 'left', minWidth: 230 },
   {
     name: 'requests',
     label: 'Requests',
     field: 'requestedCount',
     align: 'right',
-    style: 'width: 92px',
+    minWidth: 92,
   },
   {
     name: 'pending',
     label: 'Pending',
     field: 'pendingCount',
     align: 'right',
-    style: 'width: 86px',
+    minWidth: 86,
   },
   {
     name: 'approved',
     label: 'Approved',
     field: 'approvedCount',
     align: 'right',
-    style: 'width: 94px',
+    minWidth: 94,
   },
   {
     name: 'rejected',
     label: 'Rejected',
     field: 'rejectedCount',
     align: 'right',
-    style: 'width: 90px',
+    minWidth: 90,
   },
   {
     name: 'requested_amount',
     label: 'Requested',
     field: 'requestedAmount',
     align: 'right',
-    style: 'width: 124px',
+    minWidth: 124,
   },
   {
     name: 'approved_amount',
     label: 'Approved amount',
     field: 'approvedAmount',
     align: 'right',
-    style: 'width: 140px',
+    minWidth: 140,
   },
-  { name: 'actions', label: '', field: 'actions', align: 'right', style: 'width: 52px' },
+  { name: 'actions', label: '', field: 'actions', align: 'right', minWidth: 52 },
 ]
+
+const TABLE_MIN_WIDTH = resolveFluidColumns(columns)
 
 const statTiles = computed(() => [
   {
@@ -674,7 +680,7 @@ onMounted(async () => {
    chrome are shared with the payroll steps.
    ========================================================================== */
 .action-note {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   white-space: nowrap;
 }
@@ -694,12 +700,12 @@ onMounted(async () => {
   object-fit: cover;
 }
 .identity-initials {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   color: #fff;
 }
 .identity-name {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
   white-space: nowrap;
@@ -714,7 +720,7 @@ onMounted(async () => {
 }
 
 .ca-count {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
 }
