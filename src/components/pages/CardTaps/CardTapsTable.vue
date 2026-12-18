@@ -1,34 +1,47 @@
 <template>
-  <div class="ct-table-wrap dash-scroll-x dash-page-body">
+  <div
+    ref="scrollEl"
+    class="ct-table-wrap dash-sticky-table dash-scroll-x--reveal dash-page-body"
+    :class="{
+      'is-pannable': pannable,
+      'is-scrolling': scrolling,
+      'is-dragging': dragging,
+    }"
+    :style="{ '--dash-grid-min': `${tableMinWidth}px` }"
+    role="region"
+    aria-label="Card taps table"
+    @pointerenter="measurePannable"
+    @pointerdown.capture="onPointerDown"
+    @pointermove="onPointerMove"
+    @pointerup="onPointerUp"
+    @pointercancel="onPointerCancel"
+    @scroll.passive.capture="onScroll"
+  >
+    <StickyTableHead
+      v-if="!loading"
+      :columns="columns"
+      :scroll-left="headerScrollLeft"
+      :min-width="tableMinWidth"
+      :sort-by="props.sortBy"
+      :descending="props.descending"
+      @update:sort="onPaginationUpdate"
+    />
+
     <q-table
       :rows="rows"
       :columns="columns"
       row-key="key"
       flat
       :loading="loading"
-      :hide-header="!loading && !rows.length"
       class="dash-qtable ct-table"
       hide-pagination
+      hide-header
       :rows-per-page-options="[0]"
       separator="none"
       :pagination="tablePagination"
       :sort-method="keepGivenOrder"
       @update:pagination="onPaginationUpdate"
     >
-      <template v-slot:header="props">
-        <q-tr class="ct-table__head-row">
-          <q-th
-            v-for="col in columns"
-            :key="col.name"
-            :props="props"
-            class="ct-table__th"
-            :class="col.headerClasses"
-          >
-            {{ col.label }}
-          </q-th>
-        </q-tr>
-      </template>
-
       <template v-slot:body="props">
         <q-tr class="dash-qtable__row ct-table__row">
           <!-- Every row is the same person while a single-employee range is
@@ -140,6 +153,8 @@
  * clicked, exactly as AttendanceTable does.
  */
 import { computed } from 'vue'
+import StickyTableHead from '@/components/common/StickyTableHead.vue'
+import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
 import { durationDecimalHoursLabelOf, tapCount } from '@/composables/utils/cardTaps'
 
 const props = defineProps({
@@ -210,7 +225,7 @@ const columns = computed(() => {
           label: 'Date',
           field: (row) => rowDate(row),
           align: 'left',
-          style: 'min-width: 170px',
+          width: 170,
           sortable: true,
         }
       : {
@@ -218,7 +233,7 @@ const columns = computed(() => {
           label: 'Employee',
           field: (row) => row?.employee_name || '',
           align: 'left',
-          style: 'min-width: 190px',
+          width: 190,
           sortable: true,
         },
     {
@@ -226,40 +241,54 @@ const columns = computed(() => {
       label: 'First tap',
       field: (row) => row?.first_tap || '',
       align: 'left',
-      style: 'width: 130px',
+      width: 130,
     },
     {
       name: 'last_tap',
       label: 'Last tap',
       field: (row) => row?.last_tap || '',
       align: 'left',
-      style: 'width: 130px',
+      width: 130,
     },
     {
       name: 'duration',
       label: 'Duration',
       field: (row) => row?.duration || '',
       align: 'left',
-      style: 'width: 130px',
+      width: 130,
     },
     {
       name: 'tap_count',
       label: 'Taps',
       field: (row) => tapCount(row),
       align: 'left',
-      style: 'width: 110px',
+      width: 110,
       sortable: true,
-      headerClasses: 'ct-table__th--taps',
     },
   ]
 
-  return cols
+  return withFluidColumnWidths(cols)
 })
+
+const tableMinWidth = 860
+
+const {
+  scrollEl,
+  dragging,
+  scrolling,
+  pannable,
+  headerScrollLeft,
+  measurePannable,
+  onScroll,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+} = useStickyTable(() => [props.loading, props.rows.length, props.singleEmployee])
 </script>
 
 <style scoped>
 .ct-table-wrap {
-  overflow-x: auto;
   padding: 0 6px;
 }
 
@@ -274,12 +303,12 @@ const columns = computed(() => {
   flex-shrink: 0;
 }
 .ct-who__initials {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   color: #fff;
 }
 .ct-who__name {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
   white-space: nowrap;
@@ -287,14 +316,14 @@ const columns = computed(() => {
   text-overflow: ellipsis;
 }
 .ct-when {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
 }
 
 /* ── Tap facts ── */
 .ct-time {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink);
   white-space: nowrap;
 }
@@ -322,7 +351,7 @@ const columns = computed(() => {
   background: var(--dash-accent-bg);
 }
 .ct-taps-btn__count {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
 }
 
