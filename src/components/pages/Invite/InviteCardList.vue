@@ -197,7 +197,7 @@ const expiryClass = (row) => {
   background: var(--dash-n-100);
   border: 1px solid var(--dash-line);
   color: var(--dash-ink-2);
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
 }
 .inv-card__identity {
@@ -206,7 +206,7 @@ const expiryClass = (row) => {
 }
 .inv-card__email {
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
   overflow: hidden;
@@ -215,7 +215,7 @@ const expiryClass = (row) => {
 }
 .inv-card__sub {
   margin: 1px 0 0;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -240,7 +240,7 @@ const expiryClass = (row) => {
   min-width: 0;
 }
 .inv-card__fact dt {
-  font-size: 10.5px;
+  font-size: var(--wg-t-2xs);
   font-weight: 500;
   color: var(--dash-ink-4);
   text-transform: uppercase;
@@ -248,7 +248,7 @@ const expiryClass = (row) => {
 }
 .inv-card__fact dd {
   margin: 3px 0 0;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
   font-variant-numeric: tabular-nums;
   overflow: hidden;
@@ -257,7 +257,7 @@ const expiryClass = (row) => {
 }
 .inv-card__rel {
   display: block;
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
 }
 .inv-card__rel--soon {
@@ -286,7 +286,7 @@ const expiryClass = (row) => {
 }
 .inv-card__code-text {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink);
   overflow: hidden;
   text-overflow: ellipsis;
