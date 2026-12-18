@@ -3,7 +3,7 @@
     <!-- Loading. Built from `visibleColumns`, the same list the table below
          renders, so the placeholder's columns are the table's columns — at every
          width, including the one where "Sent" is dropped. -->
-    <TableSkeleton v-if="loading" :columns="visibleColumns" />
+    <TableSkeleton v-if="loading" :columns="visibleColumns" :min-width="tableMinWidth" />
 
     <!-- Empty -->
     <div v-else-if="!rows.length" class="dash-empty">
@@ -34,28 +34,42 @@
     </div>
 
     <!-- Grid -->
-    <div v-else class="inv-tbl__scroll dash-scroll-x">
+    <div
+      v-else
+      ref="scrollEl"
+      class="inv-tbl__scroll dash-sticky-table dash-scroll-x--reveal"
+      :class="{
+        'is-pannable': pannable,
+        'is-scrolling': scrolling,
+        'is-dragging': dragging,
+      }"
+      :style="{ '--dash-grid-min': `${tableMinWidth}px` }"
+      role="region"
+      aria-label="Invitations table"
+      @pointerenter="measurePannable"
+      @pointerdown.capture="onPointerDown"
+      @pointermove="onPointerMove"
+      @pointerup="onPointerUp"
+      @pointercancel="onPointerCancel"
+      @scroll.passive.capture="onScroll"
+    >
+      <StickyTableHead
+        v-if="!loading"
+        :columns="visibleColumns"
+        :scroll-left="headerScrollLeft"
+        :min-width="tableMinWidth"
+      />
+
       <q-table
         :rows="rows"
         :columns="visibleColumns"
         row-key="id"
         flat
         hide-pagination
+        hide-header
         :rows-per-page-options="[0]"
         class="dash-qtable inv-grid"
       >
-        <template v-slot:header="props">
-          <q-tr :props="props">
-            <q-th key="recipient" :props="props">Recipient</q-th>
-            <q-th key="role" :props="props">Role</q-th>
-            <q-th key="code" :props="props">Join code</q-th>
-            <q-th key="state" :props="props">Status</q-th>
-            <q-th v-if="showSent" key="sent" :props="props">Sent</q-th>
-            <q-th key="expires" :props="props">Expires</q-th>
-            <q-th key="actions" :props="props" class="num">&nbsp;</q-th>
-          </q-tr>
-        </template>
-
         <template v-slot:body="props">
           <q-tr
             :props="props"
@@ -154,9 +168,11 @@
 import { computed } from 'vue'
 import { useQuasar } from 'quasar'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
+import StickyTableHead from '@/components/common/StickyTableHead.vue'
+import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
 import { chipClass, formatDate, inviteInitials, relativeDay, daysUntil } from './inviteStatus'
 
-defineProps({
+const props = defineProps({
   rows: { type: Array, default: () => [] },
   loading: { type: Boolean, default: false },
   isFiltered: { type: Boolean, default: false },
@@ -168,13 +184,20 @@ defineEmits(['view', 'copy', 'clear-filters'])
 const $q = useQuasar()
 
 const columns = [
-  { name: 'recipient', label: 'Recipient', field: 'email', align: 'left' },
-  { name: 'role', label: 'Role', field: '_role', align: 'left' },
-  { name: 'code', label: 'Join code', field: 'code', align: 'left' },
-  { name: 'state', label: 'Status', field: (row) => row._state.key, align: 'left' },
-  { name: 'sent', label: 'Sent', field: 'created_at', align: 'left' },
-  { name: 'expires', label: 'Expires', field: 'expires_at', align: 'left' },
-  { name: 'actions', label: '', field: 'id', align: 'right' },
+  { name: 'recipient', label: 'Recipient', field: 'email', align: 'left', width: 250 },
+  { name: 'role', label: 'Role', field: '_role', align: 'left', width: 140 },
+  { name: 'code', label: 'Join code', field: 'code', align: 'left', width: 150 },
+  { name: 'state', label: 'Status', field: (row) => row._state.key, align: 'left', width: 130 },
+  { name: 'sent', label: 'Sent', field: 'created_at', align: 'left', width: 140 },
+  { name: 'expires', label: 'Expires', field: 'expires_at', align: 'left', width: 150 },
+  {
+    name: 'actions',
+    label: '',
+    field: 'id',
+    align: 'right',
+    width: 52,
+    headerClasses: 'text-right',
+  },
 ]
 
 /**
@@ -188,8 +211,28 @@ const columns = [
 const showSent = computed(() => $q.screen.width >= 1280)
 
 const visibleColumns = computed(() =>
-  showSent.value ? columns : columns.filter((col) => col.name !== 'sent'),
+  withFluidColumnWidths(
+    (showSent.value ? columns : columns.filter((col) => col.name !== 'sent')).map((col) => ({
+      ...col,
+    })),
+  ),
 )
+
+const tableMinWidth = 920
+
+const {
+  scrollEl,
+  dragging,
+  scrolling,
+  pannable,
+  headerScrollLeft,
+  measurePannable,
+  onScroll,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+} = useStickyTable(() => [props.loading, props.rows.length, showSent.value])
 
 /** Expired and cancelled rows dim — they are history, not work. */
 const isLapsed = (row) => row._state.key === 'expired' || row._state.key === 'cancelled'
@@ -204,13 +247,6 @@ const expiryClass = (row) => {
 </script>
 
 <style scoped>
-/* Horizontal only. Capping the height and pinning the header layered it over
-   the toolbar above; the page scrolls instead. */
-.inv-tbl__scroll {
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-}
-
 .inv-grid {
   width: 100%;
 }
@@ -232,7 +268,7 @@ const expiryClass = (row) => {
   background: var(--dash-n-100);
   border: 1px solid var(--dash-line);
   color: var(--dash-ink-2);
-  font-size: 10.5px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   letter-spacing: 0.02em;
 }
@@ -242,7 +278,7 @@ const expiryClass = (row) => {
   min-width: 0;
 }
 .who__email {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
   overflow: hidden;
@@ -253,7 +289,7 @@ const expiryClass = (row) => {
    same value on every row for a single-company admin, and folding it here is
    what freed the width for the expiry reading. */
 .who__company {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -268,7 +304,7 @@ const expiryClass = (row) => {
   border-radius: var(--dash-r-sm);
   background: var(--dash-n-50);
   border: 1px solid var(--dash-line);
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   font-weight: 500;
   color: var(--dash-ink-2);
   overflow: hidden;
@@ -299,7 +335,7 @@ const expiryClass = (row) => {
 }
 .code__text {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   letter-spacing: 0.02em;
   color: var(--dash-ink);
   overflow: hidden;
@@ -317,7 +353,7 @@ const expiryClass = (row) => {
 /* ── Dates ── */
 .stamp {
   display: block;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -325,7 +361,7 @@ const expiryClass = (row) => {
 .stamp__rel {
   display: block;
   margin-top: 1px;
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   white-space: nowrap;
 }
