@@ -60,52 +60,90 @@
         </div>
       </template>
       <template v-else>
-        <q-table
-          :rows="contractTypeDefinitions"
-          :columns="tableColumns"
-          row-key="id"
-          flat
-          no-data-label="No contract types found"
-          class="settings-table spreadsheet-table"
-          hide-pagination
-          :rows-per-page-options="[0]"
+        <div
+          ref="scrollEl"
+          class="dash-sticky-table dash-scroll-x--reveal spreadsheet-table"
+          :class="{
+            'is-pannable': pannable,
+            'is-scrolling': scrolling,
+            'is-dragging': dragging,
+          }"
+          :style="{
+            '--dash-grid-min': `${tableMinWidth}px`,
+            '--contract-grid-min': `${tableMinWidth}px`,
+          }"
+          role="region"
+          aria-label="Contract types table"
+          @pointerenter="measurePannable"
+          @pointerdown.capture="onPointerDown"
+          @pointermove="onPointerMove"
+          @pointerup="onPointerUp"
+          @pointercancel="onPointerCancel"
+          @scroll.passive.capture="onScroll"
         >
-          <template v-slot:header>
-            <q-tr class="group-header-row">
-              <q-th
-                v-for="g in tableGroups"
-                :key="g.label"
-                class="group-header-cell"
-                :colspan="g.cols.length"
-                :class="{ 'group-start': g.start, 'group-end': g.end }"
-              >
-                {{ g.label }}
-              </q-th>
-            </q-tr>
-            <q-tr class="table-header-row">
-              <q-th
-                v-for="col in tableColumns"
-                :key="col.name"
-                class="table-header-cell"
-                :class="{
-                  'group-first': col.groupFirst,
-                  'col-elig': col.type === 'eligibility' || col.type === 'contribution',
-                  'col-mult': col.type === 'multiplier',
-                }"
-              >
-                <span class="header-label">{{ col.label }}</span>
-                <q-tooltip
-                  v-if="col.tooltip"
-                  anchor="top middle"
-                  self="bottom middle"
-                  :offset="[0, 4]"
-                >
-                  {{ col.tooltip }}
-                </q-tooltip>
-              </q-th>
-            </q-tr>
-          </template>
-          <template v-slot:body="props">
+          <!-- Detached two-row header. Kept outside QTable so the group band
+               and column labels pin to the viewport; its wrapper scrolls
+               horizontally in lockstep with the body so the frozen first and
+               last columns can stay sticky here the same way they do below. -->
+          <div ref="headScrollEl" class="contract-head dash-sticky-table__head">
+            <table class="contract-head__table">
+              <colgroup>
+                <col
+                  v-for="col in tableColumns"
+                  :key="col.name"
+                  :style="{ width: `${contractColumnWidth(col)}px` }"
+                />
+              </colgroup>
+              <thead>
+                <tr class="group-header-row">
+                  <th
+                    v-for="(g, gi) in tableGroups"
+                    :key="`g-${gi}`"
+                    class="group-header-cell"
+                    :colspan="g.cols.length"
+                    :class="{ 'group-start': g.start, 'group-end': g.end }"
+                  >
+                    {{ g.label }}
+                  </th>
+                </tr>
+                <tr class="table-header-row">
+                  <th
+                    v-for="col in tableColumns"
+                    :key="col.name"
+                    class="table-header-cell"
+                    :class="{
+                      'group-first': col.groupFirst,
+                      'col-elig': col.type === 'eligibility' || col.type === 'contribution',
+                      'col-mult': col.type === 'multiplier',
+                    }"
+                  >
+                    <span class="header-label">{{ col.label }}</span>
+                    <q-tooltip
+                      v-if="col.tooltip"
+                      anchor="top middle"
+                      self="bottom middle"
+                      :offset="[0, 4]"
+                    >
+                      {{ col.tooltip }}
+                    </q-tooltip>
+                  </th>
+                </tr>
+              </thead>
+            </table>
+          </div>
+
+          <q-table
+            :rows="contractTypeDefinitions"
+            :columns="tableColumns"
+            row-key="id"
+            flat
+            hide-header
+            no-data-label="No contract types found"
+            class="settings-table spreadsheet-table"
+            hide-pagination
+            :rows-per-page-options="[0]"
+          >
+            <template v-slot:body="props">
             <q-tr class="table-body-row">
               <q-td
                 v-for="col in tableColumns"
@@ -160,7 +198,8 @@
               </q-td>
             </q-tr>
           </template>
-        </q-table>
+          </q-table>
+        </div>
       </template>
     </div>
 
@@ -406,7 +445,7 @@
                     class="q-mr-sm"
                   />
                   <div>
-                    <div class="text-weight-bold" style="font-size: 13px">{{ item.label }}</div>
+                    <div class="text-weight-bold" style="font-size: var(--wg-t-sm)">{{ item.label }}</div>
                     <div class="text-caption text-grey">
                       Current:
                       <span :class="item.isViolation ? 'text-negative text-weight-bold' : ''">
@@ -442,6 +481,7 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
+import { useStickyTable } from 'src/composables/useStickyTable'
 import { useAdminContractTypes } from '@/composables/admin/useAdminContractTypes'
 import {
   PAY_TYPE_OPTIONS,
@@ -666,13 +706,15 @@ const NARROW_COL_WIDTH = 34 // eligibility / contribution columns
 const MULT_COL_WIDTH = 36 // multiplier columns
 const ACTIONS_COL_WIDTH = 52
 
+function contractColumnWidth(col) {
+  if (col.type === 'name') return NAME_COL_WIDTH
+  if (col.type === 'actions') return ACTIONS_COL_WIDTH
+  if (col.type === 'multiplier') return MULT_COL_WIDTH
+  return NARROW_COL_WIDTH // eligibility / contribution
+}
+
 const tableMinWidth = computed(() =>
-  tableColumns.value.reduce((total, col) => {
-    if (col.type === 'name') return total + NAME_COL_WIDTH
-    if (col.type === 'actions') return total + ACTIONS_COL_WIDTH
-    if (col.type === 'multiplier') return total + MULT_COL_WIDTH
-    return total + NARROW_COL_WIDTH // eligibility / contribution
-  }, 0),
+  tableColumns.value.reduce((total, col) => total + contractColumnWidth(col), 0),
 )
 
 /**
@@ -683,11 +725,43 @@ const tableMinWidth = computed(() =>
  */
 const skeletonColumns = computed(() =>
   tableColumns.value.map((col) => {
-    if (col.type === 'name') return { ...col, align: 'left', width: NAME_COL_WIDTH }
-    if (col.type === 'actions') return { ...col, align: 'center', width: ACTIONS_COL_WIDTH }
-    if (col.type === 'multiplier') return { ...col, align: 'center', width: MULT_COL_WIDTH }
-    return { ...col, align: 'center', width: NARROW_COL_WIDTH }
+    const width = contractColumnWidth(col)
+    if (col.type === 'name') return { ...col, align: 'left', width }
+    return { ...col, align: 'center', width }
   }),
+)
+
+const headScrollEl = ref(null)
+
+const {
+  scrollEl,
+  dragging,
+  scrolling,
+  pannable,
+  headerScrollLeft,
+  measurePannable,
+  onScroll,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+} = useStickyTable(() => [
+  loadingContractTypes.value,
+  contractTypeDefinitions.value.length,
+  visibleGroup.value,
+  tableColumns.value.length,
+])
+
+// The detached header is its own scrollport so its frozen first/last cells can
+// use native `position: sticky`. Mirror the body's scroll offset synchronously
+// to keep the two grids locked together during a pan.
+watch(
+  headerScrollLeft,
+  (value) => {
+    const el = headScrollEl.value
+    if (el && el.scrollLeft !== value) el.scrollLeft = value
+  },
+  { flush: 'sync' },
 )
 
 const tableGroups = computed(() => {
@@ -941,9 +1015,10 @@ onMounted(async () => {
   box-sizing: border-box;
 }
 
-/* Plain wrapper. The scroll is inside the table, on `.q-table__middle`. */
+/* Plain wrapper. `clip` keeps the rounded card tidy without becoming a scroll
+   container, so the detached sticky header still pins to the viewport. */
 .modern-table-container {
-  overflow: visible;
+  overflow: clip;
   width: 0;
   min-width: 100%;
   max-width: 100%;
@@ -992,33 +1067,32 @@ onMounted(async () => {
   background: var(--dash-n-400);
 }
 
-/* `table-layout: auto` with `width: max-content`, deliberately.
+/* Both the detached header table and the body table now share the exact same
+ * fixed-layout grid: `width: 100%`, a shared `--contract-grid-min` floor and
+ * explicit column widths (colgroup above, first-row cell widths below). That
+ * keeps every header label over its body column, even when a wide monitor
+ * stretches the table past the sum of its columns.
  *
- * Under `fixed`, column widths are taken from the FIRST row — which here is the
- * group header, five cells carrying colspans of 1, N, M, 7 and 1. Fixed layout
- * splits a colspan cell's width evenly across its columns and ignores the widths
- * declared on the real header row below it, so the 38px check columns and 40px
- * multiplier columns never took effect: the browser divided the table between
- * five groups instead of across every column.
- *
- * `auto` alone was not enough either. With the table capped at the container's
- * width, auto layout still had to fit twenty-odd columns into it, and a declared
- * `width` is only a suggestion there — so the multiplier columns were compressed
- * instead of overflowing, and there was nothing to scroll to.
- *
- * `max-content` is what makes the scroll exist: the table takes exactly the
- * width its columns need (their `min-width` is respected, so a check column
- * cannot fall below 38px), and overflows `.modern-table-container`, which
- * scrolls. `min-width: 100%` keeps it filling the panel when a single column
- * group is selected and the columns do not reach the edge. */
+ * The explicit columns live on the `<colgroup>` of the header rather than on
+ * its first row, because the first row is the group band whose colspans would
+ * otherwise split evenly and ignore the per-column widths. */
 .spreadsheet-table :deep(.q-table__middle > table),
-.spreadsheet-table :deep(.q-table__middle > .q-table) {
-  width: max-content;
-  min-width: 100%;
+.spreadsheet-table :deep(.q-table__middle > .q-table),
+.contract-head__table {
+  width: 100%;
+  min-width: var(--contract-grid-min, 0px);
   border-collapse: separate;
   border-spacing: 0;
   white-space: nowrap;
-  table-layout: auto;
+  table-layout: fixed;
+}
+
+.contract-head {
+  border-bottom: none;
+}
+
+.contract-head__table {
+  box-sizing: border-box;
 }
 
 /* ── Group header row ── */
@@ -1028,7 +1102,7 @@ onMounted(async () => {
    a block of colour; the group rules and the hairline under the labels already
    say where one group ends and the next begins. */
 .spreadsheet-table :deep(.group-header-row th) {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   letter-spacing: 0;
   color: var(--dash-ink);
@@ -1075,7 +1149,7 @@ onMounted(async () => {
 
 .spreadsheet-table :deep(.table-header-row th) {
   z-index: 2;
-  font-size: 11px !important;
+  font-size: var(--wg-t-2xs) !important;
   font-weight: 600 !important;
   letter-spacing: 0;
   color: var(--dash-ink-2) !important;
@@ -1091,7 +1165,7 @@ onMounted(async () => {
   min-width: 34px;
   width: 34px;
   padding: 4px 2px !important;
-  font-size: 10px !important;
+  font-size: var(--wg-t-2xs) !important;
 }
 
 .spreadsheet-table :deep(.table-header-row th.col-mult) {
@@ -1137,7 +1211,7 @@ onMounted(async () => {
 .spreadsheet-table :deep(.q-table tbody td) {
   text-align: center !important;
   padding: 4px 2px !important;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   /* Opaque, so a value passing under the pinned name or actions column is
      covered rather than showing through it. */
   background: var(--dash-surface);
@@ -1169,7 +1243,7 @@ onMounted(async () => {
   width: 260px;
   max-width: 260px;
   padding: 6px 12px !important;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink);
   font-weight: 500;
   position: sticky;
@@ -1218,18 +1292,18 @@ onMounted(async () => {
 }
 
 .action-menu-btn :deep(.q-icon) {
-  font-size: 18px;
+  font-size: var(--wg-t-lg);
 }
 
 .check-mark {
   color: var(--dash-good);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--wg-t-xs);
+  font-weight: 600;
   line-height: 1;
 }
 
 .mult-value {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   color: var(--dash-ink);
   font-variant-numeric: tabular-nums;
@@ -1280,20 +1354,20 @@ onMounted(async () => {
 }
 
 .section-label {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   margin-bottom: 6px;
   font-weight: 500;
 }
 
 .multiplier-label {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 400;
   color: var(--dash-ink);
 }
 
 .multiplier-desc {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-3);
 }
 
@@ -1309,13 +1383,13 @@ onMounted(async () => {
 }
 
 .multiplier-value-display {
-  font-size: 14px;
+  font-size: var(--wg-t-base);
   font-weight: 600;
   color: var(--dash-good);
 }
 
 .multiplier-source {
-  font-size: 10px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   margin-left: 4px;
 }
@@ -1361,7 +1435,7 @@ onMounted(async () => {
   border: none;
   border-radius: var(--dash-r-sm);
   color: var(--dash-ink-3);
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
@@ -1403,7 +1477,7 @@ onMounted(async () => {
 @media (max-width: 599px) {
   .col-groups__btn {
     padding: 5px 6px;
-    font-size: 11.5px;
+    font-size: var(--wg-t-2xs);
   }
 }
 
