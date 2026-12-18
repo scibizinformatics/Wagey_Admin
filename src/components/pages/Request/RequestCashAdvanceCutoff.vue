@@ -129,44 +129,41 @@
               </div>
             </div>
 
-            <div v-else class="cutoff-table-container dash-scroll-x">
+            <div
+              v-else
+              ref="scrollEl"
+              class="cutoff-table-container dash-sticky-table dash-scroll-x--reveal"
+              :class="{
+                'is-pannable': pannable,
+                'is-scrolling': scrolling,
+                'is-dragging': dragging,
+              }"
+              :style="{ '--dash-grid-min': `${CUTOFF_MIN_WIDTH}px` }"
+              role="region"
+              aria-label="Cash advance requests in this cutoff"
+              @pointerenter="measurePannable"
+              @pointerdown.capture="onPointerDown"
+              @pointermove="onPointerMove"
+              @pointerup="onPointerUp"
+              @pointercancel="onPointerCancel"
+              @scroll.passive.capture="onScroll"
+            >
+              <StickyTableHead
+                :columns="cutoffColumns"
+                :scroll-left="headerScrollLeft"
+                :min-width="CUTOFF_MIN_WIDTH"
+              />
+
               <q-table
                 :rows="filteredCutoffRequests"
                 :columns="cutoffColumns"
                 row-key="id"
                 flat
                 hide-pagination
+                hide-header
                 :rows-per-page-options="[0]"
-                class="dash-qtable dash-qtable--flush request-grid cutoff-grid"
+                class="dash-qtable dash-qtable--flush request-grid"
               >
-                <template v-slot:header="props">
-                  <q-tr class="grid-head-row" :props="props">
-                    <q-th key="employeeName" :props="props" class="grid-head-cell cut-cell-employee"
-                      >Employee</q-th
-                    >
-                    <q-th
-                      key="requestedAmount"
-                      :props="props"
-                      class="grid-head-cell grid-head-cell--right cut-cell-amount"
-                      >Amount</q-th
-                    >
-                    <q-th key="requestDate" :props="props" class="grid-head-cell cut-cell-date"
-                      >Requested</q-th
-                    >
-                    <q-th key="payoutDate" :props="props" class="grid-head-cell cut-cell-date"
-                      >Payout</q-th
-                    >
-                    <q-th key="status" :props="props" class="grid-head-cell cut-cell-status"
-                      >Status</q-th
-                    >
-                    <q-th
-                      key="actions"
-                      :props="props"
-                      class="grid-head-cell grid-head-cell--right cut-cell-actions"
-                      >Actions</q-th
-                    >
-                  </q-tr>
-                </template>
                 <template v-slot:body="props">
                   <q-tr
                     class="dash-qtable__row grid-row"
@@ -266,7 +263,9 @@
 <script setup>
 import { computed, ref } from 'vue'
 import RequestRowMenu from './RequestRowMenu.vue'
+import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import { avatarFor, getApproverName as approverName } from 'src/composables/utils/employee'
+import { useStickyTable, resolveFluidColumns } from 'src/composables/useStickyTable'
 
 const props = defineProps({
   logs: { type: Array, default: () => [] },
@@ -295,13 +294,15 @@ const rowActions = (row) => {
 }
 
 const cutoffColumns = [
-  { name: 'employeeName', label: 'Employee', field: 'employee_name', align: 'left' },
-  { name: 'requestedAmount', label: 'Amount', field: 'requested_amount', align: 'right' },
-  { name: 'requestDate', label: 'Requested', field: 'request_date', align: 'left' },
-  { name: 'payoutDate', label: 'Payout', field: 'payout_date', align: 'left' },
-  { name: 'status', label: 'Status', field: 'status', align: 'left' },
-  { name: 'actions', label: 'Actions', field: 'actions', align: 'right' },
+  { name: 'employeeName', label: 'Employee', field: 'employee_name', align: 'left', minWidth: 220 },
+  { name: 'requestedAmount', label: 'Amount', field: 'requested_amount', align: 'right', minWidth: 120 },
+  { name: 'requestDate', label: 'Requested', field: 'request_date', align: 'left', minWidth: 120 },
+  { name: 'payoutDate', label: 'Payout', field: 'payout_date', align: 'left', minWidth: 130 },
+  { name: 'status', label: 'Status', field: 'status', align: 'left', minWidth: 120 },
+  { name: 'actions', label: 'Actions', field: 'actions', align: 'right', minWidth: 70 },
 ]
+
+const CUTOFF_MIN_WIDTH = resolveFluidColumns(cutoffColumns)
 
 // Status lives here rather than on RequestPage: this panel already filters its
 // own rows, and the parent has no other use for it.
@@ -329,6 +330,26 @@ const filteredCutoffRequests = computed(() => {
 })
 
 const isNarrowed = computed(() => statusFilter.value !== 'all' || !!(props.search || '').trim())
+
+const {
+  scrollEl,
+  dragging,
+  scrolling,
+  pannable,
+  headerScrollLeft,
+  measurePannable,
+  onScroll,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+} = useStickyTable(() => [
+  props.cutoffLoading,
+  props.cutoffRequests,
+  props.expandedLogId,
+  props.search,
+  statusFilter.value,
+])
 
 const avatarOf = (name) => avatarFor(props.employeeIndex, name)
 
@@ -383,7 +404,7 @@ const statusPillClass = (status) => {
   align-items: center;
   gap: 10px;
   padding: 28px var(--dash-pad-x);
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-3);
 }
 .cutoff-empty {
@@ -400,7 +421,7 @@ const statusPillClass = (status) => {
   border: 1px solid var(--dash-line);
   border-radius: var(--dash-r-lg);
   cursor: pointer;
-  overflow: hidden;
+  overflow: clip;
   transition: border-color var(--dash-fast) var(--dash-ease);
 }
 .cutoff-card:hover,
@@ -443,7 +464,7 @@ const statusPillClass = (status) => {
   overflow: hidden;
 }
 .cutoff-name {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
   white-space: nowrap;
@@ -452,7 +473,7 @@ const statusPillClass = (status) => {
   max-width: 100%;
 }
 .cutoff-period {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   white-space: nowrap;
   overflow: hidden;
@@ -483,13 +504,13 @@ const statusPillClass = (status) => {
    header in the app; the tracked-out 10px capitals they replaced were the
    loudest thing in the row. */
 .cutoff-stat-label {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 400;
   color: var(--dash-ink-3);
   white-space: nowrap;
 }
 .cutoff-stat-val {
-  font-size: 14px;
+  font-size: var(--wg-t-base);
   font-weight: 600;
   color: var(--dash-ink);
   font-variant-numeric: tabular-nums;
@@ -498,7 +519,7 @@ const statusPillClass = (status) => {
 /* The status column carries a chip rather than a figure, so it drops the
    numeric weight and sits on the label's own line height. */
 .cutoff-stat-col--status .cutoff-stat-val {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   letter-spacing: 0;
 }
@@ -528,7 +549,7 @@ const statusPillClass = (status) => {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
 }
@@ -537,7 +558,7 @@ const statusPillClass = (status) => {
   border-radius: var(--dash-r-xs);
   background: var(--dash-n-100);
   color: var(--dash-ink-3);
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   line-height: 17px;
   font-variant-numeric: tabular-nums;
@@ -553,35 +574,17 @@ const statusPillClass = (status) => {
   align-items: center;
   gap: 10px;
   padding: 20px 4px;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-3);
 }
 .cutoff-table-container {
   background: var(--dash-surface);
   border: 1px solid var(--dash-line);
   border-radius: var(--dash-r-md);
-  overflow: auto;
-}
-.cutoff-grid {
-  min-width: 780px;
-}
-.cut-cell-employee {
-  width: 230px;
-}
-.cut-cell-amount {
-  width: 130px;
+  overflow: visible;
 }
 .cut-cell-date {
-  width: 140px;
   white-space: nowrap;
-}
-.cut-cell-status {
-  width: 160px;
-}
-/* One 30px menu trigger, so the column only has to clear its own header
-   label. It used to be sized for up to three side-by-side buttons. */
-.cut-cell-actions {
-  width: 76px;
 }
 
 /* Bordered status chip — a tint plus a 1px ring in the same hue, matching the
@@ -596,7 +599,7 @@ const statusPillClass = (status) => {
   border: 1px solid var(--dash-neutral-line);
   background: var(--dash-neutral-bg);
   color: var(--dash-neutral);
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   font-weight: 500;
   line-height: 17px;
   white-space: nowrap;
