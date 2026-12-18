@@ -499,11 +499,12 @@ $separator-size: 1px;
 
 // ============================================================================
 // DRAWER OVERRIDE
-// Quasar paints the drawer content area itself, so the navigation rail's colour
-// has to be forced from here. The value comes from the design system's
-// --nav-bg token (see dashboard.scss) — change it there, not here.
+// Quasar paints the drawer content area itself, so the drawers that are not the
+// floating shell card have to be forced from here. The floating nav drawer
+// paints its own card in MainLayout's unscoped block; the needs-attention
+// drawer still takes --nav-bg (see dashboard.scss).
 // ============================================================================
-.q-drawer__content {
+.q-drawer:not(.floating-drawer) .q-drawer__content {
   background-color: var(--nav-bg, #101f2d) !important;
 }
 
