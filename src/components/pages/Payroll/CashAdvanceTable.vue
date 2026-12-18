@@ -1,5 +1,22 @@
 <template>
-  <div class="ca-tbl dash-page-body">
+  <div
+    ref="scrollEl"
+    class="ca-tbl dash-sticky-table dash-scroll-x--reveal dash-page-body"
+    :class="{
+      'is-pannable': pannable,
+      'is-scrolling': scrolling,
+      'is-dragging': dragging,
+    }"
+    :style="{ '--dash-grid-min': '908px' }"
+    role="region"
+    aria-label="Cash advances table"
+    @pointerenter="measurePannable"
+    @pointerdown.capture="onPointerDown"
+    @pointermove="onPointerMove"
+    @pointerup="onPointerUp"
+    @pointercancel="onPointerCancel"
+    @scroll.passive.capture="onScroll"
+  >
     <!-- First paint, when there is nothing to keep on screen. Built from the same
          `columns` the table renders, so the placeholder shares its column edges,
          labels and alignment. -->
@@ -26,18 +43,27 @@
       </p>
     </div>
 
-    <q-table
-      v-else
-      :rows="rows"
-      :columns="columns"
-      :pagination="{ sortBy: sort.sortBy, descending: sort.descending, rowsPerPage: 0 }"
-      :sort-method="passThrough"
-      row-key="id"
-      flat
-      hide-pagination
-      class="dash-qtable dash-qtable--flush ca-table"
-      @update:pagination="onPagination"
-    >
+    <template v-else>
+      <StickyTableHead
+        :columns="tableColumns"
+        :scroll-left="headerScrollLeft"
+        :min-width="908"
+        :sort-by="sort.sortBy"
+        :descending="sort.descending"
+        @update:sort="$emit('update:sort', $event)"
+      />
+      <q-table
+        :rows="rows"
+        :columns="tableColumns"
+        :pagination="{ sortBy: sort.sortBy, descending: sort.descending, rowsPerPage: 0 }"
+        :sort-method="passThrough"
+        row-key="id"
+        flat
+        hide-pagination
+        hide-header
+        class="dash-qtable dash-qtable--flush ca-table"
+        @update:pagination="onPagination"
+      >
       <template #body="props">
         <!-- The whole row opens the cash-advance flow for that run, exactly as
              the payout-group table opens the run. It used to expand an inline
@@ -143,7 +169,8 @@
           </q-td>
         </q-tr>
       </template>
-    </q-table>
+      </q-table>
+    </template>
   </div>
 </template>
 
@@ -172,9 +199,11 @@
  * calling it a sorted list.
  */
 import TableSkeleton from 'src/components/common/TableSkeleton.vue'
+import StickyTableHead from 'src/components/common/StickyTableHead.vue'
 import CashAdvanceProgressStepper from 'src/components/pages/CashAdvance/CashAdvanceProgressStepper.vue'
 import { formatCurrency } from 'src/composables/utils/format'
 import { approvalFillWidth } from 'src/composables/utils/cashAdvance'
+import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
 
 const props = defineProps({
   /** `{ id, group, cutoff, status, summary }`, summary from `summariseCashAdvance`. */
@@ -185,6 +214,20 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['view', 'update:sort'])
+
+const {
+  scrollEl,
+  dragging,
+  scrolling,
+  pannable,
+  headerScrollLeft,
+  measurePannable,
+  onScroll,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+} = useStickyTable(() => [props.loading, props.rows.length, props.sort.sortBy, props.sort.descending])
 
 /**
  * How many placeholder rows the loading skeleton draws — the list page's default
@@ -257,6 +300,10 @@ const columns = [
   { name: 'open', label: '', field: 'open', align: 'right', style: 'width: 44px', width: 44 },
 ]
 
+const tableColumns = withFluidColumnWidths(
+  columns.map((col) => ({ ...col, width: col.width ?? col.minWidth ?? 1 })),
+)
+
 /** Quasar has already been handed a sorted page; re-sorting it would undo that. */
 function passThrough(rows) {
   return rows
@@ -297,7 +344,7 @@ function onPagination(pagination) {
 }
 
 .ca-id__name {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
   white-space: nowrap;
@@ -306,7 +353,7 @@ function onPagination(pagination) {
 }
 
 .ca-id__cutoff {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-4);
   white-space: nowrap;
   overflow: hidden;
@@ -326,12 +373,12 @@ function onPagination(pagination) {
   white-space: nowrap;
 }
 .ca-count__n {
-  font-size: 13.5px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
 }
 .ca-count__of {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
 }
 
@@ -351,7 +398,7 @@ function onPagination(pagination) {
 }
 
 .ca-none {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-4);
 }
 
@@ -360,7 +407,7 @@ function onPagination(pagination) {
   max-width: 126px;
 }
 .ca-bar__pct {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   min-width: 30px;
   text-align: right;
