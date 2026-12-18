@@ -48,7 +48,7 @@
             <!-- Built from the live `recurringColumns`, so the placeholder shares the
                  real table's columns, labels and alignment. -->
             <template v-if="loadingShiftTypeTemplates">
-              <TableSkeleton :columns="recurringColumns" />
+              <TableSkeleton :columns="recurringColumns" :min-width="recurringMinWidth" />
             </template>
             <template v-else-if="!shiftTypeTemplates.length">
               <div class="dash-empty">
@@ -59,7 +59,34 @@
                 </p>
               </div>
             </template>
-            <template v-else>
+            <div
+              v-else
+              ref="recurringScrollEl"
+              class="dash-sticky-table dash-scroll-x--reveal"
+              :class="{
+                'is-pannable': recurringPannable,
+                'is-scrolling': recurringScrolling,
+                'is-dragging': recurringDragging,
+              }"
+              :style="{ '--dash-grid-min': `${recurringMinWidth}px` }"
+              role="region"
+              aria-label="Shift templates table"
+              @pointerenter="recurringMeasurePannable"
+              @pointerdown.capture="recurringOnPointerDown"
+              @pointermove="recurringOnPointerMove"
+              @pointerup="recurringOnPointerUp"
+              @pointercancel="recurringOnPointerCancel"
+              @scroll.passive.capture="recurringOnScroll"
+            >
+              <StickyTableHead
+                v-if="!loadingShiftTypeTemplates"
+                :columns="recurringColumns"
+                :scroll-left="recurringHeaderScrollLeft"
+                :min-width="recurringMinWidth"
+                :sort-by="recurringSortBy"
+                :descending="recurringDescending"
+                @update:sort="onRecurringSort"
+              />
               <q-table
                 :rows="shiftTypeTemplates"
                 :columns="recurringColumns"
@@ -67,24 +94,19 @@
                 flat
                 no-data-label="No shift templates found"
                 wrap-cells
+                hide-header
                 class="dash-qtable settings-table"
                 hide-pagination
                 :rows-per-page-options="[0]"
+                :pagination="recurringTablePagination"
+                @update:pagination="onRecurringPaginationUpdate"
               >
-                <template v-slot:header>
-                  <q-tr class="table-header-row">
-                    <q-th class="table-header-cell">Name</q-th>
-                    <q-th class="table-header-cell">Shift Times</q-th>
-                    <q-th class="table-header-cell">Total Hours</q-th>
-                    <q-th class="table-header-cell actions-header">Actions</q-th>
-                  </q-tr>
-                </template>
                 <template v-slot:body="props">
                   <q-tr class="table-body-row">
-                    <q-td class="table-body-cell"
+                    <q-td key="name" :props="props" class="table-body-cell"
                       ><span class="item-name">{{ props.row.name }}</span></q-td
                     >
-                    <q-td class="table-body-cell">
+                    <q-td key="shift_times" :props="props" class="table-body-cell">
                       <div
                         v-if="props.row.shifts_detail && props.row.shifts_detail.length"
                         class="shifts-time-list"
@@ -100,10 +122,10 @@
                       </div>
                       <span v-else>&mdash;</span>
                     </q-td>
-                    <q-td class="table-body-cell"
+                    <q-td key="total_hours" :props="props" class="table-body-cell"
                       >{{ calculateTotalHoursFromRow(props.row) }} hrs</q-td
                     >
-                    <q-td class="table-body-cell actions-cell">
+                    <q-td key="actions" :props="props" class="table-body-cell actions-cell">
                       <q-btn flat round dense icon="more_horiz" class="action-menu-btn">
                         <q-menu anchor="bottom right" self="top right" class="action-dropdown">
                           <q-list dense style="min-width: 150px">
@@ -136,7 +158,7 @@
                   </q-tr>
                 </template>
               </q-table>
-            </template>
+            </div>
           </div>
         </div>
       </q-tab-panel>
@@ -162,9 +184,36 @@
             <!-- Built from the live `weeklyTemplateColumns`, so the placeholder shares the
                  real table's columns, labels and alignment. -->
             <template v-if="loadingWeeklyTemplates">
-              <TableSkeleton :columns="weeklyTemplateColumns" />
+              <TableSkeleton :columns="weeklyTemplateColumns" :min-width="weeklyMinWidth" />
             </template>
-            <template v-else>
+            <div
+              v-else
+              ref="weeklyScrollEl"
+              class="dash-sticky-table dash-scroll-x--reveal"
+              :class="{
+                'is-pannable': weeklyPannable,
+                'is-scrolling': weeklyScrolling,
+                'is-dragging': weeklyDragging,
+              }"
+              :style="{ '--dash-grid-min': `${weeklyMinWidth}px` }"
+              role="region"
+              aria-label="Weekly shift templates table"
+              @pointerenter="weeklyMeasurePannable"
+              @pointerdown.capture="weeklyOnPointerDown"
+              @pointermove="weeklyOnPointerMove"
+              @pointerup="weeklyOnPointerUp"
+              @pointercancel="weeklyOnPointerCancel"
+              @scroll.passive.capture="weeklyOnScroll"
+            >
+              <StickyTableHead
+                v-if="!loadingWeeklyTemplates"
+                :columns="weeklyTemplateColumns"
+                :scroll-left="weeklyHeaderScrollLeft"
+                :min-width="weeklyMinWidth"
+                :sort-by="weeklySortBy"
+                :descending="weeklyDescending"
+                @update:sort="onWeeklySort"
+              />
               <q-table
                 :rows="weeklyShiftTemplates"
                 :columns="weeklyTemplateColumns"
@@ -172,32 +221,27 @@
                 flat
                 no-data-label="No weekly shift templates found"
                 wrap-cells
+                hide-header
                 class="dash-qtable settings-table"
                 hide-pagination
                 :rows-per-page-options="[0]"
+                :pagination="weeklyTablePagination"
+                @update:pagination="onWeeklyPaginationUpdate"
               >
-                <template v-slot:header>
-                  <q-tr class="table-header-row">
-                    <q-th class="table-header-cell">Name</q-th>
-                    <q-th class="table-header-cell">Rules</q-th>
-                    <q-th class="table-header-cell">Created</q-th>
-                    <q-th class="table-header-cell actions-header">Actions</q-th>
-                  </q-tr>
-                </template>
                 <template v-slot:body="props">
                   <q-tr class="table-body-row">
-                    <q-td class="table-body-cell"
+                    <q-td key="name" :props="props" class="table-body-cell"
                       ><span class="item-name">{{ props.row.name }}</span></q-td
                     >
-                    <q-td class="table-body-cell">{{
+                    <q-td key="rules" :props="props" class="table-body-cell">{{
                       Array.isArray(props.row.rules) ? props.row.rules.length + ' rules' : ''
                     }}</q-td>
-                    <q-td class="table-body-cell">{{
+                    <q-td key="created_at" :props="props" class="table-body-cell">{{
                       props.row.created_at
                         ? new Date(props.row.created_at).toLocaleDateString()
                         : ''
                     }}</q-td>
-                    <q-td class="table-body-cell actions-cell">
+                    <q-td key="actions" :props="props" class="table-body-cell actions-cell">
                       <q-btn flat round dense icon="more_horiz" class="action-menu-btn">
                         <q-menu anchor="bottom right" self="top right" class="action-dropdown">
                           <q-list dense style="min-width: 150px">
@@ -230,7 +274,7 @@
                   </q-tr>
                 </template>
               </q-table>
-            </template>
+            </div>
           </div>
         </div>
       </q-tab-panel>
@@ -256,9 +300,36 @@
           </div>
           <div class="modern-table-container">
             <template v-if="loadingShiftTemplates24h">
-              <TableSkeleton :columns="template24hColumns" />
+              <TableSkeleton :columns="template24hColumns" :min-width="template24hMinWidth" />
             </template>
-            <template v-else>
+            <div
+              v-else
+              ref="template24hScrollEl"
+              class="dash-sticky-table dash-scroll-x--reveal"
+              :class="{
+                'is-pannable': template24hPannable,
+                'is-scrolling': template24hScrolling,
+                'is-dragging': template24hDragging,
+              }"
+              :style="{ '--dash-grid-min': `${template24hMinWidth}px` }"
+              role="region"
+              aria-label="24-hour shift templates table"
+              @pointerenter="template24hMeasurePannable"
+              @pointerdown.capture="template24hOnPointerDown"
+              @pointermove="template24hOnPointerMove"
+              @pointerup="template24hOnPointerUp"
+              @pointercancel="template24hOnPointerCancel"
+              @scroll.passive.capture="template24hOnScroll"
+            >
+              <StickyTableHead
+                v-if="!loadingShiftTemplates24h"
+                :columns="template24hColumns"
+                :scroll-left="template24hHeaderScrollLeft"
+                :min-width="template24hMinWidth"
+                :sort-by="template24hSortBy"
+                :descending="template24hDescending"
+                @update:sort="onTemplate24hSort"
+              />
               <q-table
                 :rows="shiftTemplates24h"
                 :columns="template24hColumns"
@@ -266,26 +337,19 @@
                 flat
                 no-data-label="No 24-hour shift templates found"
                 wrap-cells
+                hide-header
                 class="dash-qtable settings-table"
                 hide-pagination
                 :rows-per-page-options="[0]"
+                :pagination="template24hTablePagination"
+                @update:pagination="onTemplate24hPaginationUpdate"
               >
-                <template v-slot:header>
-                  <q-tr class="table-header-row">
-                    <q-th class="table-header-cell">Name</q-th>
-                    <q-th class="table-header-cell">Shift Times</q-th>
-                    <q-th class="table-header-cell">Coverage</q-th>
-                    <q-th class="table-header-cell">Status</q-th>
-                    <q-th class="table-header-cell">Created</q-th>
-                    <q-th class="table-header-cell actions-header">Actions</q-th>
-                  </q-tr>
-                </template>
                 <template v-slot:body="props">
                   <q-tr class="table-body-row">
-                    <q-td class="table-body-cell"
+                    <q-td key="name" :props="props" class="table-body-cell"
                       ><span class="item-name">{{ props.row.name }}</span></q-td
                     >
-                    <q-td class="table-body-cell">
+                    <q-td key="shift_times" :props="props" class="table-body-cell">
                       <!-- The API already renders a human-readable span in
                            `time_display`; fall back to the raw shift list when
                            it is absent. -->
@@ -304,22 +368,22 @@
                       </div>
                       <span v-else>&mdash;</span>
                     </q-td>
-                    <q-td class="table-body-cell"
+                    <q-td key="coverage" :props="props" class="table-body-cell"
                       >{{ coverage24hFromRow(props.row) }} / 24 hrs</q-td
                     >
-                    <q-td class="table-body-cell">
+                    <q-td key="is_active" :props="props" class="table-body-cell">
                       <span
                         class="status-badge"
                         :class="props.row.is_active ? 'status-active' : 'status-inactive'"
                         >{{ props.row.is_active ? 'Active' : 'Inactive' }}</span
                       >
                     </q-td>
-                    <q-td class="table-body-cell">{{
+                    <q-td key="created_at" :props="props" class="table-body-cell">{{
                       props.row.created_at
                         ? new Date(props.row.created_at).toLocaleDateString()
                         : ''
                     }}</q-td>
-                    <q-td class="table-body-cell actions-cell">
+                    <q-td key="actions" :props="props" class="table-body-cell actions-cell">
                       <q-btn flat round dense icon="more_horiz" class="action-menu-btn">
                         <q-menu anchor="bottom right" self="top right" class="action-dropdown">
                           <q-list dense style="min-width: 150px">
@@ -352,7 +416,7 @@
                   </q-tr>
                 </template>
               </q-table>
-            </template>
+            </div>
           </div>
         </div>
       </q-tab-panel>
@@ -748,6 +812,8 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
+import StickyTableHead from '@/components/common/StickyTableHead.vue'
+import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
 import { useAdminShifts } from '@/composables/admin/useAdminShifts'
 import { useAdminSites } from '@/composables/admin/useAdminSites'
 import { safeParseJson } from '@/composables/utils/storage'
@@ -794,18 +860,131 @@ const {
 
 const shiftSubTab = ref('shift-types')
 
-const recurringColumns = ref([
-  { name: 'name', label: 'Name', field: 'name', align: 'left', sortable: true },
-  { name: 'shift_times', label: 'Shift Times', field: 'shift_times', align: 'center' },
-  { name: 'total_hours', label: 'Total Hours', field: 'total_hours', align: 'center' },
-  { name: 'actions', label: 'Actions', field: 'actions', align: 'center' },
+const recurringColumns = ref(
+  withFluidColumnWidths([
+    { name: 'name', label: 'Name', field: 'name', align: 'left', width: 220, sortable: true },
+    {
+      name: 'shift_times',
+      label: 'Shift Times',
+      field: 'shift_times',
+      align: 'center',
+      width: 200,
+    },
+    {
+      name: 'total_hours',
+      label: 'Total Hours',
+      field: 'total_hours',
+      align: 'center',
+      width: 130,
+    },
+    {
+      name: 'actions',
+      label: 'Actions',
+      field: 'actions',
+      align: 'center',
+      width: 56,
+      headerClasses: 'text-right',
+    },
+  ]),
+)
+
+const recurringMinWidth = 620
+
+const weeklyTemplateColumns = ref(
+  withFluidColumnWidths([
+    { name: 'name', label: 'Name', field: 'name', align: 'left', width: 220, sortable: true },
+    { name: 'rules', label: 'Rules', field: 'rules', align: 'left', width: 160 },
+    {
+      name: 'created_at',
+      label: 'Created',
+      field: 'created_at',
+      align: 'left',
+      width: 150,
+      sortable: true,
+    },
+    {
+      name: 'actions',
+      label: 'Actions',
+      field: 'actions',
+      align: 'center',
+      width: 56,
+      headerClasses: 'text-right',
+    },
+  ]),
+)
+
+const weeklyMinWidth = 600
+
+const recurringSortBy = ref('')
+const recurringDescending = ref(false)
+const recurringTablePagination = computed(() => ({
+  sortBy: recurringSortBy.value || null,
+  descending: recurringDescending.value,
+  page: 1,
+  rowsPerPage: 0,
+}))
+
+function onRecurringSort({ sortBy, descending }) {
+  recurringSortBy.value = sortBy || ''
+  recurringDescending.value = Boolean(descending)
+}
+
+function onRecurringPaginationUpdate(value) {
+  onRecurringSort({ sortBy: value?.sortBy || '', descending: value?.descending })
+}
+
+const weeklySortBy = ref('')
+const weeklyDescending = ref(false)
+const weeklyTablePagination = computed(() => ({
+  sortBy: weeklySortBy.value || null,
+  descending: weeklyDescending.value,
+  page: 1,
+  rowsPerPage: 0,
+}))
+
+function onWeeklySort({ sortBy, descending }) {
+  weeklySortBy.value = sortBy || ''
+  weeklyDescending.value = Boolean(descending)
+}
+
+function onWeeklyPaginationUpdate(value) {
+  onWeeklySort({ sortBy: value?.sortBy || '', descending: value?.descending })
+}
+
+const {
+  scrollEl: recurringScrollEl,
+  dragging: recurringDragging,
+  scrolling: recurringScrolling,
+  pannable: recurringPannable,
+  headerScrollLeft: recurringHeaderScrollLeft,
+  measurePannable: recurringMeasurePannable,
+  onScroll: recurringOnScroll,
+  onPointerDown: recurringOnPointerDown,
+  onPointerMove: recurringOnPointerMove,
+  onPointerUp: recurringOnPointerUp,
+  onPointerCancel: recurringOnPointerCancel,
+} = useStickyTable(() => [
+  shiftSubTab.value,
+  loadingShiftTypeTemplates.value,
+  shiftTypeTemplates.value.length,
 ])
 
-const weeklyTemplateColumns = ref([
-  { name: 'name', label: 'Name', field: 'name', align: 'left', sortable: true },
-  { name: 'rules', label: 'Rules', field: 'rules', align: 'left' },
-  { name: 'created_at', label: 'Created', field: 'created_at', align: 'left', sortable: true },
-  { name: 'actions', label: 'Actions', field: 'actions', align: 'center' },
+const {
+  scrollEl: weeklyScrollEl,
+  dragging: weeklyDragging,
+  scrolling: weeklyScrolling,
+  pannable: weeklyPannable,
+  headerScrollLeft: weeklyHeaderScrollLeft,
+  measurePannable: weeklyMeasurePannable,
+  onScroll: weeklyOnScroll,
+  onPointerDown: weeklyOnPointerDown,
+  onPointerMove: weeklyOnPointerMove,
+  onPointerUp: weeklyOnPointerUp,
+  onPointerCancel: weeklyOnPointerCancel,
+} = useStickyTable(() => [
+  shiftSubTab.value,
+  loadingWeeklyTemplates.value,
+  weeklyShiftTemplates.value.length,
 ])
 
 function calculateShiftDuration(startTime, endTime) {
@@ -1033,13 +1212,67 @@ function getShiftHoursDisplayForTemplate(template) {
 // Coverage, not total/break hours, is the useful number here: a 24-hour template
 // is judged by whether its segments chain all the way around the clock.
 
-const template24hColumns = ref([
-  { name: 'name', label: 'Name', field: 'name', align: 'left', sortable: true },
-  { name: 'shift_times', label: 'Shift Times', field: 'time_display', align: 'left' },
-  { name: 'coverage', label: 'Coverage', field: 'coverage', align: 'center' },
-  { name: 'is_active', label: 'Status', field: 'is_active', align: 'center' },
-  { name: 'created_at', label: 'Created', field: 'created_at', align: 'left', sortable: true },
-  { name: 'actions', label: 'Actions', field: 'actions', align: 'center' },
+const template24hColumns = ref(
+  withFluidColumnWidths([
+    { name: 'name', label: 'Name', field: 'name', align: 'left', width: 220, sortable: true },
+    { name: 'shift_times', label: 'Shift Times', field: 'time_display', align: 'left', width: 220 },
+    { name: 'coverage', label: 'Coverage', field: 'coverage', align: 'center', width: 120 },
+    { name: 'is_active', label: 'Status', field: 'is_active', align: 'center', width: 110 },
+    {
+      name: 'created_at',
+      label: 'Created',
+      field: 'created_at',
+      align: 'left',
+      width: 130,
+      sortable: true,
+    },
+    {
+      name: 'actions',
+      label: 'Actions',
+      field: 'actions',
+      align: 'center',
+      width: 56,
+      headerClasses: 'text-right',
+    },
+  ]),
+)
+
+const template24hMinWidth = 860
+
+const template24hSortBy = ref('')
+const template24hDescending = ref(false)
+const template24hTablePagination = computed(() => ({
+  sortBy: template24hSortBy.value || null,
+  descending: template24hDescending.value,
+  page: 1,
+  rowsPerPage: 0,
+}))
+
+function onTemplate24hSort({ sortBy, descending }) {
+  template24hSortBy.value = sortBy || ''
+  template24hDescending.value = Boolean(descending)
+}
+
+function onTemplate24hPaginationUpdate(value) {
+  onTemplate24hSort({ sortBy: value?.sortBy || '', descending: value?.descending })
+}
+
+const {
+  scrollEl: template24hScrollEl,
+  dragging: template24hDragging,
+  scrolling: template24hScrolling,
+  pannable: template24hPannable,
+  headerScrollLeft: template24hHeaderScrollLeft,
+  measurePannable: template24hMeasurePannable,
+  onScroll: template24hOnScroll,
+  onPointerDown: template24hOnPointerDown,
+  onPointerMove: template24hOnPointerMove,
+  onPointerUp: template24hOnPointerUp,
+  onPointerCancel: template24hOnPointerCancel,
+} = useStickyTable(() => [
+  shiftSubTab.value,
+  loadingShiftTemplates24h.value,
+  shiftTemplates24h.value.length,
 ])
 
 function shiftStart(shift) {
@@ -1121,7 +1354,7 @@ onMounted(async () => {
 
 .day-header {
   text-align: center;
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   color: var(--dash-ink-3);
   letter-spacing: 0.05em;
@@ -1148,7 +1381,7 @@ onMounted(async () => {
 }
 
 .day-off-label {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   color: var(--dash-warn);
   letter-spacing: 0.4px;
@@ -1160,14 +1393,14 @@ onMounted(async () => {
 }
 
 .shift-time {
-  font-size: 10px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   color: var(--dash-info);
   line-height: 1.3;
 }
 
 .shift-site {
-  font-size: 9px;
+  font-size: 0.5625rem;
   color: var(--dash-ink-3);
   display: flex;
   align-items: center;
@@ -1176,7 +1409,7 @@ onMounted(async () => {
 }
 
 .shift-hours {
-  font-size: 9px;
+  font-size: 0.5625rem;
   color: var(--dash-info-mark);
   line-height: 1.3;
   margin-top: 1px;
@@ -1188,7 +1421,7 @@ onMounted(async () => {
 }
 
 .schedule-btn {
-  font-size: 10px !important;
+  font-size: var(--wg-t-2xs) !important;
   font-weight: 500;
   border-radius: 5px;
   padding: 2px 6px !important;
@@ -1240,7 +1473,7 @@ onMounted(async () => {
   border: 1px solid var(--dash-line);
   background: var(--dash-n-50);
   color: var(--dash-ink-3);
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -1262,7 +1495,7 @@ onMounted(async () => {
 }
 
 .tab-pill-icon {
-  font-size: 15px;
+  font-size: var(--wg-t-base);
 }
 
 @media (max-width: 1024px) {
@@ -1277,7 +1510,7 @@ onMounted(async () => {
   .tab-pill {
     min-height: 36px;
     padding: 8px 12px;
-    font-size: 12.5px;
+    font-size: var(--wg-t-xs);
     flex: 1;
     justify-content: center;
   }
@@ -1312,7 +1545,7 @@ onMounted(async () => {
   border: 1px solid var(--dash-line);
   background: var(--dash-n-50);
   color: var(--dash-ink-3);
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
 }
 
@@ -1323,7 +1556,7 @@ onMounted(async () => {
 }
 
 .shift-rule-note {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-3);
   line-height: 1.5;
 }
@@ -1341,7 +1574,7 @@ onMounted(async () => {
   border-radius: 20px;
   background: var(--dash-n-50);
   color: var(--dash-ink-3);
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -1363,7 +1596,7 @@ onMounted(async () => {
 }
 
 .shift-time-item {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
   background: var(--dash-n-100);
   padding: 2px 8px;
@@ -1374,20 +1607,20 @@ onMounted(async () => {
 /* Dropdown preview styles */
 .template-name {
   font-weight: 600;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-info);
   margin-bottom: 4px;
 }
 
 .dropdown-shift-time {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   color: var(--dash-info);
   line-height: 1.3;
 }
 
 .dropdown-shift-site {
-  font-size: 10px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-3);
   display: flex;
   align-items: center;
@@ -1396,7 +1629,7 @@ onMounted(async () => {
 }
 
 .dropdown-shift-hours {
-  font-size: 10px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-info-mark);
   line-height: 1.3;
   margin-top: 4px;
