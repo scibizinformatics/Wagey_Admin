@@ -22,9 +22,12 @@
       <DisbursementStatRow :tiles="statTiles" :loading="loading" />
 
       <DisbursementTableCard
+        :columns="columns"
         v-model:search="searchTerm"
         v-model:page="page"
         v-model:page-size="pageSize"
+        :sort-by="sortBy"
+        :descending="descending"
         title="Requests and deductions"
         :total="filteredData.length"
         :page-size-options="pageSizeOptions"
@@ -34,6 +37,7 @@
         search-placeholder="Search employee"
         unit-label="employee"
         unit-label-plural="employees"
+        @update:sort="onSort"
       >
         <!-- The step's action sits beside search, so it is on screen the moment
              the page loads rather than below the table. -->
@@ -163,6 +167,7 @@
           v-if="loading"
           :columns="columns"
           :rows="pageSize"
+          :min-width="TABLE_MIN_WIDTH"
           aria-label="Loading employees to review"
           wrap-class="dash-page-body"
         />
@@ -195,6 +200,7 @@
           row-key="epi_id"
           flat
           hide-pagination
+          hide-header
         >
           <!-- The employee is the row's subject, so its cell leads with a face:
                a photograph when the name resolves to exactly one roster employee
@@ -739,6 +745,7 @@ import PageShell from 'src/components/layout/PageShell.vue'
 import DisbursementStepShell from 'src/components/pages/Payroll/DisbursementStepShell.vue'
 import DisbursementStatRow from 'src/components/pages/Payroll/DisbursementStatRow.vue'
 import DisbursementTableCard from 'src/components/pages/Payroll/DisbursementTableCard.vue'
+import { resolveFluidColumns } from 'src/composables/useStickyTable'
 import EmployeeDetailDialog from 'src/components/pages/Payroll/EmployeeDetailDialog.vue'
 import EmployeeContributionsDialog from 'src/components/pages/Payroll/EmployeeContributionsDialog.vue'
 import SalaryBreakdownDialog from 'src/components/pages/Payroll/SalaryBreakdownDialog.vue'
@@ -773,6 +780,7 @@ import { avatarFor, buildEmployeeNameIndex } from 'src/composables/utils/employe
 import { useEmployees } from 'src/composables/page/useEmployees'
 import { useLoadedToast } from 'src/composables/useLoadedToast'
 import { useToast } from 'src/composables/useToast'
+import { sortRowsByColumn } from 'src/composables/utils/tableSort'
 
 const route = useRoute()
 const groupId = route.params.id
@@ -884,6 +892,8 @@ const serverBlockerCounts = ref([])
 const serverBlockerMessage = ref('')
 
 const searchTerm = ref('')
+const sortBy = ref('')
+const descending = ref(false)
 const page = ref(1)
 const pageSize = ref(10)
 const pageSizeOptions = [10, 20, 50]
@@ -1088,7 +1098,6 @@ const columns = [
     field: 'employee',
     align: 'left',
     sortable: true,
-    style: 'min-width: 220px',
     minWidth: 220,
   },
   {
@@ -1097,7 +1106,6 @@ const columns = [
     field: (row) => amount(row.leave_request_count),
     align: 'right',
     sortable: true,
-    style: 'min-width: 88px',
     minWidth: 88,
   },
   {
@@ -1106,7 +1114,6 @@ const columns = [
     field: (row) => amount(row.ot_request),
     align: 'right',
     sortable: true,
-    style: 'min-width: 88px',
     minWidth: 88,
   },
   // Overtime already approved, next to the requests made for it. Sorted as its own
@@ -1118,7 +1125,6 @@ const columns = [
     field: (row) => amount(row.pre_approved_ot),
     align: 'right',
     sortable: true,
-    style: 'min-width: 120px',
     minWidth: 120,
   },
   {
@@ -1127,7 +1133,6 @@ const columns = [
     field: (row) => amount(row.requested_cash_advance),
     align: 'right',
     sortable: true,
-    style: 'min-width: 120px',
     minWidth: 120,
   },
   {
@@ -1136,7 +1141,6 @@ const columns = [
     field: (row) => amount(row.approved_cash_advance),
     align: 'right',
     sortable: true,
-    style: 'min-width: 120px',
     minWidth: 120,
   },
   {
@@ -1145,7 +1149,6 @@ const columns = [
     field: (row) => amount(row.contribution),
     align: 'right',
     sortable: true,
-    style: 'min-width: 120px',
     minWidth: 120,
   },
   // Attendance the run could not take at face value. Each is its own column
@@ -1161,7 +1164,6 @@ const columns = [
     field: (row) => attendancePair(row, 'suspicious').outstanding,
     align: 'right',
     sortable: true,
-    style: 'min-width: 104px',
     minWidth: 104,
   },
   {
@@ -1170,7 +1172,6 @@ const columns = [
     field: (row) => attendancePair(row, 'flagged').outstanding,
     align: 'right',
     sortable: true,
-    style: 'min-width: 92px',
     minWidth: 92,
   },
   {
@@ -1179,7 +1180,6 @@ const columns = [
     field: (row) => amount(row.manual_attendance_count),
     align: 'right',
     sortable: true,
-    style: 'min-width: 92px',
     minWidth: 92,
   },
   // Hours worked against the hours the cutoff expects of them, as one cell for
@@ -1193,7 +1193,6 @@ const columns = [
     field: (row) => workHoursPair(row).shortfall,
     align: 'right',
     sortable: true,
-    style: 'min-width: 120px',
     minWidth: 120,
   },
   // Days worked past what the cutoff expected, beside the hours shortfall it
@@ -1205,7 +1204,6 @@ const columns = [
     field: (row) => amount(row.days_with_excess_hours),
     align: 'right',
     sortable: true,
-    style: 'min-width: 104px',
     minWidth: 104,
   },
   // The figure the whole run exists to settle, so it sits with the other money
@@ -1216,7 +1214,6 @@ const columns = [
     field: (row) => amount(row.net_pay),
     align: 'right',
     sortable: true,
-    style: 'min-width: 120px',
     minWidth: 120,
   },
   {
@@ -1225,7 +1222,6 @@ const columns = [
     field: 'review_status',
     align: 'left',
     sortable: true,
-    style: 'min-width: 140px',
     minWidth: 140,
   },
   {
@@ -1233,10 +1229,11 @@ const columns = [
     label: '',
     field: 'action',
     align: 'center',
-    style: 'min-width: 48px',
     minWidth: 48,
   },
 ]
+
+const TABLE_MIN_WIDTH = resolveFluidColumns(columns)
 
 function isCashAdvanceShort(row) {
   const requested = amount(row.requested_cash_advance)
@@ -1596,10 +1593,22 @@ const filteredData = computed(() => {
   return reviewData.value.filter((e) => (e.employee || '').toLowerCase().includes(term))
 })
 
+// The detached header replaces QTable's own sortable header, so the full
+// filtered list is sorted here before it is sliced into the visible page.
+const sortedData = computed(() =>
+  sortRowsByColumn(filteredData.value, columns, sortBy.value, descending.value),
+)
+
+function onSort({ sortBy: nextSortBy, descending: nextDescending }) {
+  sortBy.value = nextSortBy || ''
+  descending.value = Boolean(nextDescending)
+  page.value = 1
+}
+
 const paginatedData = computed(() => {
-  if (!filteredData.value) return []
+  if (!sortedData.value) return []
   const start = (page.value - 1) * pageSize.value
-  return filteredData.value.slice(start, start + pageSize.value)
+  return sortedData.value.slice(start, start + pageSize.value)
 })
 
 // A remembered page can outrun a list that shrank while the tab was elsewhere —
@@ -2634,7 +2643,7 @@ async function releaseEmployee(row) {
   height: 34px;
   padding: 0 14px;
   border-radius: var(--dash-r-md);
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink-2);
 }
@@ -2649,7 +2658,7 @@ async function releaseEmployee(row) {
   border-radius: var(--dash-r-md);
   background: var(--dash-brand);
   color: #fff;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   box-shadow: var(--dash-shadow-xs);
 }
@@ -2668,7 +2677,7 @@ async function releaseEmployee(row) {
    narrow viewports, where the toolbar needs its width for search and the action
    itself. */
 .action-note {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   white-space: nowrap;
 }
@@ -2744,12 +2753,12 @@ async function releaseEmployee(row) {
   object-fit: cover;
 }
 .identity-initials {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   color: #fff;
 }
 .identity-name {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
   white-space: nowrap;
@@ -2780,7 +2789,7 @@ async function releaseEmployee(row) {
   min-height: 34px;
   padding: 0 9px;
   border-radius: var(--dash-r-sm);
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-2);
 }
 .disb-menu__item:hover {
@@ -2808,7 +2817,7 @@ async function releaseEmployee(row) {
   min-height: 32px;
   padding: 0 9px;
   border-radius: var(--dash-r-sm);
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
 }
 .disb-popup .q-item:hover {
