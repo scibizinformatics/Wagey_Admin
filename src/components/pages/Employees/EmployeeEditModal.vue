@@ -429,7 +429,7 @@ const submit = () => {
 }
 
 .avatar-hint {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   text-align: center;
 }
