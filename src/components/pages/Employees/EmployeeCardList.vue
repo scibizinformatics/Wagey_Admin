@@ -323,7 +323,7 @@ const isLoadingBalance = (emp) => props.loadingBalanceIds.has(emp.id)
 }
 
 .card__initials {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: #fff;
 }
@@ -341,7 +341,7 @@ const isLoadingBalance = (emp) => props.loadingBalanceIds.has(emp.id)
   border: none;
   background: none;
   font-family: inherit;
-  font-size: 13.5px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   letter-spacing: -0.008em;
   color: var(--dash-ink);
@@ -367,7 +367,7 @@ const isLoadingBalance = (emp) => props.loadingBalanceIds.has(emp.id)
 
 .card__email {
   display: block;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   text-decoration: none;
   overflow: hidden;
@@ -410,7 +410,7 @@ const isLoadingBalance = (emp) => props.loadingBalanceIds.has(emp.id)
 
 .field__label {
   margin: 0;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   white-space: nowrap;
   overflow: hidden;
@@ -419,7 +419,7 @@ const isLoadingBalance = (emp) => props.loadingBalanceIds.has(emp.id)
 
 .field__value {
   margin: 3px 0 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
   text-transform: capitalize;
