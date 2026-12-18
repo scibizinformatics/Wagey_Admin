@@ -63,14 +63,14 @@
           <div v-if="showOverflowHint" class="workspaces__fade" />
         </div>
 
-        <!-- Page search. Sits between the workspace strip and the notification
-             bell: wide screens type straight into the bar, narrow screens get
-             an icon that opens a centred palette. Scope is the sidebar's
-             destinations only. -->
-        <PageSearch :pages="searchablePages" class="app-header__search" />
-
         <!-- ── Right cluster ── -->
         <div class="app-header__right">
+          <!-- Page search leads the utility cluster, directly beside the theme
+               switch: wide screens type straight into the bar, narrow screens
+               get an icon that opens a centred palette. Scope is the sidebar's
+               destinations only. -->
+          <PageSearch :pages="searchablePages" class="app-header__search" />
+
           <q-btn
             v-if="!$q.screen.gt.sm"
             flat
@@ -1466,7 +1466,9 @@ onUnmounted(() => {
   height: 64px;
   padding: 0 16px;
   border-radius: var(--shell-panel-radius);
-  background: var(--shell-panel-bg);
+  background: var(--shell-bar-bg);
+  backdrop-filter: var(--shell-bar-blur);
+  -webkit-backdrop-filter: var(--shell-bar-blur);
   border: 1px solid var(--shell-panel-border);
   box-shadow: var(--shell-bar-shadow);
 }
@@ -1623,14 +1625,11 @@ body.body--dark .workspace:hover {
   background: linear-gradient(to right, transparent, var(--shell-panel-bg) 65%);
 }
 
-/* The free space sits between the company strip and the search, so the search
-   (inline field ≥1100px, icon trigger below) hugs the right cluster and reads
-   as part of the notification/account group. The strip shrinks and scrolls to
-   absorb the slack; the search and right cluster stay put. */
+/* Search lives inside the right cluster, so the free space sits between the
+   company strip and the utility group. The strip shrinks and scrolls to absorb
+   the slack; the cluster's own gap spaces the search beside the theme switch. */
 .app-header__search {
   flex-shrink: 0;
-  margin-left: auto;
-  margin-right: 8px;
 }
 
 /* ── Right cluster ── */
@@ -2836,7 +2835,7 @@ body.body--dark .app-nav__mark img {
 /* Under 768 the bar carries the menu button, the company strip, the compact
    theme toggle and the avatar: the alert bell would crowd the strip out. */
 @media (max-width: 767px) {
-  .app-header__right .icon-btn:not(.theme-toggle-compact) {
+  .app-header__right .icon-btn:not(.theme-toggle-compact):not(.page-search-trigger) {
     display: none;
   }
   .app-header__right .theme-toggle-compact {

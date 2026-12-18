@@ -21,7 +21,17 @@
       @keydown="onKeydown"
       @blur="onFieldBlur"
     />
-    <span class="page-search__hint" aria-hidden="true">/</span>
+    <button
+      v-if="query"
+      type="button"
+      class="page-search__clear"
+      aria-label="Clear search"
+      @mousedown.prevent
+      @click="clearQuery"
+    >
+      <q-icon name="close" size="15px" />
+    </button>
+    <span v-else class="page-search__hint" aria-hidden="true">/</span>
 
     <transition name="page-search-pop">
       <div
@@ -261,6 +271,13 @@ function openPanel() {
   open.value = true
 }
 
+function clearQuery() {
+  query.value = ''
+  activeIndex.value = 0
+  inputRef.value?.focus()
+  openPanel()
+}
+
 function onFieldBlur() {
   // The panel handles its own mousedown with preventDefault so option clicks
   // never blur the field first; any other blur is a real dismissal.
@@ -355,8 +372,8 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-/* Inline field on the header bar, between the workspace strip and the right
-   cluster. Width is modest so the switcher keeps its three tabs at 1024px. */
+/* Inline field in the header's right cluster, directly before the theme switch.
+   Width is modest so the switcher keeps its three tabs at 1024px. */
 .page-search {
   position: relative;
   display: flex;
@@ -365,9 +382,6 @@ onUnmounted(() => {
   width: 280px;
   min-width: 0;
   height: 38px;
-  /* Small left inset so the field reads as its own control rather than a
-     continuation of the workspace track beside it. */
-  margin-left: 6px;
   padding: 0 10px 0 12px;
   border: 1px solid var(--dash-line);
   border-radius: 12px;
@@ -379,7 +393,7 @@ onUnmounted(() => {
 }
 
 .page-search:focus-within {
-  border-color: var(--dash-accent);
+  border-color: var(--dash-focus-ring);
   background: var(--dash-surface);
   box-shadow: 0 0 0 3px var(--dash-accent-ring);
 }
@@ -393,7 +407,27 @@ onUnmounted(() => {
 }
 
 .page-search:focus-within .page-search__icon {
-  color: var(--dash-accent);
+  color: var(--dash-focus-ring);
+}
+
+.page-search__clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--dash-r-pill);
+  background: var(--dash-n-200);
+  color: var(--dash-ink-2);
+  cursor: pointer;
+  transition: background var(--dash-fast) var(--dash-ease);
+}
+
+.page-search__clear:hover {
+  background: var(--dash-n-300);
 }
 
 .page-search__input {
@@ -449,7 +483,9 @@ onUnmounted(() => {
 .page-search__panel {
   position: absolute;
   top: calc(100% + 8px);
-  left: 0;
+  /* Right-anchored: the field sits near the right edge of the bar, so the
+     panel opens inward rather than overhanging the viewport. */
+  right: 0;
   z-index: 1002;
   width: 320px;
   max-width: min(320px, calc(100vw - 40px));

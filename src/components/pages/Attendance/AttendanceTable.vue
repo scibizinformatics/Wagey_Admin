@@ -108,6 +108,7 @@
               :class="workTypeToneClass(props.row)"
             >
               {{ props.row._leaveType || props.row.work_type }}
+              <q-tooltip :delay="250">{{ props.row._leaveType || props.row.work_type }}</q-tooltip>
             </span>
             <span v-else class="muted">—</span>
           </q-td>
@@ -386,9 +387,10 @@ const columns = computed(() => {
     label: 'Work type',
     field: 'work_type',
     align: 'left',
-    // Wide enough for a long leave chip ("Absent Without Leave") at desktop
-    // sizes without spilling into the Shift column.
-    width: 160,
+    // Sized to the chip, not the longest leave label: the freed weight goes to
+    // Shift so the whole shift name reads without the tooltip. Long leave chips
+    // ellipsize and reveal their full text on hover (the q-tooltip above).
+    width: 112,
     sortable: true,
   })
 
@@ -397,7 +399,9 @@ const columns = computed(() => {
     label: 'Shift',
     field: (row) => getShiftName(row),
     align: 'left',
-    width: 152,
+    // Takes the slack Work type used to hold: full "05:00 PM - 10:00 PM - <site>"
+    // names fit on desktop rather than truncating behind "Villa...".
+    width: 200,
   })
 
   cols.push(

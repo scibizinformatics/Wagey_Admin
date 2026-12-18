@@ -368,7 +368,10 @@ const statsCards = computed(() => {
     },
     {
       icon: 'attach_money',
-      label: 'Employee-Related Cash Released',
+      // Was "Employee-Related Cash Released" — 179px in a 157px label track,
+      // so it always ellipsized. "Releases" keeps the meaning (cash released to
+      // employees, the release panel's own term) and fits on one line.
+      label: 'Employee Cash Releases',
       count: '₱8,614,900',
       subtitle: 'Year to date',
       iconColor: 'var(--dash-cat-2)',
@@ -389,7 +392,10 @@ const statsCards = computed(() => {
     },
     {
       icon: 'person',
-      label: 'Average Payroll per Employee',
+      // "Average Payroll per Employee" (162px) clipped at 157px; the Monthly
+      // tab's "Average Payroll / Employee" (149px) already fits and says the
+      // same thing, so both tabs now name this metric identically.
+      label: 'Average Payroll / Employee',
       count: '₱176,530',
       subtitle: 'Year to date',
       iconColor: 'var(--dash-cat-3)',

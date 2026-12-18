@@ -84,9 +84,9 @@ const markColor = computed(() => props.iconColor || props.valueColor || 'var(--d
 .stat {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
   min-width: 0;
-  padding: 16px 18px 18px;
+  padding: 11px 14px 12px;
   background: var(--dash-surface);
   border: 1px solid var(--dash-line);
   border-radius: var(--dash-r-lg);
@@ -132,14 +132,14 @@ const markColor = computed(() => props.iconColor || props.valueColor || 'var(--d
   row-gap: 1px;
   min-width: 0;
   /* Holds the baseline steady across cards whose figure is still loading. */
-  min-height: 25px;
+  min-height: 21px;
 }
 
 .stat__value {
   margin: 0;
   /* One step down from .dash-metric so the figure is the loudest thing on the
      card without setting the whole tile's height. */
-  font-size: var(--wg-t-xl);
+  font-size: var(--wg-t-lg);
   line-height: 1.18;
   letter-spacing: -0.028em;
   /* Never shrinks — the meta beside it wraps away instead of the number
@@ -152,7 +152,7 @@ const markColor = computed(() => props.iconColor || props.valueColor || 'var(--d
 }
 
 .stat__skeleton {
-  height: 20px;
+  height: 18px;
   width: 78px;
   border-radius: var(--dash-r-sm);
   /* Baseline alignment would hang the placeholder off the top of the row; the
@@ -183,17 +183,17 @@ const markColor = computed(() => props.iconColor || props.valueColor || 'var(--d
 
 @media (min-width: 1441px) {
   .stat {
-    padding: 17px 20px 19px;
+    padding: 12px 16px 13px;
   }
   .stat__value {
-    font-size: var(--wg-t-xl);
+    font-size: var(--wg-t-lg);
   }
 }
 
 @media (max-width: 1024px) {
   .stat {
-    padding: 12px 13px 13px;
-    gap: 5px;
+    padding: 10px 12px 11px;
+    gap: 4px;
   }
   .stat__label {
     white-space: normal;
@@ -205,7 +205,7 @@ const markColor = computed(() => props.iconColor || props.valueColor || 'var(--d
     font-size: var(--wg-t-lg);
   }
   .stat__value-row {
-    min-height: 22px;
+    min-height: 20px;
   }
 }
 </style>
