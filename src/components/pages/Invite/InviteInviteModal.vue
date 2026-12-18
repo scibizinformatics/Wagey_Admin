@@ -262,7 +262,7 @@ const onSubmit = () => {
 /* The "nothing to pick" line inside the role menu. Larger than a field hint
    because it stands in for a list item, not for helper text under a control. */
 .inv-no-option {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-3);
 }
 
@@ -283,7 +283,7 @@ const onSubmit = () => {
   border-radius: var(--dash-r-sm) !important;
   min-height: unset;
   padding: 5px 12px;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   letter-spacing: -0.005em;
   box-shadow: none;
@@ -332,7 +332,7 @@ const onSubmit = () => {
    ceiling; the dialog body scrolls, and its own 84vh cap is what keeps a long
    list inside the screen. */
 .inv-bulk__area :deep(.q-field__native) {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   line-height: 1.6;
   min-height: 80px; /* 4 × 20px line */
 }
@@ -351,7 +351,7 @@ const onSubmit = () => {
   align-items: center;
   gap: 6px;
   margin: 0;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-3);
 }
 .inv-parse__line strong {
@@ -379,14 +379,14 @@ const onSubmit = () => {
 }
 .inv-parse__bad-head {
   margin: 0;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   line-height: 1.45;
   color: var(--dash-critical);
 }
 .inv-parse__bad-list {
   margin: 5px 0 0;
   padding-left: 16px;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   line-height: 1.6;
   color: var(--dash-critical);
 }
