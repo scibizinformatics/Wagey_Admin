@@ -72,7 +72,7 @@ const onSelect = (action) => {
   min-height: 34px;
   padding: 0 9px;
   border-radius: var(--dash-r-sm);
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-2);
 }
 .row-menu__item:hover {
@@ -88,7 +88,7 @@ const onSelect = (action) => {
   color: var(--dash-ink-3);
 }
 .row-menu__caption {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   white-space: normal;
 }
