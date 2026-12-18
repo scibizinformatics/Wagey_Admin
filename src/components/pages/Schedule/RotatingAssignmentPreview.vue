@@ -241,7 +241,7 @@ function notesFor(employee) {
   padding: 9px 11px;
   border: 1px solid var(--dash-line);
   border-radius: var(--dash-r-md);
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   line-height: 1.5;
 }
 .rot-note .q-icon {
@@ -267,7 +267,7 @@ function notesFor(employee) {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
 }
 .rot-select > span {
@@ -286,7 +286,7 @@ function notesFor(employee) {
   flex-wrap: wrap;
 }
 .rot-position__title {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
 }
@@ -294,7 +294,7 @@ function notesFor(employee) {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-3);
 }
 .rot-position__stat--warn {
@@ -312,7 +312,7 @@ function notesFor(employee) {
   border-radius: var(--dash-r-sm);
   background: var(--dash-n-50);
   color: var(--dash-ink-2);
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
 }
 .rot-employees {
   display: flex;
@@ -337,7 +337,7 @@ function notesFor(employee) {
   flex: none;
   border-radius: 50%;
   color: #fff;
-  font-size: 9.5px;
+  font-size: 0.59375rem;
   font-weight: 600;
   letter-spacing: 0.02em;
 }
@@ -346,13 +346,13 @@ function notesFor(employee) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink);
 }
 .rot-employee__meta {
   margin-left: auto;
   flex: none;
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-3);
   font-variant-numeric: tabular-nums;
 }
@@ -367,11 +367,11 @@ function notesFor(employee) {
   gap: 1px;
 }
 .rot-excluded__name {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink);
 }
 .rot-excluded__reason {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-3);
   line-height: 1.45;
 }
