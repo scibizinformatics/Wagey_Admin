@@ -7,7 +7,33 @@
     aria-label="Loading site manning"
   />
 
-  <div v-else class="man-table-wrap dash-scroll-x dash-page-body">
+  <div
+    v-else
+    ref="scrollEl"
+    class="man-table-wrap dash-sticky-table dash-scroll-x--reveal dash-page-body"
+    :class="{
+      'is-pannable': pannable,
+      'is-scrolling': scrolling,
+      'is-dragging': dragging,
+    }"
+    :style="{ '--dash-grid-min': `${minWidth}px` }"
+    role="region"
+    aria-label="Site manning table"
+    @pointerenter="measurePannable"
+    @pointerdown.capture="onPointerDown"
+    @pointermove="onPointerMove"
+    @pointerup="onPointerUp"
+    @pointercancel="onPointerCancel"
+    @scroll.passive.capture="onScroll"
+  >
+    <StickyTableHead
+      :columns="columns"
+      :scroll-left="headerScrollLeft"
+      :min-width="minWidth"
+      :sort-by="pagination.sortBy || ''"
+      :descending="pagination.descending"
+      @update:sort="onSort"
+    />
     <q-table
       v-model:pagination="pagination"
       :rows="rows"
@@ -16,24 +42,11 @@
       flat
       :loading="loading"
       hide-pagination
+      hide-header
       :rows-per-page-options="[0]"
       separator="none"
       class="dash-qtable man-table"
-      :table-style="{ minWidth: `${minWidth}px` }"
     >
-      <!-- The default header is used rather than a hand-written one: QTable
-           writes the alignment class onto each cell from the column's own
-           `align`, which is what keeps a label over its own figures. This slot
-           only adds the explanatory tooltips on top of it. -->
-      <template v-slot:header-cell="props">
-        <q-th :props="props">
-          {{ props.col.label }}
-          <q-tooltip v-if="props.col.hint" anchor="bottom middle" self="top middle" class="man-tip">
-            {{ props.col.hint }}
-          </q-tooltip>
-        </q-th>
-      </template>
-
       <!-- Both rows carry an explicit key. A body slot that emits a second row
            conditionally makes the tbody's child count change under Vue's keyed
            patch, and with unkeyed children it can end up matching a <tr> against
@@ -227,8 +240,10 @@
 import { computed, ref } from 'vue'
 import { attentionChips, mannedTarget, statusRank } from 'src/composables/utils/manning'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
+import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import ManningMeter from '@/components/pages/Manning/ManningMeter.vue'
 import ManningShiftBreakdown from '@/components/pages/Manning/ManningShiftBreakdown.vue'
+import { useStickyTable } from 'src/composables/useStickyTable'
 
 const props = defineProps({
   /** Normalised rows, already filtered by the page. */
@@ -244,6 +259,24 @@ defineEmits(['clear-filters'])
 // `rowsPerPage: 0` shows every row; `sortBy: null` keeps the backend's own
 // order, which already lists a site's positions together.
 const pagination = ref({ sortBy: null, descending: false, page: 1, rowsPerPage: 0 })
+
+const {
+  scrollEl,
+  dragging,
+  scrolling,
+  pannable,
+  headerScrollLeft,
+  measurePannable,
+  onScroll,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+} = useStickyTable(() => [props.loading, props.rows.length, props.showRequired])
+
+function onSort({ sortBy, descending }) {
+  pagination.value = { ...pagination.value, sortBy, descending }
+}
 
 const columns = computed(() => {
   const cols = [
@@ -356,7 +389,7 @@ function toggle(row) {
   align-items: center;
   gap: 6px;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
 }
@@ -410,7 +443,7 @@ function toggle(row) {
 }
 
 .man-position__name {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
   overflow: hidden;
@@ -421,7 +454,7 @@ function toggle(row) {
 /* Only shown above one shift: "1 shift" on every row was noise, and the chevron
    already says there is something to open. */
 .man-position__shifts {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   white-space: nowrap;
   flex-shrink: 0;
@@ -446,7 +479,7 @@ function toggle(row) {
 }
 
 .man-flag {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   padding: 2px 8px 2px 6px;
 }
 
@@ -454,7 +487,7 @@ function toggle(row) {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-4);
 }
 
@@ -480,7 +513,7 @@ function toggle(row) {
 .man-tip {
   background: var(--dash-n-800);
   color: #fff;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   padding: 5px 9px;
   border-radius: var(--dash-r-sm);
   max-width: 260px;
