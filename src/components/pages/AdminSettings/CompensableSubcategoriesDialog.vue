@@ -401,7 +401,7 @@ watch(
 }
 
 .ct-sub-active__text {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink);
 }
@@ -422,13 +422,13 @@ watch(
   height: 34px;
   padding: 0 16px;
   border-radius: var(--dash-r-md);
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   text-transform: none;
 }
 
 .ct-sub-count {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   font-weight: 500;
   color: var(--dash-ink-3);
   font-variant-numeric: tabular-nums;
@@ -439,7 +439,7 @@ watch(
   align-items: center;
   gap: 8px;
   padding: 18px 12px;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
 }
 
@@ -460,7 +460,7 @@ watch(
 .ct-sub-table th {
   padding: 10px 10px 8px;
   text-align: left;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   color: var(--dash-ink-4);
   border-bottom: 1px solid var(--dash-line);
@@ -468,7 +468,7 @@ watch(
 
 .ct-sub-table td {
   padding: 9px 10px;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
   border-bottom: 1px solid var(--dash-line-soft);
   vertical-align: middle;
@@ -499,7 +499,7 @@ watch(
 .ct-sub-desc {
   display: block;
   margin-top: 1px;
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   line-height: 1.35;
   color: var(--dash-ink-4);
   max-width: 280px;
@@ -520,7 +520,7 @@ watch(
   background: var(--dash-neutral-bg);
   border: 1px solid var(--dash-neutral-line);
   color: var(--dash-neutral);
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -531,7 +531,7 @@ watch(
 
 .ct-sub-note {
   margin: 0;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   line-height: 1.45;
   color: var(--dash-ink-4);
 }
