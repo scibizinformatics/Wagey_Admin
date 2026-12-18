@@ -82,7 +82,31 @@
         </div>
 
         <div class="dash-modal__section-title" v-if="data.issues?.length">Issues</div>
-        <div v-if="data.issues?.length" class="modal-table-wrap">
+        <div
+          v-if="data.issues?.length"
+          ref="issueScrollEl"
+          class="modal-table-wrap dash-sticky-table dash-scroll-x--reveal"
+          :class="{
+            'is-pannable': issuePannable,
+            'is-scrolling': issueScrolling,
+            'is-dragging': issueDragging,
+          }"
+          :style="{ '--dash-grid-min': `${ISSUE_MIN_WIDTH}px` }"
+          role="region"
+          aria-label="Attendance issues"
+          @pointerenter="measureIssuePannable"
+          @pointerdown.capture="onIssuePointerDown"
+          @pointermove="onIssuePointerMove"
+          @pointerup="onIssuePointerUp"
+          @pointercancel="onIssuePointerCancel"
+          @scroll.passive.capture="onIssueScroll"
+        >
+          <StickyTableHead
+            compact
+            :columns="issueColumns"
+            :scroll-left="issueHeaderScrollLeft"
+            :min-width="ISSUE_MIN_WIDTH"
+          />
           <q-table
             :rows="issueRows"
             :columns="issueColumns"
@@ -91,18 +115,47 @@
             dense
             hide-pagination
             hide-no-data
+            hide-header
             class="dash-qtable dash-qtable--compact detail-table"
           />
         </div>
 
         <div class="dash-modal__section-title">Attendance</div>
-        <div class="modal-table-wrap">
+        <div
+          ref="attScrollEl"
+          class="modal-table-wrap dash-sticky-table dash-scroll-x--reveal"
+          :class="{
+            'is-pannable': attPannable,
+            'is-scrolling': attScrolling,
+            'is-dragging': attDragging,
+          }"
+          :style="{ '--dash-grid-min': `${ATT_MIN_WIDTH}px` }"
+          role="region"
+          aria-label="Attendance days"
+          @pointerenter="measureAttPannable"
+          @pointerdown.capture="onAttPointerDown"
+          @pointermove="onAttPointerMove"
+          @pointerup="onAttPointerUp"
+          @pointercancel="onAttPointerCancel"
+          @scroll.passive.capture="onAttScroll"
+        >
+          <StickyTableHead
+            compact
+            :columns="attendanceColumns"
+            :scroll-left="attHeaderScrollLeft"
+            :min-width="ATT_MIN_WIDTH"
+            :sort-by="attendancePagination.sortBy || ''"
+            :descending="attendancePagination.descending"
+            @update:sort="onAttendanceSort"
+          />
           <q-table
             :rows="attendanceRows"
             :columns="attendanceColumns"
             :row-key="attendanceRowKey"
             flat
             dense
+            hide-header
+            v-model:pagination="attendancePagination"
             :rows-per-page-options="[10, 20, 50]"
             class="dash-qtable dash-qtable--compact detail-table"
           />
@@ -127,6 +180,8 @@ import { computed, ref, watch } from 'vue'
 import { useDisbursementApi } from 'src/composables/disbursement/useDisbursementApi'
 import { avatarFor } from 'src/composables/utils/employee'
 import { decimalHoursLabel, formatCurrency } from 'src/composables/utils/format'
+import StickyTableHead from '@/components/common/StickyTableHead.vue'
+import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
 import { ABSENT_SHIFTS_TIP, absentDaySpanLabel } from './reviewSummary'
 
 const props = defineProps({
@@ -203,26 +258,69 @@ watch(internalShow, (val) => {
   emit('update:modelValue', val)
 })
 
-const issueColumns = [
-  { name: 'type', label: 'Type', field: 'type', align: 'left' },
+const ISSUE_MIN_WIDTH = 360
+const ATT_MIN_WIDTH = 560
+
+const issueColumns = withFluidColumnWidths([
+  { name: 'type', label: 'Type', field: 'type', align: 'left', width: 18 },
   {
     name: 'description',
     label: 'Description',
     field: 'description',
     align: 'left',
+    width: 54,
     format: (v) => v || '-',
   },
-  { name: 'date', label: 'Date', field: 'date', align: 'left' },
-]
+  { name: 'date', label: 'Date', field: 'date', align: 'left', width: 28 },
+])
 
-const attendanceColumns = [
-  { name: 'date', label: 'Date', field: 'date', align: 'left', sortable: true },
-  { name: 'hours_worked', label: 'Hours Worked', field: 'hours_worked', align: 'center' },
-  { name: 'undertime', label: 'Undertime', field: 'undertime', align: 'center' },
-  { name: 'late', label: 'Late', field: 'late', align: 'center' },
-  { name: 'overtime', label: 'Overtime', field: 'overtime', align: 'center' },
-  { name: 'work_type', label: 'Work Type', field: 'work_type', align: 'left' },
-]
+const attendanceColumns = withFluidColumnWidths([
+  { name: 'date', label: 'Date', field: 'date', align: 'left', width: 22, sortable: true },
+  { name: 'hours_worked', label: 'Hours Worked', field: 'hours_worked', align: 'center', width: 16 },
+  { name: 'undertime', label: 'Undertime', field: 'undertime', align: 'center', width: 14 },
+  { name: 'late', label: 'Late', field: 'late', align: 'center', width: 10 },
+  { name: 'overtime', label: 'Overtime', field: 'overtime', align: 'center', width: 14 },
+  { name: 'work_type', label: 'Work Type', field: 'work_type', align: 'left', width: 24 },
+])
+
+const attendancePagination = ref({ page: 1, rowsPerPage: 10, sortBy: null, descending: false })
+
+function onAttendanceSort({ sortBy, descending }) {
+  attendancePagination.value = {
+    ...attendancePagination.value,
+    sortBy: sortBy || null,
+    descending,
+    page: 1,
+  }
+}
+
+const {
+  scrollEl: issueScrollEl,
+  dragging: issueDragging,
+  scrolling: issueScrolling,
+  pannable: issuePannable,
+  headerScrollLeft: issueHeaderScrollLeft,
+  measurePannable: measureIssuePannable,
+  onScroll: onIssueScroll,
+  onPointerDown: onIssuePointerDown,
+  onPointerMove: onIssuePointerMove,
+  onPointerUp: onIssuePointerUp,
+  onPointerCancel: onIssuePointerCancel,
+} = useStickyTable(() => [props.modelValue, loading.value, data.value])
+
+const {
+  scrollEl: attScrollEl,
+  dragging: attDragging,
+  scrolling: attScrolling,
+  pannable: attPannable,
+  headerScrollLeft: attHeaderScrollLeft,
+  measurePannable: measureAttPannable,
+  onScroll: onAttScroll,
+  onPointerDown: onAttPointerDown,
+  onPointerMove: onAttPointerMove,
+  onPointerUp: onAttPointerUp,
+  onPointerCancel: onAttPointerCancel,
+} = useStickyTable(() => [props.modelValue, loading.value, data.value])
 
 /**
  * A date as sortable milliseconds, or +∞ when it is unreadable.
@@ -325,7 +423,7 @@ const issueRows = computed(() =>
 .loading-section {
   gap: 10px;
   padding: 40px 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-3);
 }
 
@@ -346,7 +444,7 @@ const issueRows = computed(() =>
 
 .detail-card-label {
   margin-bottom: 3px;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
@@ -354,7 +452,7 @@ const issueRows = computed(() =>
 }
 
 .detail-card-value {
-  font-size: 14px;
+  font-size: var(--wg-t-base);
   font-weight: 600;
   color: var(--dash-ink);
   font-variant-numeric: tabular-nums;
@@ -365,7 +463,7 @@ const issueRows = computed(() =>
    the tooltip, so the tile reconciles with its neighbour without being hovered. */
 .detail-card-note {
   margin-top: 2px;
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   line-height: 1.3;
   color: var(--dash-ink-3);
 }
@@ -387,7 +485,7 @@ const issueRows = computed(() =>
 .modal-table-wrap {
   border: 1px solid var(--dash-line);
   border-radius: var(--dash-r-md);
-  overflow: hidden;
+  overflow: clip;
   margin-bottom: 4px;
 }
 
