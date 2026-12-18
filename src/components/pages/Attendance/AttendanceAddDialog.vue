@@ -571,7 +571,7 @@ watch(
   padding: 9px 11px;
   margin: 8px 0;
   border-radius: var(--dash-r-md);
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   line-height: 1.5;
 }
 .schedule-note--info {
@@ -592,7 +592,7 @@ watch(
   display: flex;
   flex-direction: column;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
 }
 .schedule-compact-block {
   display: flex;
@@ -620,7 +620,7 @@ watch(
 }
 .schedule-compact-block.shift-selected .shift-label--selected {
   color: #ffffff;
-  font-weight: 700;
+  font-weight: 600;
 }
 .schedule-compact-block.shift-selected .schedule-compact-row.text-caption {
   color: rgba(255, 255, 255, 0.8) !important;
@@ -630,11 +630,11 @@ watch(
 }
 .shift-label {
   font-weight: 500;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-2);
 }
 .shift-label--selected {
-  font-weight: 700;
+  font-weight: 600;
   color: var(--dash-brand-ink);
 }
 .schedule-compact-row {
