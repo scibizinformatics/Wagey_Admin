@@ -269,7 +269,7 @@ const steps = computed(() => {
   height: 26px;
   flex-shrink: 0;
   border-radius: 50%;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
   transition: background var(--dash-fast) var(--dash-ease),
     color var(--dash-fast) var(--dash-ease), box-shadow var(--dash-fast) var(--dash-ease);
@@ -283,7 +283,7 @@ const steps = computed(() => {
 }
 
 .step__label {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink-2);
   white-space: nowrap;
@@ -291,7 +291,7 @@ const steps = computed(() => {
 
 /* The step's condition in words, so state is never carried by colour alone. */
 .step__state {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   white-space: nowrap;
 }
