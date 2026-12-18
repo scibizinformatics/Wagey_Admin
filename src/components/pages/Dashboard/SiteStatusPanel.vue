@@ -58,7 +58,7 @@ function statusLabel(status) {
   border-bottom: 1px solid #f1f3f5;
 }
 .panel-title {
-  font-size: 15px;
+  font-size: var(--wg-t-base);
   font-weight: 600;
   color: #111827;
 }
@@ -80,12 +80,12 @@ function statusLabel(status) {
   padding: 8px 0;
 }
 .site-name {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: #374151;
   font-weight: 500;
 }
 .site-badge {
-  font-size: 10.5px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   padding: 3px 10px;
   border-radius: 999px;
@@ -106,10 +106,10 @@ function statusLabel(status) {
 
 @media (max-width: 1024px) {
   .site-name {
-    font-size: 12.5px;
+    font-size: var(--wg-t-xs);
   }
   .site-badge {
-    font-size: 10px;
+    font-size: var(--wg-t-2xs);
     padding: 3px 8px;
   }
 }
