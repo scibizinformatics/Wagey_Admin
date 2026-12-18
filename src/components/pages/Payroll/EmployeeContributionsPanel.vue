@@ -1768,7 +1768,7 @@ onMounted(load)
 }
 
 .contrib-tax__facts dt {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
 }
 
@@ -1776,7 +1776,7 @@ onMounted(load)
    from being clipped by the grid track it sits in. */
 .contrib-tax__facts dd {
   margin: 2px 0 0;
-  font-size: 13.5px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
   overflow-wrap: anywhere;
@@ -1787,7 +1787,7 @@ onMounted(load)
    drops to the summary block's body ink at note size. */
 .contrib-tax__note {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   line-height: 1.45;
   color: var(--dash-ink-3);
 }
@@ -1813,14 +1813,14 @@ onMounted(load)
 
 .contrib-month__title {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink-2);
 }
 
 .contrib-month__note {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   line-height: 1.45;
   color: var(--dash-ink-3);
 }
@@ -1837,14 +1837,14 @@ onMounted(load)
 
 .contrib-unset__title {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink-2);
 }
 
 .contrib-unset__sub {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   line-height: 1.45;
   color: var(--dash-ink-3);
 }
@@ -1853,7 +1853,7 @@ onMounted(load)
    what went wrong anywhere on screen, so it wraps rather than truncating. */
 .contrib-unset__detail {
   margin-top: 3px;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   line-height: 1.45;
   color: var(--dash-ink-4);
   overflow-wrap: anywhere;
