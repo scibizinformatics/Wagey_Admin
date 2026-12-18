@@ -203,7 +203,7 @@ defineEmits(['edit', 'delete', 'clear-filters'])
 }
 .ann-card__title {
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
   line-height: 1.35;
@@ -213,7 +213,7 @@ defineEmits(['edit', 'delete', 'clear-filters'])
   align-items: center;
   gap: 6px;
   margin: 3px 0 0;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
 }
 .ann-card__type-dot {
@@ -233,7 +233,7 @@ defineEmits(['edit', 'delete', 'clear-filters'])
   -webkit-box-orient: vertical;
   overflow: hidden;
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   line-height: 1.5;
   color: var(--dash-ink-3);
 }
@@ -251,7 +251,7 @@ defineEmits(['edit', 'delete', 'clear-filters'])
   min-width: 0;
 }
 .ann-card__fact dt {
-  font-size: 10.5px;
+  font-size: var(--wg-t-2xs);
   font-weight: 500;
   color: var(--dash-ink-4);
   text-transform: uppercase;
@@ -259,7 +259,7 @@ defineEmits(['edit', 'delete', 'clear-filters'])
 }
 .ann-card__fact dd {
   margin: 3px 0 0;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
   font-variant-numeric: tabular-nums;
   overflow: hidden;
@@ -268,7 +268,7 @@ defineEmits(['edit', 'delete', 'clear-filters'])
 }
 .ann-card__rel {
   display: block;
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   overflow: hidden;
   text-overflow: ellipsis;
