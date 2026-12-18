@@ -2700,7 +2700,7 @@ watch(
 
 .emp-head__title {
   margin: 0;
-  font-size: 22px;
+  font-size: var(--wg-t-xl);
   font-weight: 600;
   letter-spacing: -0.025em;
   color: var(--dash-ink);
@@ -2709,7 +2709,7 @@ watch(
 
 .emp-head__sub {
   margin: 3px 0 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-3);
 }
 
@@ -2720,7 +2720,7 @@ watch(
   border-radius: var(--dash-r-md);
   background: var(--dash-brand);
   color: #fff;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   box-shadow: var(--dash-shadow-xs);
 }
@@ -2732,7 +2732,7 @@ watch(
   height: 32px;
   padding: 0 11px;
   border-radius: var(--dash-r-sm);
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink-2);
 }
@@ -2741,7 +2741,7 @@ watch(
 }
 
 .btn-quiet {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink-3);
   padding: 0 8px;
@@ -2754,7 +2754,7 @@ watch(
    menu popups to the body, so nothing inside needs to escape the card anyway. */
 .emp-list {
   /* Rows and the footer are clipped to the card's radius on all four corners. */
-  overflow: hidden;
+  overflow: clip;
 }
 
 /* ── Toolbar ── */
@@ -2790,7 +2790,7 @@ watch(
 }
 /* Border and focus ring come from `.dash-field` in the design system. */
 .emp-search :deep(.q-field__native) {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink);
 }
 .emp-search :deep(.q-field__marginal) {
@@ -2801,7 +2801,7 @@ watch(
 /* ── Keyboard hint ── */
 .emp-kbd {
   font-family: inherit;
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 500;
   line-height: 1;
   color: var(--dash-ink-4);
@@ -2840,7 +2840,7 @@ watch(
 }
 /* No vertical padding games: with the label gone the value is simply centred. */
 .emp-filter :deep(.q-field__native) {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink);
   padding: 0;
@@ -2861,7 +2861,7 @@ watch(
 
 .emp-toolbar__count {
   margin-left: auto;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -2879,7 +2879,7 @@ watch(
 }
 
 .emp-applied__label {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-4);
   white-space: nowrap;
 }
@@ -2894,7 +2894,7 @@ watch(
   border: 1px solid var(--dash-line-strong);
   background: var(--dash-surface);
   font-family: inherit;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink-2);
   cursor: pointer;
@@ -2924,7 +2924,7 @@ watch(
   align-items: center;
   gap: 7px;
   flex: 1;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-accent);
   white-space: nowrap;
@@ -2957,7 +2957,7 @@ watch(
 }
 
 .emp-foot__range {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   white-space: nowrap;
 }
@@ -2977,7 +2977,7 @@ watch(
    native leaves a 40px box stretched inside a 32px one, so the label sits off
    centre. Same treatment as the Attendance, Schedule and Disbursement footers. */
 .emp-foot__size :deep(.q-field__native) {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
   min-height: 32px;
   padding: 0;
@@ -2991,7 +2991,7 @@ watch(
   min-width: 30px;
   min-height: 30px;
   border-radius: var(--dash-r-sm);
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink-3);
 }
@@ -3029,7 +3029,7 @@ watch(
 
 @media (max-width: 1024px) {
   .emp-head__title {
-    font-size: 20px;
+    font-size: var(--wg-t-xl);
   }
   .emp-toolbar {
     padding: 10px 14px;
@@ -3108,7 +3108,7 @@ watch(
   min-height: 32px;
   padding: 0 9px;
   border-radius: var(--dash-r-sm);
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
 }
 .emp-popup .q-item:hover {
