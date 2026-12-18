@@ -171,17 +171,31 @@
             </div>
           </header>
 
-          <!-- `dash-qtable` on the scroll wrapper: it is the table's ancestor,
-               so the chrome comes from the system and only the sticky header —
-               which the other tables do not need — stays local. -->
-          <div class="earners__scroll dash-qtable dash-qtable--flush">
+          <div
+            ref="scrollEl"
+            class="earners__scroll dash-qtable dash-qtable--flush dash-sticky-table dash-scroll-x--reveal"
+            :class="{
+              'is-pannable': pannable,
+              'is-scrolling': scrolling,
+              'is-dragging': dragging,
+            }"
+            :style="{ '--dash-grid-min': `${EARNERS_MIN_WIDTH}px` }"
+            role="region"
+            aria-label="Employees in this group"
+            @pointerenter="measurePannable"
+            @pointerdown.capture="onPointerDown"
+            @pointermove="onPointerMove"
+            @pointerup="onPointerUp"
+            @pointercancel="onPointerCancel"
+            @scroll.passive.capture="onScroll"
+          >
             <!-- First paint, when there is nothing to keep on screen. Built from
                  the same `columns` the roster renders, so the placeholder shares
                  its column edges, labels and alignment. This step is not paged,
                  so the row count is a fixed guess at what fits the panel. -->
             <TableSkeleton
               v-if="loading"
-              :columns="earnerColumns"
+              :columns="earnerSkeletonColumns"
               aria-label="Loading employees in this group"
               wrap-class="dash-page-body"
             />
@@ -201,14 +215,26 @@
               </p>
             </div>
 
+            <StickyTableHead
+              v-if="!loading && allEarners.length"
+              :columns="earnerColumns"
+              :scroll-left="headerScrollLeft"
+              :min-width="EARNERS_MIN_WIDTH"
+              :sort-by="earnerSortBy"
+              :descending="earnerDescending"
+              @update:sort="onEarnerSort"
+            />
+
             <q-table
-              v-else
+              v-if="!loading && allEarners.length"
               :rows="allEarners"
               :columns="earnerColumns"
-              :pagination="{ rowsPerPage: 0 }"
+              :pagination="earnerPagination"
               row-key="id"
               flat
               hide-pagination
+              hide-header
+              @update:pagination="onEarnerPaginationUpdate"
             >
               <template #body-cell-employee="props">
                 <q-td :props="props">
@@ -300,6 +326,7 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import StatusPill from 'src/components/common/StatusPill.vue'
+import StickyTableHead from 'src/components/common/StickyTableHead.vue'
 import TableSkeleton from 'src/components/common/TableSkeleton.vue'
 import ConfirmDialog from 'src/components/common/ConfirmDialog.vue'
 import SalaryBreakdownDialog from 'src/components/pages/Payroll/SalaryBreakdownDialog.vue'
@@ -318,6 +345,7 @@ import { currentStepIndexForPgiStatus } from 'src/constants/pgiStatus'
 import { useAuthStore } from 'src/boot/auth'
 import { useLoadedToast } from 'src/composables/useLoadedToast'
 import { useToast } from 'src/composables/useToast'
+import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
 
 const route = useRoute()
 const router = useRouter()
@@ -643,19 +671,74 @@ watch(showConfirm, (open) => {
   pendingFunding.value = null
 })
 
-const earnerColumns = [
-  { name: 'employee', label: 'Employee', field: 'employee', align: 'left', sortable: true },
-  { name: 'position_name', label: 'Position', field: 'position_name', align: 'left' },
-  { name: 'net_pay', label: 'Net pay', field: 'net_pay', align: 'right', sortable: true },
+const EARNERS_MIN_WIDTH = 640
+
+const earnerColumns = withFluidColumnWidths([
+  { name: 'employee', label: 'Employee', field: 'employee', align: 'left', sortable: true, width: 30 },
+  { name: 'position_name', label: 'Position', field: 'position_name', align: 'left', width: 22 },
+  {
+    name: 'net_pay',
+    label: 'Net pay',
+    // The API sends decimals as strings ("1500.00"); sort them as numbers so
+    // "900.00" cannot rank above "1500.00".
+    field: (row) => parseFloat(row.net_pay || 0),
+    align: 'right',
+    sortable: true,
+    width: 18,
+  },
   {
     name: 'payslip_status',
     label: 'Status',
     field: 'payslip_status',
     align: 'left',
     sortable: true,
+    width: 20,
   },
-  { name: 'breakdown', label: '', field: 'breakdown', align: 'right' },
-]
+  { name: 'breakdown', label: '', field: 'breakdown', align: 'right', width: 10 },
+])
+
+// TableSkeleton reads a numeric `width` as pixels, but these columns carry
+// proportional weights written onto `style`/`headerStyle`; strip them.
+const earnerSkeletonColumns = earnerColumns.map((col) => {
+  const skeleton = { ...col }
+  delete skeleton.width
+  return skeleton
+})
+
+// The detached header replaces QTable's own sortable header, so the active sort
+// state lives here and is handed back to QTable through controlled pagination.
+const earnerSortBy = ref('')
+const earnerDescending = ref(false)
+
+const earnerPagination = computed(() => ({
+  sortBy: earnerSortBy.value || null,
+  descending: earnerDescending.value,
+  page: 1,
+  rowsPerPage: 0,
+}))
+
+function onEarnerSort({ sortBy: nextSortBy, descending: nextDescending }) {
+  earnerSortBy.value = nextSortBy || ''
+  earnerDescending.value = Boolean(nextDescending)
+}
+
+function onEarnerPaginationUpdate(value) {
+  onEarnerSort({ sortBy: value?.sortBy || '', descending: value?.descending })
+}
+
+const {
+  scrollEl,
+  dragging,
+  scrolling,
+  pannable,
+  headerScrollLeft,
+  measurePannable,
+  onScroll,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+} = useStickyTable(() => [loading.value, allEarners.value.length])
 
 function parseAmount(val) {
   return parseFloat(val || 0).toLocaleString('en-PH')
@@ -773,7 +856,7 @@ async function commitFunding() {
   border-radius: var(--dash-r-md);
   background: var(--dash-brand);
   color: #fff;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   box-shadow: var(--dash-shadow-xs);
 }
@@ -819,13 +902,13 @@ async function commitFunding() {
 }
 
 .gap__label {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink-2);
 }
 
 .gap__value {
-  font-size: 22px;
+  font-size: var(--wg-t-xl);
   font-weight: 600;
   letter-spacing: -0.025em;
   color: var(--dash-accent);
@@ -836,7 +919,7 @@ async function commitFunding() {
 
 .gap__meta {
   margin-top: 3px;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-3);
 }
 
@@ -869,7 +952,7 @@ async function commitFunding() {
 }
 
 .field__label {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink-2);
 }
@@ -887,7 +970,7 @@ async function commitFunding() {
 }
 .field :deep(.q-field__native),
 .field :deep(.q-field__input) {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink);
 }
 .field :deep(.q-field__marginal) {
@@ -897,7 +980,7 @@ async function commitFunding() {
 
 /* The amount is the number being entered, so it is set larger and tabular. */
 .field__amount :deep(.q-field__native) {
-  font-size: 15px;
+  font-size: var(--wg-t-base);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -910,7 +993,7 @@ async function commitFunding() {
   display: flex;
   align-items: flex-start;
   gap: 5px;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   line-height: 1.45;
   color: var(--dash-ink-4);
 }
@@ -929,7 +1012,7 @@ async function commitFunding() {
 }
 
 .peso {
-  font-size: 14px;
+  font-size: var(--wg-t-base);
   font-weight: 600;
   color: var(--dash-ink-3);
 }
@@ -978,26 +1061,7 @@ async function commitFunding() {
 
 /* ── Earners ── */
 .earners__scroll {
-  overflow: auto;
-  max-height: 460px;
-}
-
-/* The header sticks so a long roster keeps its column names in view — the one
-   thing this table needs that the shared chrome does not give it. It has to
-   carry an opaque background of its own, or rows would show through as they
-   scroll under it. */
-.earners__scroll :deep(.q-table thead th) {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  background: var(--dash-surface);
-}
-
-/* The same header strip the other four steps' tables get: `dash-qtable--flush`
-   drops the top padding, which leaves the labels against the panel head above
-   them. Matching it here keeps the five steps reading as one table. */
-.earners__scroll :deep(.q-table thead tr th) {
-  padding-top: 14px;
+  overflow: visible;
 }
 
 .earners__scroll :deep(.q-table tbody tr:hover td) {
@@ -1029,12 +1093,12 @@ async function commitFunding() {
   object-fit: cover;
 }
 .identity-initials {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   color: #fff;
 }
 .identity-name {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
   white-space: nowrap;
@@ -1048,9 +1112,6 @@ async function commitFunding() {
 @media (max-width: 1279px) {
   .funding-cols {
     grid-template-columns: 1fr;
-  }
-  .earners__scroll {
-    max-height: 380px;
   }
 }
 
@@ -1076,7 +1137,7 @@ async function commitFunding() {
   min-height: 32px;
   padding: 0 9px;
   border-radius: var(--dash-r-sm);
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
 }
 .disb-popup .q-item:hover {
