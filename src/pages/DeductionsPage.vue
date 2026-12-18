@@ -687,7 +687,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
 
 .ded-head__title {
   margin: 0;
-  font-size: 22px;
+  font-size: var(--wg-t-xl);
   font-weight: 600;
   letter-spacing: -0.025em;
   color: var(--dash-ink);
@@ -696,7 +696,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
 
 .ded-head__sub {
   margin: 3px 0 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-3);
 }
 
@@ -716,7 +716,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
   background: var(--dash-surface);
 }
 .ded-period__field :deep(.q-field__native) {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
   padding: 0;
@@ -779,7 +779,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
 }
 
 .ded-stat__label {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   min-width: 0;
   overflow: hidden;
@@ -788,7 +788,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
 }
 
 .ded-stat__value {
-  font-size: 19px;
+  font-size: var(--wg-t-lg);
   font-weight: 600;
   letter-spacing: -0.022em;
   line-height: 1.15;
@@ -814,7 +814,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
 }
 
 .ded-stat__foot {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -852,7 +852,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
   flex: 1;
   margin: 0;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-critical);
 }
 
@@ -868,7 +868,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
 
 /* ── Detail panel ── */
 .ded-panel {
-  overflow: hidden;
+  overflow: clip;
 }
 
 .ded-panel__head {
@@ -899,7 +899,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
   background: var(--dash-surface);
 }
 .ded-search :deep(.q-field__native) {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink);
 }
 .ded-search :deep(.q-field__marginal) {
@@ -956,7 +956,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
     align-items: stretch;
   }
   .ded-head__title {
-    font-size: 20px;
+    font-size: var(--wg-t-xl);
   }
   .ded-period {
     width: 100%;
@@ -990,7 +990,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .ded-stat__value {
-    font-size: 17px;
+    font-size: var(--wg-t-lg);
   }
   .ded-period {
     flex-wrap: wrap;
@@ -1021,7 +1021,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
   min-height: 32px;
   padding: 0 9px;
   border-radius: var(--dash-r-sm);
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
 }
 .ded-popup .q-item:hover {
@@ -1039,7 +1039,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
   padding: 7px 10px;
   border-radius: var(--dash-r-sm);
   background: var(--dash-n-800);
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   line-height: 1.45;
 }
 </style>
