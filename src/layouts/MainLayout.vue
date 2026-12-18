@@ -1166,16 +1166,56 @@ watch(
   },
 )
 
+// Bring the active workspace into view with the least possible sideways travel,
+// so the surrounding segments stay in frame. The strip is capped to three
+// segments and snaps to each `.workspace` start, so `scrollIntoView({ inline:
+// 'start' })` always snapped the active tab to the left edge — switching to a
+// late company left the first tabs clipped or entirely off-screen. Scroll only
+// when the active tab is not fully visible, and land on a segment start (the
+// last one that still shows the whole active tab) so the mandatory snap agrees
+// with the target instead of drifting back to the active tab's own edge.
+// `scrollLeft` already folds in the `.workspaces__fade` spacer at the end.
 function scrollToActiveTab() {
-  if (!tabsWrapperRef.value) return
-  const activeEl = tabsWrapperRef.value.querySelector('.workspace--active')
+  const strip = tabsWrapperRef.value
+  if (!strip) return
+  const activeEl = strip.querySelector('.workspace--active')
   if (!activeEl) return
+
+  const borderLeft = strip.clientLeft
+  const borderRight = strip.offsetWidth - strip.clientLeft - strip.clientWidth
+  const stripRect = strip.getBoundingClientRect()
+  const activeRect = activeEl.getBoundingClientRect()
+  // A segment is "visible" only when it clears the strip's border, so the
+  // right-hand fade never covers the tab it belongs to.
+  const visibleStart = stripRect.left + borderLeft
+  const visibleEnd = stripRect.right - borderRight
+  if (activeRect.left >= visibleStart - 1 && activeRect.right <= visibleEnd + 1) return
+
+  // Snap points are the segments' start edges in scroll-content coordinates,
+  // measured relative to the scrollport's content edge (the inner edge of the
+  // 1px border), which is where `scroll-snap-align: start` parks a segment.
+  // Rect-based on purpose: `offsetLeft` does not track `scrollLeft` once the
+  // strip has scrolled, so targets computed from it drifted.
+  const snapPoint = (tab) =>
+    tab.getBoundingClientRect().left - stripRect.left + strip.scrollLeft - borderLeft
+  const starts = [...strip.querySelectorAll('.workspace')].map(snapPoint)
+  const maxScroll = Math.max(0, strip.scrollWidth - strip.clientWidth)
+  const activeStart = snapPoint(activeEl)
+  const activeEnd = activeStart + activeRect.width
+  const viewport = strip.clientWidth - borderLeft - borderRight
+
+  // Prefer the furthest-right segment start that still keeps the active tab in
+  // frame with it (so the least amount of the earlier tabs scrolls away); a
+  // segment wider than the strip falls back to its own start edge.
+  const fitting = starts.filter(
+    (start) => start <= activeStart && start + viewport >= activeEnd && start <= maxScroll,
+  )
+  const target = fitting.length
+    ? Math.max(...fitting)
+    : Math.max(0, Math.min(activeStart, maxScroll))
+
   const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
-  activeEl.scrollIntoView({
-    behavior: reduceMotion ? 'auto' : 'smooth',
-    block: 'nearest',
-    inline: 'start',
-  })
+  strip.scrollTo({ left: target, behavior: reduceMotion ? 'auto' : 'smooth' })
 }
 
 function updateWorkspaceStripWidth() {

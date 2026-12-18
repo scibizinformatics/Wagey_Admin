@@ -479,6 +479,14 @@
     gap: 12px;
     padding: 13px 14px;
   }
+  /* The search keeps its 34px control height on its own line. Left as
+     `flex: 1 1 200px` in a column flex box, the 200px basis becomes a 200px
+     *height* on the QField label and opens a blank gap above the filters. */
+  .grid-search {
+    flex: 0 0 auto;
+    width: 100%;
+    max-width: none;
+  }
   .grid-filter,
   .grid-filter--wide {
     width: 100%;
