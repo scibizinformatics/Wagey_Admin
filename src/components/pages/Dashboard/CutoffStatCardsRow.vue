@@ -83,6 +83,7 @@ const cardItems = computed(() => [
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: var(--dash-gap);
+  flex-shrink: 0;
 }
 
 /* Same tablet grid as the page-level KPI row: five cards in 3 + 2 across two
