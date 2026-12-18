@@ -49,7 +49,7 @@
 
 .table-title {
   margin: 0;
-  font-size: 14.5px;
+  font-size: var(--wg-t-base);
   font-weight: 600;
   letter-spacing: -0.012em;
   color: var(--dash-ink);
@@ -58,7 +58,7 @@
 
 .table-subtitle {
   margin: 2px 0 0;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
 }
 
@@ -77,7 +77,7 @@
   border-radius: var(--dash-r-md) !important;
   background: var(--dash-brand) !important;
   color: #ffffff !important;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   letter-spacing: -0.005em;
   text-transform: none;
@@ -90,20 +90,19 @@
 }
 
 /* ── Table ────────────────────────────────────────────────────────────────── */
-/* Scroll affordance inlined rather than adding `dash-scroll-x` to every panel's
-   markup: this container class is already shared by all of them. Values match
-   the design system's `.dash-scroll-x` — see src/css/dashboard.scss for why the
-   track is always drawn below 1440.
+/* `clip` rather than `overflow-x: auto`: an overflow scroll container here
+   would become the sticky ancestor for the detached `.dash-sticky-table__head`
+   inside each panel, stopping it pinning to the viewport. The table's own
+   horizontal scroll lives in Quasar's `.q-table__middle` scrollport (and
+   `.dash-tskel` for the loading placeholder), which the shared sticky wrapper
+   mirrors. `clip` still keeps panel edges tidy without creating a scrollport.
 
    No `min-height` here on purpose: a panel with six rows should end where its
    six rows end. See the PAGE BODY MARKER block in src/css/dashboard.scss for why
    the floor lives on the empty state rather than on the region. */
 .modern-table-container {
   position: relative;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-  scrollbar-color: var(--dash-line-strong) transparent;
+  overflow: clip;
 }
 
 /* The empty state takes the content floor, so a panel with nothing in it fills
@@ -115,50 +114,9 @@
   min-height: var(--dash-body-min);
 }
 
-.modern-table-container::-webkit-scrollbar {
-  height: 8px;
-}
-
-.modern-table-container::-webkit-scrollbar-track {
-  background: var(--dash-n-50);
-  border-top: 1px solid var(--dash-line-soft);
-}
-
-.modern-table-container::-webkit-scrollbar-thumb {
-  background: var(--dash-line-strong);
-  border-radius: var(--dash-r-pill);
-}
-
-.modern-table-container::-webkit-scrollbar-thumb:hover {
-  background: var(--dash-n-400);
-}
-
-/* With cells allowed to wrap the ordinary tables fit their panel, so the
-   horizontal scroll that still exists for wide tables is on QTable's own
-   `.q-table__middle` scrollport. Paint the same thin track there so a table
-   that does overflow says so. */
-.modern-table-container :deep(.q-table__middle) {
-  scrollbar-width: thin;
-  scrollbar-color: var(--dash-line-strong) transparent;
-}
-
-.modern-table-container :deep(.q-table__middle)::-webkit-scrollbar {
-  height: 8px;
-}
-
-.modern-table-container :deep(.q-table__middle)::-webkit-scrollbar-track {
-  background: var(--dash-n-50);
-  border-top: 1px solid var(--dash-line-soft);
-}
-
-.modern-table-container :deep(.q-table__middle)::-webkit-scrollbar-thumb {
-  background: var(--dash-line-strong);
-  border-radius: var(--dash-r-pill);
-}
-
-.modern-table-container :deep(.q-table__middle)::-webkit-scrollbar-thumb:hover {
-  background: var(--dash-n-400);
-}
+/* The horizontal scrollbar is owned by the shared `.dash-scroll-x--reveal`
+   rules on each panel's sticky table wrapper (src/css/dashboard.scss), so the
+   old local scrollbar overrides are not duplicated here. */
 
 /* The card reset, header strip, row rhythm, dividers and the laptop padding
    step now come from `dash-qtable` in src/css/dashboard.scss — every panel's
@@ -188,7 +146,7 @@
 /* The label column, promoted to full ink. 600 was heavier than the rest of the
    product's table labels carry. */
 .item-name {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
 }
@@ -227,7 +185,7 @@
   min-height: 34px !important;
   padding: 0 10px !important;
   border-radius: var(--dash-r-sm) !important;
-  font-size: 13px !important;
+  font-size: var(--wg-t-sm) !important;
   color: var(--dash-ink-2) !important;
 }
 
@@ -256,7 +214,7 @@
   padding: 3px 9px 3px 8px;
   border-radius: var(--dash-r-pill);
   border: 1px solid transparent;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -302,7 +260,7 @@
   border-radius: var(--dash-r-sm);
   background: var(--dash-n-100) !important;
   color: var(--dash-ink-2) !important;
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 500;
 }
 
@@ -316,7 +274,7 @@
 .form-section-label {
   margin: 4px 0 10px;
   padding-bottom: 6px;
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -347,14 +305,14 @@
 }
 
 .toggle-label {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink);
   line-height: 1.25;
 }
 
 .toggle-hint {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   line-height: 1.3;
 }
@@ -378,7 +336,7 @@
 
 .map-coords-hint {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-3);
 }
 
@@ -495,14 +453,14 @@
 }
 
 .multiplier-card-title {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
   line-height: 1.3;
 }
 
 .multiplier-card-desc {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   line-height: 1.4;
 }
@@ -515,14 +473,14 @@
 }
 
 .multiplier-input :deep(.q-field__native) {
-  font-size: 14px;
+  font-size: var(--wg-t-base);
   font-weight: 500;
   color: var(--dash-ink);
   font-variant-numeric: tabular-nums;
 }
 
 .multiplier-prefix {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-4);
 }
 
@@ -598,7 +556,7 @@
   }
 
   .table-body-cell {
-    font-size: 12.5px;
+    font-size: var(--wg-t-xs);
   }
 
   /* Touch target: the row menu is a 32px glyph by default, which is below a
@@ -635,18 +593,21 @@
   }
 
   .table-title {
-    font-size: 14px;
+    font-size: var(--wg-t-base);
   }
 
   .table-header-cell,
   .table-body-cell {
-    font-size: 12.5px;
+    font-size: var(--wg-t-xs);
     padding-left: 10px !important;
     padding-right: 10px !important;
   }
 
+  /* The table's floor comes from `--dash-grid-min` on the sticky wrapper and
+     scrolls inside `.q-table__middle`; forcing the QTable root wider here
+     pushed the table past its panel and hid the horizontal scroll. */
   .settings-table {
-    min-width: 560px;
+    min-width: 0;
   }
 
   .multipliers-body {
