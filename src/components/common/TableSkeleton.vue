@@ -111,6 +111,9 @@ const ACTIONS_WIDTH = 56
  *  column has to stay 38px in the placeholder or the grid shifts on load. */
 
 function widthStyle(col, isActions) {
+  // A flex column absorbs the spare width in the live table; leaving it auto
+  // here lets the matching fixed-layout skeleton do the same.
+  if (col.flex) return undefined
   const width = col.width ?? col.minWidth ?? (isActions ? ACTIONS_WIDTH : null)
   if (width === undefined || width === null) return undefined
   const value = typeof width === 'number' ? `${width}px` : width
