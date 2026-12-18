@@ -61,6 +61,7 @@
         <DisbursementStatRow :tiles="statTiles" :loading="loading" />
 
         <DisbursementTableCard
+          :columns="columns"
           v-model:search="searchTerm"
           v-model:page="page"
           v-model:page-size="pageSize"
@@ -99,6 +100,7 @@
             v-if="loading"
             :columns="columns"
             :rows="pageSize"
+            :min-width="TABLE_MIN_WIDTH"
             aria-label="Loading cash advance summary"
             wrap-class="dash-page-body"
           />
@@ -126,7 +128,8 @@
             :pagination="{ rowsPerPage: 0 }"
             flat
             hide-pagination
-          >
+          hide-header
+        >
             <template #body-cell-employee="props">
               <q-td :props="props">
                 <div class="identity">
@@ -222,6 +225,7 @@ import StatusPill from 'src/components/common/StatusPill.vue'
 import CashAdvanceStepShell from 'src/components/pages/CashAdvance/CashAdvanceStepShell.vue'
 import DisbursementStatRow from 'src/components/pages/Payroll/DisbursementStatRow.vue'
 import DisbursementTableCard from 'src/components/pages/Payroll/DisbursementTableCard.vue'
+import { resolveFluidColumns } from 'src/composables/useStickyTable'
 import { useCashAdvanceApi } from 'src/composables/disbursement/useCashAdvanceApi'
 import { usePayoutGroupIdentity } from 'src/composables/disbursement/usePayoutGroupIdentity'
 import { useEmployees } from 'src/composables/page/useEmployees'
@@ -335,26 +339,28 @@ function methodIcon(method) {
 }
 
 const columns = [
-  { name: 'employee', label: 'Employee', field: 'name', align: 'left', style: 'min-width: 220px' },
+  { name: 'employee', label: 'Employee', field: 'name', align: 'left', minWidth: 220 },
   {
     name: 'payment_method',
     label: 'Method',
     field: 'method',
     align: 'left',
-    style: 'width: 132px',
+    minWidth: 132,
   },
-  { name: 'reference_no', label: 'Reference', field: 'reference', align: 'left' },
+  { name: 'reference_no', label: 'Reference', field: 'reference', align: 'left', minWidth: 150 },
   {
     name: 'cash_advance',
     label: 'Cash advance',
     field: 'amount',
     align: 'right',
-    style: 'width: 138px',
+    minWidth: 138,
   },
-  { name: 'status', label: 'Status', field: 'status', align: 'left', style: 'width: 118px' },
-  { name: 'released_on', label: 'Released', field: 'releasedOn', align: 'left' },
-  { name: 'received_by', label: 'Received by', field: 'receivedBy', align: 'left' },
+  { name: 'status', label: 'Status', field: 'status', align: 'left', minWidth: 118 },
+  { name: 'released_on', label: 'Released', field: 'releasedOn', align: 'left', minWidth: 160 },
+  { name: 'received_by', label: 'Received by', field: 'receivedBy', align: 'left', minWidth: 160 },
 ]
+
+const TABLE_MIN_WIDTH = resolveFluidColumns(columns)
 
 const filteredData = computed(() => {
   const term = searchTerm.value.trim().toLowerCase()
@@ -493,7 +499,7 @@ onMounted(async () => {
   border-radius: var(--dash-r-md);
   background: var(--dash-brand);
   color: #fff;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   box-shadow: var(--dash-shadow-xs);
 }
@@ -505,7 +511,7 @@ onMounted(async () => {
   height: 34px;
   padding: 0 11px;
   border-radius: var(--dash-r-md);
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink-2);
 }
@@ -518,7 +524,7 @@ onMounted(async () => {
   border: 1px solid var(--dash-info-line);
   border-radius: var(--dash-r-md);
   background: var(--dash-accent-bg);
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink-2);
   flex-wrap: wrap;
 }
@@ -557,7 +563,7 @@ onMounted(async () => {
 
 .done__title {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--wg-t-base);
   font-weight: 600;
   letter-spacing: -0.012em;
   color: var(--dash-good);
@@ -565,7 +571,7 @@ onMounted(async () => {
 
 .done__sub {
   margin: 2px 0 0;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-good);
 }
 
@@ -577,12 +583,12 @@ onMounted(async () => {
 }
 
 .done__total-label {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-good);
 }
 
 .done__total-value {
-  font-size: 22px;
+  font-size: var(--wg-t-xl);
   font-weight: 600;
   letter-spacing: -0.025em;
   color: var(--dash-good);
@@ -625,12 +631,12 @@ onMounted(async () => {
   object-fit: cover;
 }
 .identity-initials {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   color: #fff;
 }
 .identity-name {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
   white-space: nowrap;
@@ -659,7 +665,7 @@ onMounted(async () => {
   min-height: 32px;
   padding: 0 9px;
   border-radius: var(--dash-r-sm);
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
 }
 .disb-popup .q-item:hover {
