@@ -107,13 +107,12 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import { useQuasar } from 'quasar'
-import { useIsTablet } from '@/composables/useBreakpoint'
 import { filterCutoffPayoutGroups } from '@/composables/utils/cutoffPayoutGroups'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import CutoffStatusBadge from '@/components/pages/Dashboard/CutoffStatusBadge.vue'
 import DashSkeleton from '@/components/pages/Dashboard/DashSkeleton.vue'
 import ProgressFraction from '@/components/pages/Dashboard/ProgressFraction.vue'
-import { useStickyTable, withFluidColumnWidths } from '@/composables/useStickyTable'
+import { useStickyTable, resolveFluidColumns } from '@/composables/useStickyTable'
 
 const props = defineProps({
   groups: { type: Array, default: () => [] },
@@ -134,77 +133,81 @@ function channelIcon(ch) {
 }
 
 const $q = useQuasar()
-const isTablet = useIsTablet()
 // Narrower than tablet landscape (a portrait tablet's content box is roughly
 // 500px even with the rail open): keep only the three columns a reader scans
 // first and fold the channel and progress fractions under the group name.
 const isCompact = computed(() => $q.screen.width <= 900)
+// Desktop keeps all seven columns only once the panel actually fits them with
+// room for the group names. Between the compact and desktop layouts, Channel
+// (its icon and name move under the group name) is dropped so the remaining six
+// columns keep every header label and the full status chip inside their cells.
+const isTablet = computed(() => $q.screen.width > 900 && $q.screen.width < 1366)
 
-const column = (name, label, field, align, className, width) => ({
+const column = (name, label, field, align, className) => ({
   name,
   label,
   field,
   align,
-  width,
   sortable: true,
   classes: className,
   headerClasses: className,
 })
 
-const GROUP = column('payout_group', 'Payout group', 'payout_group', 'left', 'col-group', 26)
-const CHANNEL = column(
-  'disbursement_type',
-  'Channel',
-  'disbursement_type',
-  'left',
-  'col-channel',
-  12,
-)
-const EMPLOYEES = column('employees', 'Employees', 'employees', 'right', 'col-num', 11)
-const REVIEWED = column('reviewed', 'Reviewed', 'reviewed', 'left', 'col-progress', 13)
-const ACKNOWLEDGED = column(
-  'acknowledged',
-  'Acknowledged',
-  'acknowledged',
-  'left',
-  'col-progress',
-  15,
-)
-const AMOUNT = column(
-  'payroll_amount',
-  'Payroll amount',
-  'payroll_amount',
-  'right',
-  'col-amount',
-  13,
-)
-const STATUS = column('status', 'Status', 'status', 'left', 'col-status', 14)
+const COLUMN_DEFS = {
+  group: column('payout_group', 'Payout group', 'payout_group', 'left', 'col-group'),
+  channel: column('disbursement_type', 'Channel', 'disbursement_type', 'left', 'col-channel'),
+  employees: column('employees', 'Employees', 'employees', 'right', 'col-num'),
+  reviewed: column('reviewed', 'Reviewed', 'reviewed', 'left', 'col-progress'),
+  acknowledged: column('acknowledged', 'Acknowledged', 'acknowledged', 'left', 'col-progress'),
+  amount: column('payroll_amount', 'Payroll amount', 'payroll_amount', 'right', 'col-amount'),
+  status: column('status', 'Status', 'status', 'left', 'col-status'),
+}
 
-// Desktop keeps all seven columns. A 1024px tablet has ~724px beside the panel
-// padding, which does not hold all seven at readable widths — dropping Channel
-// (its icon and name move under the group name) is enough for the remaining six
-// to fit without sideways scroll.
-const tabletColumns = [GROUP, EMPLOYEES, REVIEWED, ACKNOWLEDGED, AMOUNT, STATUS]
-const compactColumns = [GROUP, AMOUNT, STATUS]
-const desktopColumns = [
-  GROUP,
-  CHANNEL,
-  EMPLOYEES,
-  REVIEWED,
-  ACKNOWLEDGED,
-  AMOUNT,
-  STATUS,
+// Pixel floors, measured against the header labels, the widest channel name and
+// the "Ongoing Cutoff" chip. `resolveFluidColumns` hands every pixel above the
+// floor to the group column, so the detached header and the fixed-layout body
+// keep identical column edges at every panel width while the status cell can
+// never be squeezed narrower than its chip.
+const COMPACT_LAYOUT = [
+  ['group', 150],
+  ['amount', 126],
+  ['status', 150],
+]
+const TABLET_LAYOUT = [
+  ['group', 150],
+  ['employees', 90],
+  ['reviewed', 90],
+  ['acknowledged', 114],
+  ['amount', 126],
+  ['status', 150],
+]
+const DESKTOP_LAYOUT = [
+  ['group', 190],
+  ['channel', 128],
+  ['employees', 90],
+  ['reviewed', 90],
+  ['acknowledged', 114],
+  ['amount', 126],
+  ['status', 150],
 ]
 
-const columns = computed(() =>
-  withFluidColumnWidths(
-    isCompact.value ? [...compactColumns] : isTablet.value ? [...tabletColumns] : [...desktopColumns],
-  ),
+function buildColumns(layout) {
+  // Fresh descriptors per layout: resolveFluidColumns writes `style`,
+  // `headerStyle` and `flex` onto the objects it is given.
+  const cols = layout.map(([key, minWidth]) => ({ ...COLUMN_DEFS[key], minWidth }))
+  return { columns: cols, minWidth: resolveFluidColumns(cols) }
+}
+
+const resolvedLayout = computed(() =>
+  isCompact.value
+    ? buildColumns(COMPACT_LAYOUT)
+    : isTablet.value
+      ? buildColumns(TABLET_LAYOUT)
+      : buildColumns(DESKTOP_LAYOUT),
 )
 
-const tableMinWidth = computed(() =>
-  isCompact.value ? 420 : isTablet.value ? 620 : 820,
-)
+const columns = computed(() => resolvedLayout.value.columns)
+const tableMinWidth = computed(() => resolvedLayout.value.minWidth)
 
 const filteredRows = computed(() =>
   filterCutoffPayoutGroups(props.groups, {
@@ -315,13 +318,6 @@ const {
   padding: 0 4px;
 }
 
-.payout__table :deep(.col-group) { min-width: 190px; }
-.payout__table :deep(.col-channel) { min-width: 104px; }
-.payout__table :deep(.col-num) { min-width: 84px; }
-.payout__table :deep(.col-progress) { min-width: 96px; }
-.payout__table :deep(.col-amount) { min-width: 122px; }
-.payout__table :deep(.col-status) { min-width: 132px; }
-
 /* ── Group cell ── */
 .group {
   display: flex;
@@ -404,6 +400,14 @@ const {
   scrollbar-width: thin;
   scrollbar-color: var(--dash-line-strong) transparent;
 }
+
+/* A right gutter inside the scrollport (mirrored on the detached header so both
+   grids keep the same content width) gives the last column breathing room at
+   the panel edge instead of ending flush against the clip once panned across. */
+.payout__scroll :deep(.dash-sticky-table__head),
+.payout__table :deep(.q-table__middle) {
+  padding-right: 12px;
+}
 .payout__table :deep(.q-table__middle)::-webkit-scrollbar {
   height: 8px;
 }
@@ -416,24 +420,4 @@ const {
   border-radius: var(--dash-r-pill);
 }
 
-@media (max-width: 1024px) {
-  .payout {
-    padding: 0 var(--dash-pad-x) 4px;
-  }
-  .payout__table :deep(.col-group) {
-    min-width: 150px;
-  }
-  .payout__table :deep(.col-num) {
-    min-width: 58px;
-  }
-  .payout__table :deep(.col-progress) {
-    min-width: 80px;
-  }
-  .payout__table :deep(.col-amount) {
-    min-width: 92px;
-  }
-  .payout__table :deep(.col-status) {
-    min-width: 104px;
-  }
-}
 </style>
