@@ -3,7 +3,7 @@
     <!-- Loading. Built from `visibleColumns`, the same list the table below
          renders, so the placeholder's columns are the table's columns at every
          width — including the one where "Type" is dropped. -->
-    <TableSkeleton v-if="loading" :columns="visibleColumns" />
+    <TableSkeleton v-if="loading" :columns="visibleColumns" :min-width="tableMinWidth" />
 
     <!-- Empty -->
     <div v-else-if="!rows.length" class="dash-empty">
@@ -34,28 +34,42 @@
     </div>
 
     <!-- Grid -->
-    <div v-else class="ann-tbl__scroll dash-scroll-x">
+    <div
+      v-else
+      ref="scrollEl"
+      class="ann-tbl__scroll dash-sticky-table dash-scroll-x--reveal"
+      :class="{
+        'is-pannable': pannable,
+        'is-scrolling': scrolling,
+        'is-dragging': dragging,
+      }"
+      :style="{ '--dash-grid-min': `${tableMinWidth}px` }"
+      role="region"
+      aria-label="Announcements table"
+      @pointerenter="measurePannable"
+      @pointerdown.capture="onPointerDown"
+      @pointermove="onPointerMove"
+      @pointerup="onPointerUp"
+      @pointercancel="onPointerCancel"
+      @scroll.passive.capture="onScroll"
+    >
+      <StickyTableHead
+        v-if="!loading"
+        :columns="visibleColumns"
+        :scroll-left="headerScrollLeft"
+        :min-width="tableMinWidth"
+      />
+
       <q-table
         :rows="rows"
         :columns="visibleColumns"
         row-key="id"
         flat
         hide-pagination
+        hide-header
         :rows-per-page-options="[0]"
         class="dash-qtable ann-grid"
       >
-        <template v-slot:header="props">
-          <q-tr :props="props">
-            <q-th key="announcement" :props="props">Announcement</q-th>
-            <q-th v-if="showType" key="type" :props="props">Type</q-th>
-            <q-th key="audience" :props="props">Audience</q-th>
-            <q-th key="window" :props="props">Schedule</q-th>
-            <q-th key="files" :props="props">Files</q-th>
-            <q-th key="state" :props="props">Status</q-th>
-            <q-th key="actions" :props="props" class="actions">&nbsp;</q-th>
-          </q-tr>
-        </template>
-
         <template v-slot:body="props">
           <q-tr
             :props="props"
@@ -199,10 +213,12 @@
 import { computed } from 'vue'
 import { useQuasar } from 'quasar'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
+import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import RowMenu from '@/components/common/RowMenu.vue'
+import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
 import { chipClass, windowLabel, windowNote } from './announcementStatus'
 
-defineProps({
+const props = defineProps({
   rows: { type: Array, default: () => [] },
   loading: { type: Boolean, default: false },
   isFiltered: { type: Boolean, default: false },
@@ -217,13 +233,26 @@ const rowActions = [
 ]
 
 const columns = [
-  { name: 'announcement', label: 'Announcement', field: 'title', align: 'left' },
-  { name: 'type', label: 'Type', field: 'announcement_type', align: 'left' },
-  { name: 'audience', label: 'Audience', field: 'target_everyone', align: 'left' },
-  { name: 'window', label: 'Schedule', field: 'start_at', align: 'left' },
-  { name: 'files', label: 'Files', field: (row) => row._files?.length ?? 0, align: 'left' },
-  { name: 'state', label: 'Status', field: (row) => row._state.key, align: 'left' },
-  { name: 'actions', label: '', field: 'id', align: 'right' },
+  { name: 'announcement', label: 'Announcement', field: 'title', align: 'left', width: 340 },
+  { name: 'type', label: 'Type', field: 'announcement_type', align: 'left', width: 120 },
+  { name: 'audience', label: 'Audience', field: 'target_everyone', align: 'left', width: 190 },
+  { name: 'window', label: 'Schedule', field: 'start_at', align: 'left', width: 190 },
+  {
+    name: 'files',
+    label: 'Files',
+    field: (row) => row._files?.length ?? 0,
+    align: 'left',
+    width: 150,
+  },
+  { name: 'state', label: 'Status', field: (row) => row._state.key, align: 'left', width: 110 },
+  {
+    name: 'actions',
+    label: '',
+    field: 'id',
+    align: 'right',
+    width: 52,
+    headerClasses: 'text-right',
+  },
 ]
 
 const $q = useQuasar()
@@ -237,8 +266,28 @@ const $q = useQuasar()
 const showType = computed(() => $q.screen.width >= 1280)
 
 const visibleColumns = computed(() =>
-  showType.value ? columns : columns.filter((col) => col.name !== 'type'),
+  withFluidColumnWidths(
+    (showType.value ? columns : columns.filter((col) => col.name !== 'type')).map((col) => ({
+      ...col,
+    })),
+  ),
 )
+
+const tableMinWidth = 900
+
+const {
+  scrollEl,
+  dragging,
+  scrolling,
+  pannable,
+  headerScrollLeft,
+  measurePannable,
+  onScroll,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+} = useStickyTable(() => [props.loading, props.rows.length, showType.value])
 
 /** Amber only while something is about to change; grey once it has. */
 const noteClass = (row) => {
@@ -251,11 +300,6 @@ const noteClass = (row) => {
 </script>
 
 <style scoped>
-.ann-tbl__scroll {
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-}
-
 .ann-grid {
   width: 100%;
 }
@@ -269,7 +313,7 @@ const noteClass = (row) => {
 /* ── Subject ── */
 .subject__title {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
   line-height: 1.35;
@@ -284,7 +328,7 @@ const noteClass = (row) => {
   overflow: hidden;
   margin: 2px 0 0;
   max-width: 420px;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   line-height: 1.45;
   color: var(--dash-ink-3);
 }
@@ -298,7 +342,7 @@ const noteClass = (row) => {
   border-radius: var(--dash-r-sm);
   background: var(--dash-n-50);
   border: 1px solid var(--dash-line);
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   font-weight: 500;
   color: var(--dash-ink-2);
   white-space: nowrap;
@@ -322,18 +366,18 @@ const noteClass = (row) => {
   flex-direction: row;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
 }
 .audience__summary {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
   white-space: nowrap;
 }
 .audience__names {
   margin-top: 1px;
   max-width: 190px;
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -343,7 +387,7 @@ const noteClass = (row) => {
 /* ── Schedule ── */
 .window {
   display: block;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -351,7 +395,7 @@ const noteClass = (row) => {
 .window__note {
   display: block;
   margin-top: 1px;
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   white-space: nowrap;
 }
@@ -387,7 +431,7 @@ const noteClass = (row) => {
   text-decoration: underline;
 }
 .files__count {
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
   white-space: nowrap;
 }
@@ -395,7 +439,7 @@ const noteClass = (row) => {
   color: var(--dash-ink-4);
 }
 .files__tip {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   line-height: 1.5;
   word-break: break-all;
 }
