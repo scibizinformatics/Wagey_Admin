@@ -396,7 +396,7 @@ const chipTone = (status) => {
   align-items: baseline;
   gap: 8px;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   color: var(--dash-ink);
 }
 .ct-days__part {
@@ -404,13 +404,13 @@ const chipTone = (status) => {
   align-items: center;
   gap: 6px;
   margin-left: auto;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
   white-space: nowrap;
 }
 .ct-days__excess {
   min-width: 96px;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -471,12 +471,12 @@ const chipTone = (status) => {
   min-width: 0;
 }
 .allow-row__type {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
 }
 .allow-row__notes {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   white-space: nowrap;
   overflow: hidden;
@@ -489,7 +489,7 @@ const chipTone = (status) => {
   flex-shrink: 0;
 }
 .allow-row__amount {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
   font-variant-numeric: tabular-nums;
@@ -511,7 +511,7 @@ const chipTone = (status) => {
   border-radius: var(--dash-r-sm);
   background: var(--dash-n-25);
   color: var(--dash-ink-3);
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   text-align: center;
 }
 .allow-total {
@@ -519,7 +519,7 @@ const chipTone = (status) => {
   align-items: baseline;
   justify-content: space-between;
   margin-top: 12px;
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
 }
 .allow-total__label {
   color: var(--dash-ink-3);
@@ -543,7 +543,7 @@ const chipTone = (status) => {
 }
 .allow-add__hint {
   grid-column: 1 / -1;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-critical);
 }
 
