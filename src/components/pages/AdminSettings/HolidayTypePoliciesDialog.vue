@@ -331,7 +331,7 @@ defineExpose({
   background: var(--dash-warn-bg);
   border: 1px solid var(--dash-warn-line);
   border-radius: var(--dash-r-md);
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   line-height: 1.5;
   color: var(--dash-warn);
 }
@@ -360,13 +360,13 @@ defineExpose({
   height: 34px;
   padding: 0 16px;
   border-radius: var(--dash-r-md);
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   text-transform: none;
 }
 
 .htp-count {
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   font-weight: 500;
   color: var(--dash-ink-3);
   font-variant-numeric: tabular-nums;
@@ -374,7 +374,7 @@ defineExpose({
 
 .htp-note {
   margin: 0;
-  font-size: 11.5px;
+  font-size: var(--wg-t-2xs);
   line-height: 1.45;
   color: var(--dash-ink-4);
 }
@@ -384,7 +384,7 @@ defineExpose({
   align-items: center;
   gap: 8px;
   padding: 18px 12px;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
 }
 
@@ -437,7 +437,7 @@ defineExpose({
   border-radius: var(--dash-r-pill);
   background: var(--dash-n-100);
   color: var(--dash-ink-3);
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -451,7 +451,7 @@ defineExpose({
 }
 
 .htp-name {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
   overflow: hidden;
@@ -460,7 +460,7 @@ defineExpose({
 }
 
 .htp-meta {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
 }
 
