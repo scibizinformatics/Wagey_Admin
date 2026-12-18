@@ -554,7 +554,7 @@ const onSubmit = () => {
 .ct-error {
   margin-top: -4px;
   margin-bottom: 10px;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-critical);
 }
 /* The date list carries no bottom margin of its own, so the error beneath it needs
@@ -597,11 +597,11 @@ const onSubmit = () => {
 /* Kept to the word alone: the label says what the figure is, and the unit is
    hours by the field's step and the hint it carries. */
 .ct-hours__label {
-  font-size: 11px;
+  font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
 }
 .ct-hours :deep(.q-field__native) {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
   font-variant-numeric: tabular-nums;
@@ -613,7 +613,7 @@ const onSubmit = () => {
   min-height: 30px;
   padding: 0 10px;
   flex-shrink: 0;
-  font-size: 12.5px;
+  font-size: var(--wg-t-xs);
   font-weight: 500;
   color: var(--dash-ink-4);
   border-radius: var(--dash-r-sm);
