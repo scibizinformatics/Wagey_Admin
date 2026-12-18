@@ -53,32 +53,45 @@
 
     <!-- Grid -->
     <template v-else>
-      <div class="grid-scroll dash-scroll-x">
+      <div
+        ref="scrollEl"
+        class="dash-sticky-table dash-scroll-x--reveal"
+        :class="{
+          'is-pannable': pannable,
+          'is-scrolling': scrolling,
+          'is-dragging': dragging,
+        }"
+        :style="{ '--dash-grid-min': `${tableMinWidth}px` }"
+        role="region"
+        aria-label="Swap requests table"
+        @pointerenter="measurePannable"
+        @pointerdown.capture="onPointerDown"
+        @pointermove="onPointerMove"
+        @pointerup="onPointerUp"
+        @pointercancel="onPointerCancel"
+        @scroll.passive.capture="onScroll"
+      >
+        <StickyTableHead
+          :columns="tableColumns"
+          :scroll-left="headerScrollLeft"
+          :min-width="tableMinWidth"
+        />
         <q-table
           :rows="rows"
-          :columns="columns"
+          :columns="tableColumns"
           row-key="id"
           flat
           class="dash-qtable dash-qtable--flush request-grid swap-grid"
           hide-pagination
+          hide-header
           :rows-per-page-options="[0]"
         >
-          <template v-slot:header>
-            <q-tr class="grid-head-row">
-              <q-th class="grid-head-cell cell-requester">Requested by</q-th>
-              <q-th class="grid-head-cell cell-employees">Employees</q-th>
-              <q-th class="grid-head-cell cell-move">Shift moved</q-th>
-              <q-th class="grid-head-cell cell-status">Status</q-th>
-              <q-th class="grid-head-cell grid-head-cell--right cell-actions">Actions</q-th>
-            </q-tr>
-          </template>
-
           <template v-slot:body="props">
             <q-tr
               class="dash-qtable__row grid-row"
               :class="{ 'grid-row--waiting': isPendingApproval(props.row) }"
             >
-              <q-td class="grid-cell cell-requester">
+              <q-td key="requested_by" :props="props" class="grid-cell cell-requester">
                 <div class="identity">
                   <!-- A face when the name resolves to exactly one roster employee
                        who has one, otherwise the person's initials on their
@@ -113,7 +126,7 @@
                 </div>
               </q-td>
 
-              <q-td class="grid-cell cell-employees">
+              <q-td key="employees" :props="props" class="grid-cell cell-employees">
                 <div class="swap-pair">
                   <!-- The swap's two participants carry the same name→photo
                        resolution as the requester, so both faces show whoever
@@ -170,7 +183,7 @@
                 </div>
               </q-td>
 
-              <q-td class="grid-cell cell-move">
+              <q-td key="move" :props="props" class="grid-cell cell-move">
                 <div class="range">
                   <span>{{ props.row.original_date_label || EM_DASH }}</span>
                   <span class="range-sep">&rarr;</span>
@@ -188,7 +201,7 @@
                 </div>
               </q-td>
 
-              <q-td class="grid-cell cell-status">
+              <q-td key="status" :props="props" class="grid-cell cell-status">
                 <span :class="['status-pill', `status-pill--${props.row.status_tone}`]">
                   {{ props.row.status_label }}
                 </span>
@@ -200,7 +213,7 @@
                 </div>
               </q-td>
 
-              <q-td class="grid-cell cell-actions">
+              <q-td key="actions" :props="props" class="grid-cell cell-actions">
                 <div class="grid-actions">
                   <q-btn
                     flat
@@ -247,8 +260,10 @@
 </template>
 
 <script setup>
+import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import { EM_DASH } from 'src/composables/utils/swapRequests'
 import { avatarFor } from 'src/composables/utils/employee'
+import { useStickyTable, resolveFluidColumns } from 'src/composables/useStickyTable'
 import RequestRowMenu from './RequestRowMenu.vue'
 
 const EMPLOYEE_ALT = 'Employee'
@@ -268,6 +283,25 @@ const props = defineProps({
 })
 defineEmits(['update:sortBy', 'update:pagination', 'update:search', 'view', 'approve', 'reject'])
 
+const {
+  scrollEl,
+  dragging,
+  scrolling,
+  pannable,
+  headerScrollLeft,
+  measurePannable,
+  onScroll,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+} = useStickyTable(() => [
+  props.loading,
+  props.rows.length,
+  props.sortBy,
+  props.pagination?.page,
+])
+
 // Values stay 'Newest' | 'Oldest' | 'Status' — RequestPage's sort compares
 // against those exact strings. Only the visible labels are spelled out, since
 // the 34px field has no room for a stacked label.
@@ -281,12 +315,34 @@ const sortOptions = [
 // timestamp rides under the requester name, so the grid fits the content column
 // without horizontal cut-off. Full per-field detail is in RequestSwapViewModal.
 const columns = [
-  { name: 'requested_by', label: 'Requested by', field: 'requested_by_name', align: 'left' },
-  { name: 'employees', label: 'Employees', field: 'from_employee_name', align: 'left' },
-  { name: 'move', label: 'Shift moved', field: 'original_date_label', align: 'left' },
-  { name: 'status', label: 'Status', field: 'status_label', align: 'left' },
-  { name: 'actions', label: 'Actions', field: 'actions', align: 'right' },
+  {
+    name: 'requested_by',
+    label: 'Requested by',
+    field: 'requested_by_name',
+    align: 'left',
+    minWidth: 210,
+  },
+  {
+    name: 'employees',
+    label: 'Employees',
+    field: 'from_employee_name',
+    align: 'left',
+    minWidth: 180,
+  },
+  { name: 'move', label: 'Shift moved', field: 'original_date_label', align: 'left', minWidth: 210 },
+  { name: 'status', label: 'Status', field: 'status_label', align: 'left', minWidth: 180 },
+  {
+    name: 'actions',
+    label: 'Actions',
+    field: 'actions',
+    align: 'right',
+    minWidth: 76,
+    headerClasses: 'text-right',
+  },
 ]
+
+const tableColumns = columns
+const tableMinWidth = resolveFluidColumns(tableColumns)
 
 const avatarOf = (name) => avatarFor(props.employeeIndex, name)
 // Dates, names, shift labels and status wording are resolved once in
@@ -343,26 +399,11 @@ const isBusy = (row) =>
   background: var(--dash-surface);
 }
 .swap-grid {
-  min-width: 780px;
+  width: 100%;
 }
 
-.cell-requester {
-  width: 210px;
-}
-.cell-employees {
-  width: 180px;
-}
-.cell-move {
-  width: 210px;
-}
-.cell-status {
-  width: 180px;
-}
-/* One 30px menu trigger, so the column only has to clear its own header
-   label. It used to be sized for up to three side-by-side buttons. */
-.cell-actions {
-  width: 76px;
-}
+/* Column widths live on the column definitions (minWidth), so the detached
+   header and body share one source. */
 
 .swap-pair {
   display: flex;
@@ -385,7 +426,7 @@ const isBusy = (row) =>
   text-overflow: ellipsis;
 }
 .swap-from {
-  font-size: 13px;
+  font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
 }
@@ -397,7 +438,7 @@ const isBusy = (row) =>
   line-height: 1;
 }
 .swap-to {
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
 }
 
@@ -405,7 +446,7 @@ const isBusy = (row) =>
   min-width: 30px;
   min-height: 30px;
   border-radius: 8px;
-  font-size: 12px;
+  font-size: var(--wg-t-xs);
   font-weight: 600;
 }
 
