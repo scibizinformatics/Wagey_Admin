@@ -122,10 +122,19 @@ function extractDaily(payload) {
 /**
  * Everything the dialog draws, derived from one raw response.
  *
- * `fallbackNet` is the row's own `net_pay`, passed in by the page. The table it
- * came from and the item being broken down are the same figure, so the days'
- * net is reconciled against it and a disagreement is shown rather than hidden —
- * the sum of a person's days should come to the net they are about to be paid.
+ * Two different nets live here and must not be conflated:
+ *
+ * - `daysNet` / `totals.net` is the sum of the per-day earnings rows. It is an
+ *   earnings figure (gross, overtime and night differential less undertime) and
+ *   knows nothing about statutory contributions, withholding tax, cash advances
+ *   or manual adjustments.
+ * - `netPay` (also exposed as `net`) is the row's own `net_pay` from the review
+ *   table — the final figure the employee is about to be paid. It is only
+ *   absent when a caller cannot supply the row's figure.
+ *
+ * `drift` is `daysNet - netPay`: usually the deductions and adjustments taken
+ * after the daily earnings were computed. It is reported rather than hidden, so
+ * a real arithmetic disagreement is visible too.
  *
  * @param {object} payload   the `employee-payroll-item/…/earnings/` response
  * @param {object} [options]
@@ -136,7 +145,8 @@ function extractDaily(payload) {
  *   totals: {gross: number|null, ot: number|null, nd: number|null,
  *            undertime: number|null, net: number|null},
  *   summary: object|null, issues: Array<object>,
- *   net: number|null, reportedNet: number|null, fallbackNet: number|null,
+ *   netPay: number|null, net: number|null, daysNet: number|null,
+ *   reportedNet: number|null, fallbackNet: number|null,
  *   netMatches: boolean|null, drift: number|null,
  *   hasFigures: boolean, hasDays: boolean,
  * }}
@@ -151,17 +161,16 @@ export function buildSalaryBreakdown(payload, { fallbackNet = null } = {}) {
     net: total(daily, 'net'),
   }
 
-  const reportedNet = totals.net
+  const daysNet = totals.net
   const fallback = toAmount(fallbackNet)
-
-  // Prefer what the endpoint said; fall back to the table's figure only when it
-  // said nothing at all — an employee with no daily rows is a real case, and the
-  // row's net is the better answer than nothing.
-  const net = reportedNet ?? fallback ?? null
+  // The row's net pay is the canonical figure — it is what the table shows and
+  // what the run will pay. The days' sum stands in only when the caller did not
+  // carry a row figure.
+  const netPay = fallback ?? daysNet ?? null
 
   // Only meaningful when both sides exist: the drift between the days and a net
-  // the endpoint never reported is not an arithmetic failure.
-  const drift = reportedNet !== null && fallback !== null ? reportedNet - fallback : null
+  // the caller never supplied is not an arithmetic failure.
+  const drift = daysNet !== null && fallback !== null ? daysNet - fallback : null
 
   return {
     // This endpoint nests the person as an object and spells it `employee.name`;
@@ -178,11 +187,12 @@ export function buildSalaryBreakdown(payload, { fallbackNet = null } = {}) {
     totals,
     summary: payload?.summary && typeof payload.summary === 'object' ? payload.summary : null,
     issues: Array.isArray(payload?.issues) ? payload.issues.filter(Boolean) : [],
-    net,
-    reportedNet,
+    netPay,
+    net: netPay,
+    daysNet,
+    reportedNet: daysNet,
     fallbackNet: fallback,
-    netMatches:
-      reportedNet !== null && fallback !== null ? Math.abs(reportedNet - fallback) < 0.005 : null,
+    netMatches: daysNet !== null && fallback !== null ? Math.abs(daysNet - fallback) < 0.005 : null,
     drift,
     hasFigures: daily.length > 0 || totals.net !== null,
     hasDays: daily.length > 0,
