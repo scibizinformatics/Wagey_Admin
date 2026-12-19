@@ -245,9 +245,14 @@ const {
   componentBreakdown,
   paymentChannels,
   employeeReleases,
+  monthlyKpis,
+  annualKpis,
   monthlyComparison,
   annualIndicators,
   ytdComparison,
+  setCashAdvanceRows,
+  takeCashAdvanceToken,
+  clearCashAdvanceRows,
   fmtCurrency: fmtCurrencyPeso,
   today: summaryToday,
   loading: summaryLoading,
@@ -323,46 +328,48 @@ const statsCards = computed(() => {
   }
 
   if (activeView.value === 'monthly') {
+    const k = monthlyKpis.value
     return [
       {
         icon: 'payments',
         label: 'Total Payroll',
-        count: '₱1,444,100',
+        count: fmtCurrencyPeso(k.totalPayroll),
         iconColor: 'var(--dash-cat-1)',
       },
       {
         icon: 'groups',
         label: 'Employees Paid',
-        count: 40,
+        count: k.employeesPaid,
         iconColor: 'var(--dash-cat-2)',
       },
       {
         icon: 'groups_2',
         label: 'Payroll Groups',
-        count: 6,
+        count: k.payrollGroups,
         iconColor: 'var(--dash-cat-4)',
       },
       {
         icon: 'account_balance',
         label: 'Total Released',
-        count: '₱1,444,100',
+        count: fmtCurrencyPeso(k.totalReleased),
         iconColor: 'var(--dash-cat-3)',
       },
       {
         icon: 'person',
         label: 'Average Payroll / Employee',
-        count: '₱36,103',
+        count: fmtCurrencyPeso(k.avgPerEmployee),
         iconColor: 'var(--dash-cat-5)',
       },
     ]
   }
 
   // Annual
+  const a = annualKpis.value
   return [
     {
       icon: 'payments',
       label: 'Total Payroll',
-      count: '₱8,120,400',
+      count: fmtCurrencyPeso(a.totalPayroll),
       subtitle: 'Year to date',
       iconColor: 'var(--dash-cat-1)',
     },
@@ -372,21 +379,21 @@ const statsCards = computed(() => {
       // so it always ellipsized. "Releases" keeps the meaning (cash released to
       // employees, the release panel's own term) and fits on one line.
       label: 'Employee Cash Releases',
-      count: '₱8,614,900',
+      count: fmtCurrencyPeso(a.employeeCashReleases),
       subtitle: 'Year to date',
       iconColor: 'var(--dash-cat-2)',
     },
     {
       icon: 'people',
       label: 'Unique Employees Paid',
-      count: 46,
+      count: a.uniqueEmployeesPaid,
       subtitle: 'Year to date',
       iconColor: 'var(--dash-cat-4)',
     },
     {
       icon: 'trending_up',
       label: 'Average Monthly Payroll',
-      count: '₱1,353,400',
+      count: fmtCurrencyPeso(a.avgMonthlyPayroll),
       subtitle: 'Year to date',
       iconColor: 'var(--dash-cat-5)',
     },
@@ -396,7 +403,7 @@ const statsCards = computed(() => {
       // tab's "Average Payroll / Employee" (149px) already fits and says the
       // same thing, so both tabs now name this metric identically.
       label: 'Average Payroll / Employee',
-      count: '₱176,530',
+      count: fmtCurrencyPeso(a.avgPayrollPerEmployee),
       subtitle: 'Year to date',
       iconColor: 'var(--dash-cat-3)',
     },
@@ -452,7 +459,15 @@ onMounted(async () => {
   ])
   await Promise.allSettled([fetchLeaveRequests(), fetchOvertimeRequests()])
   if (cid) {
-    await Promise.allSettled([fetchCashAdvanceRequests(cid)])
+    const token = takeCashAdvanceToken()
+    try {
+      const rows = await fetchCashAdvanceRequests(cid)
+      setCashAdvanceRows(rows, token)
+    } catch (err) {
+      console.error('[DashboardPage] fetchCashAdvanceRequests failed:', err)
+      // A failed load must not leave the previous load's releases on screen.
+      clearCashAdvanceRows()
+    }
   }
 })
 </script>
