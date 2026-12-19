@@ -155,11 +155,11 @@ defineProps({
   white-space: nowrap;
 }
 
+/* Never clipped: the breakdown table sits in an `overflow-x: auto` pane and the
+   name column carries a floor, so a long site or shift label widens it instead. */
 .man-shifts__label {
   font-size: var(--wg-t-2xs);
   color: var(--dash-ink-3);
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 

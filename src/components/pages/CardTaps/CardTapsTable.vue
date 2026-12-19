@@ -154,7 +154,8 @@
  */
 import { computed } from 'vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
-import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
+import { resolveFluidColumns, useStickyTable } from 'src/composables/useStickyTable'
+import { employeeColumnFloor } from 'src/composables/utils/employeeColumn'
 import { durationDecimalHoursLabelOf, tapCount } from '@/composables/utils/cardTaps'
 
 const props = defineProps({
@@ -217,7 +218,14 @@ function durationLabel(row) {
   return durationDecimalHoursLabelOf(row)
 }
 
-const columns = computed(() => {
+// Widths are pixel floors sized to the content (avatar + name or full date
+// string, tap times, duration, taps button); the table scrolls horizontally
+// rather than clipping. The first column absorbs spare width.
+const grid = computed(() => {
+  const employeeFloor = employeeColumnFloor(
+    props.rows.map((row) => row?.employee_name || ''),
+    { base: 230, avatar: 34, gap: 10, pad: 24 },
+  )
   const cols = [
     props.singleEmployee
       ? {
@@ -225,7 +233,8 @@ const columns = computed(() => {
           label: 'Date',
           field: (row) => rowDate(row),
           align: 'left',
-          width: 170,
+          minWidth: 200,
+          width: 200,
           sortable: true,
         }
       : {
@@ -233,7 +242,8 @@ const columns = computed(() => {
           label: 'Employee',
           field: (row) => row?.employee_name || '',
           align: 'left',
-          width: 190,
+          minWidth: employeeFloor,
+          width: employeeFloor,
           sortable: true,
         },
     {
@@ -241,6 +251,7 @@ const columns = computed(() => {
       label: 'First tap',
       field: (row) => row?.first_tap || '',
       align: 'left',
+      minWidth: 130,
       width: 130,
     },
     {
@@ -248,6 +259,7 @@ const columns = computed(() => {
       label: 'Last tap',
       field: (row) => row?.last_tap || '',
       align: 'left',
+      minWidth: 130,
       width: 130,
     },
     {
@@ -255,6 +267,7 @@ const columns = computed(() => {
       label: 'Duration',
       field: (row) => row?.duration || '',
       align: 'left',
+      minWidth: 130,
       width: 130,
     },
     {
@@ -262,15 +275,18 @@ const columns = computed(() => {
       label: 'Taps',
       field: (row) => tapCount(row),
       align: 'left',
+      minWidth: 110,
       width: 110,
       sortable: true,
     },
   ]
 
-  return withFluidColumnWidths(cols)
+  const minWidth = resolveFluidColumns(cols)
+  return { columns: cols, minWidth }
 })
 
-const tableMinWidth = 860
+const columns = computed(() => grid.value.columns)
+const tableMinWidth = computed(() => grid.value.minWidth)
 
 const {
   scrollEl,
@@ -312,8 +328,6 @@ const {
   font-weight: 500;
   color: var(--dash-ink);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .ct-when {
   font-size: var(--wg-t-sm);

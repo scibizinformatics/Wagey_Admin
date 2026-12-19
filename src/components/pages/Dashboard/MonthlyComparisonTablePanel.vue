@@ -11,7 +11,7 @@
     :skeleton-rows="6"
     scroll
   >
-    <DashTable :columns="columns" :rows="months" row-key="month" :min-width="440">
+    <DashTable :columns="columns" :rows="months" row-key="month" :min-width="TABLE_MIN_WIDTH">
       <!-- A month payroll has not reached yet prints an em dash rather than ₱0.
            Nothing having happened in a month is not the same statement as that
            month's payroll being zero, and a zero is what an admin would read and
@@ -61,12 +61,16 @@ defineProps({
 })
 
 const columns = [
-  { key: 'label', label: 'Month', flex: 1.1, strong: true },
-  { key: 'payroll', label: 'Payroll', flex: 1.1, num: true },
-  { key: 'employeesPaid', label: 'Employees', flex: 0.8, num: true },
-  { key: 'avgPerEmployee', label: 'Avg / employee', flex: 1.1, num: true },
-  { key: 'changePercent', label: 'Change', flex: 0.75, align: 'right' },
+  { key: 'label', label: 'Month', flex: 1.1, strong: true, minWidth: 110 },
+  { key: 'payroll', label: 'Payroll', flex: 1.1, num: true, minWidth: 66 },
+  { key: 'employeesPaid', label: 'Employees', flex: 0.8, num: true, minWidth: 68 },
+  { key: 'avgPerEmployee', label: 'Avg / employee', flex: 1.1, num: true, minWidth: 92 },
+  { key: 'changePercent', label: 'Change', flex: 0.75, align: 'right', minWidth: 64 },
 ]
+
+// Sum of the column floors above plus the row's 14px gaps and 20px side padding,
+// so the header and rows share one min-width and scroll horizontally together.
+const TABLE_MIN_WIDTH = 110 + 66 + 68 + 92 + 64 + 4 * 14 + 20
 
 function deltaClass(pct) {
   if (pct > 0) return 'dash-delta--up'

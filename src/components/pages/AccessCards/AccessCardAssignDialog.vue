@@ -456,9 +456,7 @@ function submit() {
   color: var(--dash-ink);
   text-align: right;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .acc-now__value--free {
   font-weight: 400;
@@ -557,9 +555,7 @@ function submit() {
   font-feature-settings: 'tnum' 1;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .acc-pick__row .dash-chip {
   flex: none;

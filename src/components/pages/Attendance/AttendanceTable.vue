@@ -240,7 +240,8 @@ import AttendancePunchCell from '@/components/pages/Attendance/AttendancePunchCe
 import AttendanceLocationBadge from '@/components/pages/Attendance/AttendanceLocationBadge.vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
-import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
+import { resolveFluidColumns, useStickyTable } from 'src/composables/useStickyTable'
+import { employeeColumnFloor } from 'src/composables/utils/employeeColumn'
 import {
   getEmployeeName,
   getEmployeePhoto,
@@ -351,19 +352,25 @@ function rowDateLabel(row) {
   })
 }
 
-const columns = computed(() => {
+// Widths are pixel floors sized to the content (avatar + name, date string,
+// work-type chip, full shift name + location badge, punch cell, duration,
+// audit control); the table scrolls horizontally rather than clipping. The
+// first column absorbs spare width.
+const grid = computed(() => {
   const cols = []
 
   if (!props.singleEmployee) {
+    const employeeFloor = employeeColumnFloor(
+      props.rows.map((row) => nameOf(row)),
+      { base: 230, avatar: 32, gap: 10, pad: 24 },
+    )
     cols.push({
       name: 'employee',
       label: 'Employee',
       field: (row) => nameOf(row),
       align: 'left',
-      // `width` is a proportional weight, not a fixed pixel size — the final
-      // percentage is derived below from the active column set so the table
-      // scales fluidly with its panel at every viewport.
-      width: 184,
+      minWidth: employeeFloor,
+      width: employeeFloor,
       sortable: true,
     })
   }
@@ -374,10 +381,8 @@ const columns = computed(() => {
       label: 'Date',
       field: (row) => rowDate(row),
       align: 'left',
-      // Narrower than the employee column it can sit beside: "Mon, Dec 14, 2026"
-      // is a fixed-width string, so 190px of lead column would only push the
-      // punches off a 1280px laptop.
-      width: 156,
+      minWidth: 170,
+      width: 170,
       sortable: true,
     })
   }
@@ -387,10 +392,8 @@ const columns = computed(() => {
     label: 'Work type',
     field: 'work_type',
     align: 'left',
-    // Sized to the chip, not the longest leave label: the freed weight goes to
-    // Shift so the whole shift name reads without the tooltip. Long leave chips
-    // ellipsize and reveal their full text on hover (the q-tooltip above).
-    width: 112,
+    minWidth: 180,
+    width: 180,
     sortable: true,
   })
 
@@ -399,9 +402,8 @@ const columns = computed(() => {
     label: 'Shift',
     field: (row) => getShiftName(row),
     align: 'left',
-    // Takes the slack Work type used to hold: full "05:00 PM - 10:00 PM - <site>"
-    // names fit on desktop rather than truncating behind "Villa...".
-    width: 200,
+    minWidth: 280,
+    width: 280,
   })
 
   cols.push(
@@ -410,7 +412,8 @@ const columns = computed(() => {
       label: 'Time in',
       field: 'time_in',
       align: 'left',
-      width: 150,
+      minWidth: 175,
+      width: 175,
       sortable: true,
     },
     {
@@ -418,7 +421,8 @@ const columns = computed(() => {
       label: 'Time out',
       field: 'time_out',
       align: 'left',
-      width: 150,
+      minWidth: 175,
+      width: 175,
       sortable: true,
     },
     {
@@ -426,7 +430,8 @@ const columns = computed(() => {
       label: 'Worked Hours',
       field: (row) => attendanceDecimalHoursOf(row),
       align: 'left',
-      width: 102,
+      minWidth: 130,
+      width: 130,
       sortable: true,
     },
     {
@@ -434,19 +439,18 @@ const columns = computed(() => {
       label: 'Audit',
       field: 'id',
       align: 'center',
-      width: 56,
+      minWidth: 80,
+      width: 80,
       headerClasses: 'text-center',
     },
   )
 
-  return withFluidColumnWidths(cols)
+  const minWidth = resolveFluidColumns(cols)
+  return { columns: cols, minWidth }
 })
 
-// A comfort floor rather than the sum of the weights: above this the columns
-// stay fluid and fill the panel (fits at 1440); below it the table pans
-// horizontally instead of crushing the Work type / punch columns.
-const ATT_TABLE_MIN_WIDTH = 860
-const attTableMinWidth = computed(() => ATT_TABLE_MIN_WIDTH)
+const columns = computed(() => grid.value.columns)
+const attTableMinWidth = computed(() => grid.value.minWidth)
 
 // ─── Audit ────────────────────────────────────────────────────────────────────
 function hasAuditFlags(row) {
@@ -525,8 +529,6 @@ function auditTooltip(row) {
   font-weight: 500;
   color: var(--dash-ink);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* ── Duration ── */
@@ -637,9 +639,6 @@ function auditTooltip(row) {
 
 .work-type {
   display: inline-block;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
   vertical-align: middle;
   text-transform: capitalize;
 }
@@ -648,17 +647,11 @@ function auditTooltip(row) {
   display: flex;
   align-items: center;
   gap: 6px;
-  min-width: 0;
 }
 
 .shift {
-  flex: 1 1 auto;
-  min-width: 0;
   color: var(--dash-ink-2);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  display: block;
   cursor: help;
 }
 

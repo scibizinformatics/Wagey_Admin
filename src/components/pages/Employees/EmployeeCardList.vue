@@ -333,7 +333,9 @@ const isLoadingBalance = (emp) => props.loadingBalanceIds.has(emp.id)
   min-width: 0;
 }
 
-/* The name is the card's primary action, matching the table. */
+/* The name is the card's primary action, matching the table. It wraps rather
+   than truncating: a card has the vertical room, and the whole point of the
+   card layout is that every field stays visible. */
 .card__name {
   display: block;
   margin: 0;
@@ -347,10 +349,8 @@ const isLoadingBalance = (emp) => props.loadingBalanceIds.has(emp.id)
   color: var(--dash-ink);
   text-align: left;
   cursor: pointer;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .card__name:hover {
   color: var(--dash-accent);
@@ -370,9 +370,7 @@ const isLoadingBalance = (emp) => props.loadingBalanceIds.has(emp.id)
   font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
   text-decoration: none;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .card__email:hover {
   color: var(--dash-accent);
@@ -412,9 +410,7 @@ const isLoadingBalance = (emp) => props.loadingBalanceIds.has(emp.id)
   margin: 0;
   font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .field__value {
@@ -423,9 +419,7 @@ const isLoadingBalance = (emp) => props.loadingBalanceIds.has(emp.id)
   font-weight: 500;
   color: var(--dash-ink);
   text-transform: capitalize;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 /* ── Empty state ── */

@@ -243,7 +243,7 @@ import TableSkeleton from '@/components/common/TableSkeleton.vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import ManningMeter from '@/components/pages/Manning/ManningMeter.vue'
 import ManningShiftBreakdown from '@/components/pages/Manning/ManningShiftBreakdown.vue'
-import { useStickyTable } from 'src/composables/useStickyTable'
+import { resolveFluidColumns, useStickyTable } from 'src/composables/useStickyTable'
 
 const props = defineProps({
   /** Normalised rows, already filtered by the page. */
@@ -278,7 +278,10 @@ function onSort({ sortBy, descending }) {
   pagination.value = { ...pagination.value, sortBy, descending }
 }
 
-const columns = computed(() => {
+// Column floors are sized to their content and summed for the grid floor; the
+// grid scrolls horizontally below that sum instead of squeezing or clipping
+// cells. `resolveFluidColumns` gives the first column (Site) the spare width.
+const grid = computed(() => {
   const cols = [
     {
       name: 'site',
@@ -286,8 +289,7 @@ const columns = computed(() => {
       field: 'site',
       align: 'left',
       sortable: true,
-      style: 'width: 200px',
-      headerStyle: 'width: 200px',
+      minWidth: 220,
     },
     {
       name: 'position',
@@ -295,8 +297,8 @@ const columns = computed(() => {
       field: 'position',
       align: 'left',
       sortable: true,
-      style: 'width: 210px',
-      headerStyle: 'width: 210px',
+      // Chevron + name + a "2 shifts" tag on the same row.
+      minWidth: 280,
     },
   ]
 
@@ -309,8 +311,7 @@ const columns = computed(() => {
       field: (row) => (row.needed === null ? -1 : row.needed),
       align: 'right',
       sortable: true,
-      style: 'width: 96px',
-      headerStyle: 'width: 96px',
+      minWidth: 104,
       hint: 'Headcount this position asks for. A dash means no requirement is set.',
     })
   }
@@ -322,8 +323,7 @@ const columns = computed(() => {
       field: 'assigned',
       align: 'right',
       sortable: true,
-      style: 'width: 100px',
-      headerStyle: 'width: 100px',
+      minWidth: 108,
       hint: 'People the schedule put on a shift here today',
     },
     {
@@ -332,8 +332,7 @@ const columns = computed(() => {
       field: 'working',
       align: 'left',
       sortable: true,
-      style: 'width: 170px',
-      headerStyle: 'width: 170px',
+      minWidth: 190,
       hint: props.showRequired
         ? 'Timed in and on the floor, against the requirement where there is one and against the number assigned where there is not'
         : 'Timed in and on the floor, against the number assigned',
@@ -344,21 +343,19 @@ const columns = computed(() => {
       field: statusRank,
       align: 'left',
       sortable: true,
+      // Two chips on one line (or "All present" / "Nobody assigned"); chips wrap
+      // inside the cell when there are more.
+      minWidth: 300,
       hint: 'Anyone missing, short or accounted for elsewhere. Sort this column to bring problems to the top.',
     },
   )
 
-  return cols
+  const minWidth = resolveFluidColumns(cols)
+  return { columns: cols, minWidth }
 })
 
-// The attention column absorbs whatever is left over; the rest are fixed, so the
-// minimum is those plus a floor for the chips.
-const ATTENTION_MIN = 250
-const FIXED_WIDTHS = { site: 200, position: 210, needed: 96, assigned: 100, working: 170 }
-const minWidth = computed(
-  () =>
-    ATTENTION_MIN + columns.value.reduce((total, col) => total + (FIXED_WIDTHS[col.name] ?? 0), 0),
-)
+const columns = computed(() => grid.value.columns)
+const minWidth = computed(() => grid.value.minWidth)
 
 // ─── Expansion ────────────────────────────────────────────────────────────────
 // Held here rather than on the row objects: the rows are rebuilt on every fetch,
@@ -442,12 +439,13 @@ function toggle(row) {
   flex-shrink: 0;
 }
 
+/* The Position column floor is sized to the longest name (plus the chevron and
+   the "N shifts" tag), so the name never needs clipping; the grid scrolls
+   horizontally instead. */
 .man-position__name {
   font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 

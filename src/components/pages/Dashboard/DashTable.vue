@@ -63,9 +63,10 @@ const props = defineProps({
    * `num` right-aligns and applies tabular figures; `strong` promotes the ink.
    *
    * `minWidth` is the floor for a column that still wants to share the spare
-   * space. Cells are `overflow: hidden`, so a column holding something that
-   * cannot reflow — a chip, a pill, a badge — silently clips it once the panel
-   * gets narrow enough. A floor sized to the longest item is what stops that,
+   * space. Cells are `white-space: nowrap` and do not clip, so a column holding
+   * something that cannot reflow — a chip, a pill, a badge, a long name — would
+   * spill into its neighbour once the panel gets narrow enough. A floor sized
+   * to the longest item stops that and the table scrolls horizontally instead,
    * while `flex` keeps the column growing on a wide screen.
    */
   columns: { type: Array, required: true },
@@ -118,9 +119,10 @@ function colStyle(col) {
   } else {
     style.flex = String(col.flex ?? 1)
   }
-  // Overrides the `min-width: 0` the cell carries so it can ellipsise. Applied
-  // to the header cell too, so the label strip stays aligned to the rows below
-  // it once a floor is in play.
+  // Overrides the `min-width: 0` the cell carries so it can shrink with its flex
+  // share up to the content-sized floor and no further. Applied to the header
+  // cell too, so the label strip stays aligned to the rows below it once a
+  // floor is in play.
   if (col.minWidth) {
     style.minWidth = typeof col.minWidth === 'number' ? `${col.minWidth}px` : col.minWidth
   }

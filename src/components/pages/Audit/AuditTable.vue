@@ -120,10 +120,9 @@
 
               <!-- Both values in one cell rather than a "From" column that is empty on
                    every first entry. The move is the fact; the two names on their
-                   own are not. Clamped to a single line — a shift name can be a
-                   double shift ("10:00 AM – 02:00 PM - Scibiz Site, 05:00 PM –
-                   10:00 PM - Scibiz Site") that never fits the column without
-                   pushing the Date cell — with the whole `from → to` on hover. -->
+                   own are not. Kept on one line; the column floor is sized to the
+                   longest value so nothing is clipped and the grid scrolls
+                   horizontally instead. -->
               <span
                 v-else-if="column.name === 'move'"
                 class="move"
@@ -142,11 +141,11 @@
                 <span v-else class="move__none">{{ source.moveNoneLabel }}</span>
               </span>
 
-              <!-- The server-composed sentence, verbatim. One line with the full
-                   text on the cell's title, like every other long cell — a whole
-                   sentence on one row made the row several lines tall. Shared by
-                   the two sentence-shaped sources: payroll transfers and the
-                   employee activity feed. -->
+              <!-- The server-composed sentence, verbatim, on one line. The column
+                   floor is sized to the longest value so nothing is clipped and
+                   the grid scrolls horizontally instead. Shared by the two
+                   sentence-shaped sources: payroll transfers and the employee
+                   activity feed. -->
               <span
                 v-else-if="column.name === 'message'"
                 class="transfer"
@@ -166,8 +165,8 @@
                    server already words; beneath it comes the attendance date
                    and the note parsed out of `details`, not that string
                    verbatim — see `parseDetails` in `attendanceHistory.js`. Both
-                   lines are clamped to one line with an ellipsis; the full text
-                   of each is on its own title. -->
+                   stay on one line; the column floor is sized so neither is
+                   clipped. -->
               <div v-else-if="column.name === 'reason'" class="reason">
                 <span
                   class="reason__label"
@@ -186,8 +185,8 @@
 
               <!-- The punch as it stood, with the scheduled window beneath it as
                    context. Either side may legitimately be missing; both missing
-                   is "no punch" rather than "00:00". Each line clamps with an
-                   ellipsis; the full cell is on the title (`punchTitle`). -->
+                   is "no punch" rather than "00:00". The cell stays on one line;
+                   the column floor is sized so neither line is clipped. -->
               <div
                 v-else-if="column.name === 'punch'"
                 class="punch"
@@ -264,6 +263,7 @@ import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import { chipClass } from 'src/composables/utils/auditRows'
 import { reasonSummary } from 'src/composables/utils/attendanceHistory'
 import { useStickyTable, resolveFluidColumns } from 'src/composables/useStickyTable'
+import { employeeColumnFloor } from 'src/composables/utils/employeeColumn'
 
 const props = defineProps({
   rows: { type: Array, default: () => [] },
@@ -305,6 +305,15 @@ const shownSub = computed(() => props.emptySub || props.source.emptySub)
 // skeleton get as `min-width`.
 const grid = computed(() => {
   const cols = props.source.columns.map((col) => ({ ...col }))
+  const employeeCol = cols.find((col) => col.name === 'employee')
+  if (employeeCol) {
+    const floor = employeeColumnFloor(
+      props.rows.map((row) => row.employeeName || ''),
+      { base: employeeCol.minWidth ?? employeeCol.width ?? 230, avatar: 28, gap: 10, pad: 24 },
+    )
+    employeeCol.minWidth = floor
+    employeeCol.width = floor
+  }
   const minWidth = resolveFluidColumns(cols)
   return { columns: cols, minWidth }
 })
@@ -427,12 +436,10 @@ const FILTERED_SUB =
   min-width: 0;
 }
 /* A one-line text cell: no cell in this table is allowed to wrap or spill into
-   its neighbour — the fixed column width cuts it off with an ellipsis and the
-   full value is on the cell's title. */
+   its neighbour. The column floor is sized to the content so the grid scrolls
+   horizontally rather than clipping it. */
 .clamp {
   display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .who__avatar {
@@ -447,36 +454,25 @@ const FILTERED_SUB =
   font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 /* ── Shift move ──
    A shift name can be as long as "10:00 AM – 02:00 PM - Scibiz Site, 05:00 PM –
-   10:00 PM - Scibiz Site", which never fits a 190px column on one line. It stays
-   on ONE line and is cut with an ellipsis (`overflow: hidden` on the flex row;
-   each half is `flex: 0 1 auto` so the pair shrinks together instead of the text
-   spilling into the neighbouring Date column), with the whole `from → to` on the
-   cell's title. */
+   10:00 PM - Scibiz Site", so the column floor is sized to the longest value and
+   the grid scrolls horizontally instead of cutting the text. */
 .move {
   display: inline-flex;
   align-items: center;
   gap: 7px;
   min-width: 0;
-  max-width: 100%;
-  overflow: hidden;
   white-space: nowrap;
-  text-overflow: ellipsis;
 }
 /* The shift being left is dimmed rather than struck through: it was real, it
    is simply no longer current, and a strikethrough reads as cancelled. */
 .move__from,
 .move__to {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  flex: 0 0 auto;
   white-space: nowrap;
 }
 .move__from {
@@ -500,12 +496,10 @@ const FILTERED_SUB =
 }
 
 /* ── Transfer message ──
-   A sentence, clamped to one line like the move cell; the full text stays on the
-   cell's title so a verbose message cannot set the row height for the table. */
+   A server sentence shown verbatim on one line; the column floor is sized so it
+   is never clipped and the grid scrolls horizontally instead. */
 .transfer {
   display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--wg-t-xs);
   line-height: 1.45;
@@ -522,29 +516,22 @@ const FILTERED_SUB =
 }
 
 /* ── Reason ──
-   The label is the fact; the details are free text beneath it. Each line is
-   clamped with an ellipsis, with the full value on that line's title, so one
-   long audit note cannot set the row height for the whole table. */
+   The label is the fact; the details are free text beneath it. Both stay on one
+   line; the column floor is sized so they are not clipped. */
 .reason {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  max-width: 100%;
-  overflow: hidden;
 }
 .reason__label {
   display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--wg-t-xs);
   color: var(--dash-ink);
 }
 .reason__detail {
   display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--wg-t-2xs);
   line-height: 1.4;
@@ -552,30 +539,23 @@ const FILTERED_SUB =
 }
 
 /* ── Punch ──
-   Two stacked lines in a fixed-width column: the actual in → out and, beneath
-   it, the scheduled window (which is where a long shift name shows up). Each
-   line is clamped with an ellipsis rather than wrapping; the whole cell's text
-   is on the row's `punchTitle`. */
+   Two stacked lines in a column sized for the widest: the actual in → out and,
+   beneath it, the scheduled window. Both stay on one line; the column floor is
+   sized so neither is clipped. */
 .punch {
   display: flex;
   flex-direction: column;
   gap: 1px;
   min-width: 0;
-  max-width: 100%;
-  overflow: hidden;
 }
 .punch__times {
   display: inline-flex;
   align-items: center;
   gap: 7px;
   min-width: 0;
-  overflow: hidden;
 }
 .punch__value {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  flex: 0 0 auto;
   white-space: nowrap;
   font-size: var(--wg-t-xs);
   font-weight: 500;
@@ -587,16 +567,12 @@ const FILTERED_SUB =
   flex: none;
 }
 .punch__none {
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--wg-t-xs);
   font-style: italic;
   color: var(--dash-ink-4);
 }
 .punch__scheduled {
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);

@@ -208,8 +208,7 @@
               </span>
             </div>
 
-            <!-- Also carries full site names, which the card truncates in a
-                 narrow day column. -->
+            <!-- The shift type and site, for the card's tooltip. -->
             <q-tooltip v-if="cellDetail(user.id, dayIdx)" :delay="350" class="chip-tip">
               {{ cellDetail(user.id, dayIdx) }}
             </q-tooltip>
@@ -366,6 +365,7 @@ import {
 import { toIso } from '@/composables/utils/calendarDate'
 import { holidayForDate } from '@/composables/utils/holidays'
 import { useStickyTable } from 'src/composables/useStickyTable'
+import { employeeColumnFloor } from 'src/composables/utils/employeeColumn'
 
 const props = defineProps({
   users: { type: Array, default: () => [] },
@@ -434,9 +434,20 @@ function onAvatarError(user) {
 // stay locked together. The explicit min-width replaces `min-content` now that
 // the two live in separate scroll containers.
 const gridStyle = computed(() => ({
+  '--who-w': `${whoWidth.value}px`,
   gridTemplateColumns: `var(--who-w) repeat(${props.days.length}, minmax(var(--day-w), 1fr))`,
   minWidth: `calc(var(--who-w) + (${props.days.length} * var(--day-w)))`,
 }))
+
+// The employee column fits the longest name on the roster (30px avatar + 10px
+// gap + 28px cell padding), so a long name widens the pinned column rather
+// than spilling over Monday. Never narrower than the 240px baseline.
+const whoWidth = computed(() =>
+  employeeColumnFloor(
+    props.users.map((user) => user.name || ''),
+    { base: 240, avatar: 30, gap: 10, pad: 28 },
+  ),
+)
 
 // ─── Lookups ────────────────────────────────────────────────────────────────
 const positionName = (id) => props.shiftTypes.find((p) => p.id === id)?.name || id || '—'
@@ -678,10 +689,15 @@ const {
    The employee column stays pinned while the days scroll sideways, which is the
    part of the pinning that matters: it keeps the row you are reading identified
    across a wide week. */
+/* Column floors are sized to their content so nothing is ellipsised: the
+   employee column fits avatar + the longest name, the day columns fit the widest
+   shift chip (16px time range + longest site name + padding) and the widest
+   day-head roll-up or holiday name. Below their sum the grid scrolls
+   horizontally (`.grid-scroll`) with the employee column pinned. */
 .grid-wrap {
   position: relative;
-  --who-w: 208px;
-  --day-w: 132px;
+  --who-w: 240px; /* default; gridStyle overrides it with the measured width */
+  --day-w: 152px;
 }
 
 /* Detached sticky strip. Shared `.dash-sticky-table__head` provides the pin,
@@ -837,8 +853,6 @@ const {
   font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .day-head__hours {
   color: var(--dash-ink-3);
@@ -848,9 +862,8 @@ const {
 }
 
 /* The holiday sits between the date and the day's roll-up: it is a fact about the
-   column, and the totals below it still matter. Truncated rather than wrapped,
-   because a three-word name turning the header two lines taller would push every
-   row in the grid down with it; the full name is on the title. */
+   column, and the totals below it still matter. Kept on one line; the day
+   column floor is sized to the longest holiday name so it is never clipped. */
 .day-head__holiday {
   display: flex;
   align-items: center;
@@ -873,8 +886,6 @@ const {
 }
 .day-head__holiday-name {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .day-head__sk-bar {
@@ -923,8 +934,6 @@ const {
   font-weight: 500;
   color: var(--dash-ink);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 /* The week total per person, which is what makes over- and under-scheduling
    visible without adding a column. */
@@ -1022,8 +1031,6 @@ const {
   font-weight: 600;
   color: var(--dash-ink);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .chip__site {
@@ -1042,8 +1049,6 @@ const {
 .chip__site-name {
   min-width: 0;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .chip__row {
@@ -1058,8 +1063,6 @@ const {
   line-height: 15px;
   font-weight: 600;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* Leave keeps one identity colour on its rail — it is an absence with a reason,
@@ -1079,7 +1082,8 @@ const {
    twice as tall. Row direction so the glyph and the name sit as one centred
    line; the title's ellipsis and ink come from `.chip`, because cat-5 is a mark
    colour and this file keeps it off 11px type. `chip--holiday--solo` is the case
-   where it has the cell to itself. */
+   where it has the cell to itself. The banner text uses `.chip__title`, which
+   stays on one line and never ellipsises — the column floor carries its width. */
 .chip--holiday {
   --chip-edge: var(--dash-cat-5-soft);
   --chip-tint: var(--dash-cat-5-tint);
@@ -1094,8 +1098,8 @@ const {
 }
 
 /* The banner standing in for the leave chip it replaced, so it is the same card
-   an "On leave" chip would have been. `min-height` rather than `height` so a long
-   name ellipsises on one line instead of being clipped. */
+   an "On leave" chip would have been. `min-height` rather than `height` so a
+   holiday name wrapping onto a second line is not clipped. */
 .chip--holiday--solo {
   min-height: var(--chip-min-h);
 }
@@ -1143,7 +1147,9 @@ const {
 /* ── Chip tools ──
    Revealed on hover or keyboard focus. Unlike the add button these are
    destructive-ish actions on an existing shift, so they stay out of the way
-   until the card is engaged. */
+   until the card is engaged. They overlay the card's top-right corner rather
+   than taking a line of their own, which keeps the time/site text fully visible
+   until the card is hovered. */
 .chip__tools {
   position: absolute;
   top: 3px;
@@ -1234,19 +1240,12 @@ const {
   color: var(--dash-ink-2);
 }
 
-/* ── Responsive ── */
-@media (min-width: 1600px) {
-  .grid-wrap {
-    --who-w: 232px;
-    --day-w: 150px;
-  }
-}
-
+/* ── Responsive ──
+   The column floors stay at their content size at every width so chip text and
+   names are never clipped; below the sum of the seven day columns the grid
+   scrolls horizontally (`.grid-scroll`) with the employee column pinned. Only
+   padding and type scale tighten on narrower screens. */
 @media (max-width: 1279px) {
-  .grid-wrap {
-    --who-w: 176px;
-    --day-w: 116px;
-  }
   .cell--who {
     padding: 9px 10px;
   }
@@ -1258,13 +1257,9 @@ const {
   }
 }
 
-/* Tablet: the week no longer fits, so it scrolls horizontally — but with the
-   employee column pinned, which is what makes that scroll usable. */
+/* Tablet: the employee name drops a step so the pinned column keeps its floor
+   while still showing the full name. */
 @media (max-width: 1024px) {
-  .grid-wrap {
-    --who-w: 152px;
-    --day-w: 112px;
-  }
   .who__name {
     font-size: var(--wg-t-xs);
   }

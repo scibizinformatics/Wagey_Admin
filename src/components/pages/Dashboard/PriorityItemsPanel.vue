@@ -16,7 +16,7 @@
     <DashTable
       :columns="columns"
       :rows="pagedItems"
-      :min-width="640"
+      :min-width="TABLE_MIN_WIDTH"
       row-clickable
       :row-label="rowLabel"
       @row-click="openAttendance"
@@ -89,6 +89,7 @@ import DashPanel from '@/components/pages/Dashboard/DashPanel.vue'
 import DashPager from '@/components/pages/Dashboard/DashPager.vue'
 import DashTable from '@/components/pages/Dashboard/DashTable.vue'
 import { avatarFor } from '@/composables/utils/employee'
+import { employeeColumnFloor } from '@/composables/utils/employeeColumn'
 
 const props = defineProps({
   items: { type: Array, default: () => [] },
@@ -117,19 +118,37 @@ const router = useRouter()
  */
 const IMPACT_MIN_WIDTH = 208
 
-const columns = [
-  { key: 'employee', label: 'Employee', flex: 1.3, strong: true },
-  { key: 'site', label: 'Site', flex: 0.9 },
-  { key: 'issue', label: 'Issue', flex: 1.4 },
-  // The impact chip is `white-space: nowrap` inside a cell that hides its
-  // overflow, so a share of the spare space is not enough on its own — the
-  // column has to be able to hold the longest label ("Attendance Incomplete")
-  // whatever else is on the row, or the chip is quietly cut off mid-border.
+/**
+ * The employee column is sized to the widest name in the queue (24px avatar +
+ * 8px gap + name), so a long name cannot spill into Site. Measured across the
+ * full queue, not the visible page, so paging never reflows the column.
+ */
+const employeeMinWidth = computed(() =>
+  employeeColumnFloor(
+    props.items.map((row) => row.employee || ''),
+    { base: 220, strong: true, avatar: 24, gap: 8, pad: 0 },
+  ),
+)
+
+const columns = computed(() => [
+  { key: 'employee', label: 'Employee', flex: 1.3, strong: true, minWidth: employeeMinWidth.value },
+  { key: 'site', label: 'Site', flex: 0.9, minWidth: 120 },
+  { key: 'issue', label: 'Issue', flex: 1.4, minWidth: 120 },
+  // The impact chip is `white-space: nowrap`, so a share of the spare space is
+  // not enough on its own — the column has to be able to hold the longest label
+  // ("Attendance Incomplete") whatever else is on the row, or the chip is cut
+  // off mid-border.
   { key: 'actionType', label: 'Impact', flex: 1, minWidth: IMPACT_MIN_WIDTH },
   // Holds the hover chevron, and nothing else — as narrow as the glyph, so the
   // affordance costs the four reading columns as little as possible.
   { key: 'go', label: '', width: 16 },
-]
+])
+
+// Sum of the column floors above plus the row's 14px gaps and 20px side padding,
+// so the header and rows share one min-width and scroll horizontally together.
+const TABLE_MIN_WIDTH = computed(
+  () => employeeMinWidth.value + 120 + 120 + IMPACT_MIN_WIDTH + 16 + 4 * 14 + 20,
+)
 
 /**
  * Open the row's employee on the Attendance page for the day in question.
@@ -247,8 +266,6 @@ function onAvatarError(row) {
 
 .emp__name {
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* Revealed on hover or when the row itself takes keyboard focus, so a keyboard

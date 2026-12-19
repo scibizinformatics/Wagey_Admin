@@ -163,18 +163,19 @@ const COLUMN_DEFS = {
   status: column('status', 'Status', 'status', 'left', 'col-status'),
 }
 
-// Pixel floors, measured against the header labels, the widest channel name and
-// the "Ongoing Cutoff" chip. `resolveFluidColumns` hands every pixel above the
-// floor to the group column, so the detached header and the fixed-layout body
-// keep identical column edges at every panel width while the status cell can
-// never be squeezed narrower than its chip.
+// Pixel floors, measured against the group cell's date-range line, the header
+// labels, the widest channel name and the "Ongoing Cutoff" chip.
+// `resolveFluidColumns` hands every pixel above the floor to the group column,
+// so the detached header and the fixed-layout body keep identical column edges
+// at every panel width while the status cell can never be squeezed narrower
+// than its chip and the group cell never folds or spills its range.
 const COMPACT_LAYOUT = [
-  ['group', 150],
+  ['group', 336],
   ['amount', 126],
   ['status', 150],
 ]
 const TABLET_LAYOUT = [
-  ['group', 150],
+  ['group', 336],
   ['employees', 90],
   ['reviewed', 90],
   ['acknowledged', 114],
@@ -182,7 +183,7 @@ const TABLET_LAYOUT = [
   ['status', 150],
 ]
 const DESKTOP_LAYOUT = [
-  ['group', 190],
+  ['group', 336],
   ['channel', 128],
   ['employees', 90],
   ['reviewed', 90],

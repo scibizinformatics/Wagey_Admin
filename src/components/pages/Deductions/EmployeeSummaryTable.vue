@@ -15,7 +15,7 @@
       'is-scrolling': scrolling,
       'is-dragging': dragging,
     }"
-    :style="{ '--dash-grid-min': `${TABLE_MIN_WIDTH}px` }"
+    :style="{ '--dash-grid-min': `${tableMinWidth}px` }"
     role="region"
     aria-label="Employee contributions"
     @pointerenter="measurePannable"
@@ -28,7 +28,7 @@
     <StickyTableHead
       :columns="columns"
       :scroll-left="headerScrollLeft"
-      :min-width="TABLE_MIN_WIDTH"
+      :min-width="tableMinWidth"
       :sort-by="pagination.sortBy || ''"
       :descending="pagination.descending"
       @update:sort="onSort"
@@ -273,9 +273,9 @@ import {
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import ContributionRateBar from '@/components/pages/Deductions/ContributionRateBar.vue'
 import ContributionTableSkeleton from '@/components/pages/Deductions/ContributionTableSkeleton.vue'
-import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
+import { resolveFluidColumns, useStickyTable } from 'src/composables/useStickyTable'
+import { employeeColumnFloor } from 'src/composables/utils/employeeColumn'
 
-const TABLE_MIN_WIDTH = 780
 const EXPAND_WIDTH = 44
 
 const props = defineProps({
@@ -301,14 +301,20 @@ const $q = useQuasar()
 const showTotalDue = computed(() => $q.screen.width >= 1440)
 const showCases = computed(() => $q.screen.width >= 1280)
 
-const columns = computed(() => {
+// Widths are pixel floors sized to the content (avatar + name, currency
+// figures, the rate bar and its percentage); the table scrolls horizontally
+// rather than clipping. The first data column absorbs spare width.
+const grid = computed(() => {
   const cols = [
     {
       name: 'employee_name',
       label: 'Employee',
       field: 'employee_name',
       align: 'left',
-      width: 23,
+      minWidth: employeeColumnFloor(
+        props.rows.map((row) => row.employee_name || ''),
+        { base: 230, avatar: 28, gap: 10, pad: 24 },
+      ),
       sortable: true,
     },
   ]
@@ -319,7 +325,8 @@ const columns = computed(() => {
       label: 'Total due',
       field: (row) => row.total_contributions_due ?? contributionDueOf(row),
       align: 'right',
-      width: 14,
+      minWidth: 140,
+      width: 140,
       hint: 'Employer and employee share combined',
       sortable: true,
     })
@@ -331,7 +338,8 @@ const columns = computed(() => {
       label: 'Employee share',
       field: (row) => contributionDueOf(row),
       align: 'right',
-      width: 15,
+      minWidth: 140,
+      width: 140,
       hint: 'The employee’s share of what was due this month',
       sortable: true,
     },
@@ -340,7 +348,8 @@ const columns = computed(() => {
       label: 'Deducted',
       field: (row) => contributionDeductedOf(row),
       align: 'right',
-      width: 14,
+      minWidth: 130,
+      width: 130,
       hint: 'Employee share actually withheld through payroll',
       sortable: true,
     },
@@ -349,7 +358,8 @@ const columns = computed(() => {
       label: 'Undeducted',
       field: (row) => contributionBalanceOf(row),
       align: 'right',
-      width: 14,
+      minWidth: 140,
+      width: 140,
       hint: 'Employee share still outstanding',
       sortable: true,
     },
@@ -358,7 +368,8 @@ const columns = computed(() => {
       label: 'Collected',
       field: (row) => collectedPct(deductedOf(row), dueOf(row)) ?? -1,
       align: 'left',
-      width: 15,
+      minWidth: 140,
+      width: 140,
       hint: 'Deducted as a share of the employee share due',
       sortable: true,
     },
@@ -370,14 +381,19 @@ const columns = computed(() => {
       label: 'Cases',
       field: 'no_of_payroll_deduction_cases',
       align: 'right',
-      width: 10,
+      minWidth: 90,
+      width: 90,
       hint: 'Payroll runs that carried a deduction',
       sortable: true,
     })
   }
 
-  return withFluidColumnWidths(cols, EXPAND_WIDTH)
+  const minWidth = resolveFluidColumns(cols, EXPAND_WIDTH)
+  return { columns: cols, minWidth }
 })
+
+const columns = computed(() => grid.value.columns)
+const tableMinWidth = computed(() => grid.value.minWidth)
 
 const pagination = ref({ rowsPerPage: 0, sortBy: null, descending: false })
 
@@ -567,8 +583,6 @@ function pctOf(row) {
   font-weight: 500;
   color: var(--dash-ink);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .is-owed {
@@ -707,10 +721,12 @@ function pctOf(row) {
   border-radius: 2px;
 }
 
+/* Wraps rather than ellipsises: a long contribution name stays fully readable
+   inside the breakdown panel. */
 .brk__name-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .brk__num {

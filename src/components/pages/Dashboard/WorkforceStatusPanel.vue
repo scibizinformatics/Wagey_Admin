@@ -12,7 +12,7 @@
     :skeleton-rows="4"
     scroll
   >
-    <DashTable :columns="columns" :rows="rows" :min-width="520">
+    <DashTable :columns="columns" :rows="rows" :min-width="TABLE_MIN_WIDTH">
       <template #cell-name="{ row }">
         <span class="site">{{ row.name }}</span>
       </template>
@@ -62,11 +62,15 @@ const props = defineProps({
 })
 
 const columns = [
-  { key: 'name', label: 'Site', flex: 1.4, strong: true },
-  { key: 'coverage', label: 'Clocked in', flex: 1.5 },
-  { key: 'late', label: 'Late', flex: 0.6, num: true },
-  { key: 'noShow', label: 'No show', flex: 0.7, num: true },
+  { key: 'name', label: 'Site', flex: 1.4, strong: true, minWidth: 120 },
+  { key: 'coverage', label: 'Clocked in', flex: 1.5, minWidth: 140 },
+  { key: 'late', label: 'Late', flex: 0.6, num: true, minWidth: 48 },
+  { key: 'noShow', label: 'No show', flex: 0.7, num: true, minWidth: 64 },
 ]
+
+// Sum of the column floors above plus the row's 14px gaps and 20px side padding,
+// so the header and rows share one min-width and scroll horizontally together.
+const TABLE_MIN_WIDTH = 120 + 140 + 48 + 64 + 3 * 14 + 20
 
 const rows = computed(() =>
   props.sites.map((s) => {
@@ -101,8 +105,6 @@ function coverageColor(pct) {
 <style scoped>
 .site {
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   display: block;
 }
 

@@ -171,9 +171,7 @@ defineEmits(['copy', 'clear-filters', 'action'])
   font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .dv-card__top-right {
   display: flex;
@@ -229,9 +227,7 @@ defineEmits(['copy', 'clear-filters', 'action'])
   font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .dv-card__type {
   display: inline-flex;
@@ -246,9 +242,10 @@ defineEmits(['copy', 'clear-filters', 'action'])
 /* ── Footer ── */
 .dv-card__foot {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 9px;
+  gap: 6px 9px;
 }
 .dv-card__when {
   font-size: var(--wg-t-2xs);
@@ -274,10 +271,8 @@ defineEmits(['copy', 'clear-filters', 'action'])
   font-size: var(--wg-t-2xs);
   letter-spacing: 0.01em;
   color: var(--dash-ink-3);
-  max-width: 190px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  text-align: left;
 }
 .uuid__icon {
   color: var(--dash-ink-4);

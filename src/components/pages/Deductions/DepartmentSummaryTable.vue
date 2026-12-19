@@ -15,7 +15,7 @@
       'is-scrolling': scrolling,
       'is-dragging': dragging,
     }"
-    :style="{ '--dash-grid-min': `${TABLE_MIN_WIDTH}px` }"
+    :style="{ '--dash-grid-min': `${tableMinWidth}px` }"
     role="region"
     aria-label="Department contributions"
     @pointerenter="measurePannable"
@@ -28,7 +28,7 @@
     <StickyTableHead
       :columns="columns"
       :scroll-left="headerScrollLeft"
-      :min-width="TABLE_MIN_WIDTH"
+      :min-width="tableMinWidth"
       :sort-by="pagination.sortBy || ''"
       :descending="pagination.descending"
       @update:sort="onSort"
@@ -138,7 +138,7 @@ import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import StatusPill from '@/components/common/StatusPill.vue'
 import ContributionRateBar from '@/components/pages/Deductions/ContributionRateBar.vue'
 import ContributionTableSkeleton from '@/components/pages/Deductions/ContributionTableSkeleton.vue'
-import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
+import { resolveFluidColumns, useStickyTable } from 'src/composables/useStickyTable'
 
 const props = defineProps({
   rows: { type: Array, default: () => [] },
@@ -148,19 +148,21 @@ const props = defineProps({
 
 defineEmits(['clear-filters'])
 
-const TABLE_MIN_WIDTH = 720
 const $q = useQuasar()
 
 const showEmployees = computed(() => $q.screen.width >= 1280)
 
-const columns = computed(() => {
+// Widths are pixel floors sized to the content; the table scrolls horizontally
+// rather than clipping. The first column absorbs spare width.
+const grid = computed(() => {
   const cols = [
     {
       name: 'department',
       label: 'Department',
       field: 'department',
       align: 'left',
-      width: 21,
+      minWidth: 240,
+      width: 240,
       sortable: true,
     },
   ]
@@ -171,7 +173,8 @@ const columns = computed(() => {
       label: 'Employees',
       field: 'employee_count',
       align: 'right',
-      width: 10,
+      minWidth: 110,
+      width: 110,
       sortable: true,
     })
   }
@@ -182,7 +185,8 @@ const columns = computed(() => {
       label: 'Total due',
       field: 'total_contributions_due',
       align: 'right',
-      width: 15,
+      minWidth: 150,
+      width: 150,
       hint: 'Contributions due from this department this month',
       sortable: true,
     },
@@ -191,7 +195,8 @@ const columns = computed(() => {
       label: 'Deducted',
       field: 'total_deduction',
       align: 'right',
-      width: 14,
+      minWidth: 140,
+      width: 140,
       hint: 'Amount actually withheld through payroll',
       sortable: true,
     },
@@ -200,7 +205,8 @@ const columns = computed(() => {
       label: 'Balance',
       field: 'balance',
       align: 'right',
-      width: 14,
+      minWidth: 130,
+      width: 130,
       hint: 'Still outstanding',
       sortable: true,
     },
@@ -209,7 +215,8 @@ const columns = computed(() => {
       label: 'Collected',
       field: (row) => pctOf(row) ?? -1,
       align: 'left',
-      width: 15,
+      minWidth: 140,
+      width: 140,
       hint: 'Deducted as a share of what was due',
       sortable: true,
     },
@@ -218,13 +225,18 @@ const columns = computed(() => {
       label: 'Status',
       field: 'status',
       align: 'left',
-      width: 12,
+      minWidth: 120,
+      width: 120,
       sortable: true,
     },
   )
 
-  return withFluidColumnWidths(cols)
+  const minWidth = resolveFluidColumns(cols)
+  return { columns: cols, minWidth }
 })
+
+const columns = computed(() => grid.value.columns)
+const tableMinWidth = computed(() => grid.value.minWidth)
 
 const pagination = ref({ rowsPerPage: 0, sortBy: null, descending: false })
 
@@ -281,8 +293,6 @@ const {
   font-weight: 500;
   color: var(--dash-ink);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .is-owed {

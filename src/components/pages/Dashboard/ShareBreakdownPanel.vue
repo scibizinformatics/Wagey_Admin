@@ -10,7 +10,7 @@
     skeleton="table"
     :skeleton-rows="5"
   >
-    <DashTable :columns="columns" :rows="rows" row-key="name" :min-width="300">
+    <DashTable :columns="columns" :rows="rows" row-key="name" :min-width="TABLE_MIN_WIDTH">
       <template #cell-name="{ row, index }">
         <span class="name">
           <span class="dash-swatch" :style="{ background: seriesColor(index) }" />
@@ -82,11 +82,15 @@ const SERIES = [
 ]
 
 const columns = computed(() => [
-  { key: 'name', label: 'Name', flex: 1.5, strong: true },
-  { key: 'employees', label: 'Employees', flex: 0.8, num: true },
-  { key: 'amount', label: props.amountLabel, flex: 1.1, num: true },
-  { key: 'share', label: 'Share', flex: 1 },
+  { key: 'name', label: 'Name', flex: 1.5, strong: true, minWidth: 150 },
+  { key: 'employees', label: 'Employees', flex: 0.8, num: true, minWidth: 75 },
+  { key: 'amount', label: props.amountLabel, flex: 1.1, num: true, minWidth: 110 },
+  { key: 'share', label: 'Share', flex: 1, minWidth: 90 },
 ])
+
+// Sum of the column floors above plus the row's 14px gaps and 20px side padding,
+// so the header and rows share one min-width and scroll horizontally together.
+const TABLE_MIN_WIDTH = 150 + 75 + 110 + 90 + 3 * 14 + 20
 
 function seriesColor(i) {
   return SERIES[i] ?? 'var(--dash-neutral-mark)'
@@ -110,7 +114,5 @@ function fmtCurrency(n) {
 
 .name__text {
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 </style>

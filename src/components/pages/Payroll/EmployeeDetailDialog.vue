@@ -181,7 +181,7 @@ import { useDisbursementApi } from 'src/composables/disbursement/useDisbursement
 import { avatarFor } from 'src/composables/utils/employee'
 import { decimalHoursLabel, formatCurrency } from 'src/composables/utils/format'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
-import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
+import { useStickyTable, resolveFluidColumns } from 'src/composables/useStickyTable'
 import { ABSENT_SHIFTS_TIP, absentDaySpanLabel } from './reviewSummary'
 
 const props = defineProps({
@@ -258,30 +258,69 @@ watch(internalShow, (val) => {
   emit('update:modelValue', val)
 })
 
-const ISSUE_MIN_WIDTH = 360
-const ATT_MIN_WIDTH = 560
-
-const issueColumns = withFluidColumnWidths([
-  { name: 'type', label: 'Type', field: 'type', align: 'left', width: 18 },
+// Widths are pixel floors sized to the content; the tables scroll horizontally
+// rather than clipping. The first column absorbs spare width.
+const issueColumns = [
+  { name: 'type', label: 'Type', field: 'type', align: 'left', minWidth: 140, width: 140 },
   {
     name: 'description',
     label: 'Description',
     field: 'description',
     align: 'left',
-    width: 54,
+    minWidth: 360,
+    width: 360,
     format: (v) => v || '-',
   },
-  { name: 'date', label: 'Date', field: 'date', align: 'left', width: 28 },
-])
+  { name: 'date', label: 'Date', field: 'date', align: 'left', minWidth: 130, width: 130 },
+]
 
-const attendanceColumns = withFluidColumnWidths([
-  { name: 'date', label: 'Date', field: 'date', align: 'left', width: 22, sortable: true },
-  { name: 'hours_worked', label: 'Hours Worked', field: 'hours_worked', align: 'center', width: 16 },
-  { name: 'undertime', label: 'Undertime', field: 'undertime', align: 'center', width: 14 },
-  { name: 'late', label: 'Late', field: 'late', align: 'center', width: 10 },
-  { name: 'overtime', label: 'Overtime', field: 'overtime', align: 'center', width: 14 },
-  { name: 'work_type', label: 'Work Type', field: 'work_type', align: 'left', width: 24 },
-])
+const attendanceColumns = [
+  {
+    name: 'date',
+    label: 'Date',
+    field: 'date',
+    align: 'left',
+    minWidth: 170,
+    width: 170,
+    sortable: true,
+  },
+  {
+    name: 'hours_worked',
+    label: 'Hours Worked',
+    field: 'hours_worked',
+    align: 'center',
+    minWidth: 130,
+    width: 130,
+  },
+  {
+    name: 'undertime',
+    label: 'Undertime',
+    field: 'undertime',
+    align: 'center',
+    minWidth: 120,
+    width: 120,
+  },
+  { name: 'late', label: 'Late', field: 'late', align: 'center', minWidth: 90, width: 90 },
+  {
+    name: 'overtime',
+    label: 'Overtime',
+    field: 'overtime',
+    align: 'center',
+    minWidth: 110,
+    width: 110,
+  },
+  {
+    name: 'work_type',
+    label: 'Work Type',
+    field: 'work_type',
+    align: 'left',
+    minWidth: 180,
+    width: 180,
+  },
+]
+
+const ISSUE_MIN_WIDTH = resolveFluidColumns(issueColumns)
+const ATT_MIN_WIDTH = resolveFluidColumns(attendanceColumns)
 
 const attendancePagination = ref({ page: 1, rowsPerPage: 10, sortBy: null, descending: false })
 

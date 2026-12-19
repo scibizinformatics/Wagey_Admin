@@ -234,9 +234,7 @@ defineEmits(['view', 'assign', 'copy', 'clear-filters', 'status'])
   font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .acc-card__free {
   flex: 1;
@@ -306,15 +304,14 @@ defineEmits(['view', 'assign', 'copy', 'clear-filters', 'status'])
   flex: none;
   font-weight: 600;
   color: var(--dash-ink-2);
-  white-space: nowrap;
 }
 .acc-card__hours--none {
   font-weight: 400;
   color: var(--dash-ink-4);
 }
 .acc-card__when {
-  white-space: nowrap;
   text-align: right;
+  overflow-wrap: anywhere;
 }
 
 /* ── Skeleton ──

@@ -258,9 +258,7 @@ const FILTERED_SUB =
   font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 /* ── Message (payroll transfers) ──
@@ -409,9 +407,7 @@ const FILTERED_SUB =
   align-items: center;
   gap: 5px;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .aud-card__when {
   /* Pinned right even when the byline is absent (the activity feed draws no

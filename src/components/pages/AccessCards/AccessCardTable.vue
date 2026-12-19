@@ -204,8 +204,9 @@
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import AccessCardRowMenu from '@/components/pages/AccessCards/AccessCardRowMenu.vue'
-import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
+import { resolveFluidColumns, useStickyTable } from 'src/composables/useStickyTable'
 import { chipClass, formatUid } from 'src/composables/utils/accessCards'
+import { employeeColumnFloor } from 'src/composables/utils/employeeColumn'
 
 const props = defineProps({
   rows: { type: Array, default: () => [] },
@@ -218,15 +219,52 @@ defineEmits(['view', 'assign', 'copy', 'clear-filters', 'status'])
 // Sorting is the page's job, over the whole roll, so no column declares
 // `sortable` — a header click here would only reorder the rows on screen and
 // quietly answer a narrower question than it appears to.
-const columns = withFluidColumnWidths([
-  { name: 'uid', label: 'Card', field: 'uid', align: 'left', width: 190 },
-  { name: 'holder', label: 'Assigned to', field: 'employeeName', align: 'left', width: 200 },
-  { name: 'status', label: 'Status', field: (row) => row.status.key, align: 'left', width: 150 },
-  { name: 'lastTap', label: 'Last tap', field: 'lastTapMs', align: 'left', width: 160 },
+// Widths are pixel floors sized to the content (UID chip + type, avatar +
+// holder name, status chip + alert icon, last-tap stamp + relative line, hours,
+// row action); the table scrolls horizontally rather than clipping. The first
+// column absorbs spare width.
+const holderFloor = employeeColumnFloor(
+  props.rows.map((row) => row.employeeName || ''),
+  { base: 230, avatar: 28, gap: 10, pad: 24 },
+)
+
+const columns = [
+  { name: 'uid', label: 'Card', field: 'uid', align: 'left', minWidth: 200, width: 200 },
+  {
+    name: 'holder',
+    label: 'Assigned to',
+    field: 'employeeName',
+    align: 'left',
+    minWidth: holderFloor,
+    width: holderFloor,
+  },
+  {
+    name: 'status',
+    label: 'Status',
+    field: (row) => row.status.key,
+    align: 'left',
+    minWidth: 160,
+    width: 160,
+  },
+  {
+    name: 'lastTap',
+    label: 'Last tap',
+    field: 'lastTapMs',
+    align: 'left',
+    minWidth: 170,
+    width: 170,
+  },
   // The hours column's field is the formatted label, not the minute count: it is
   // never sorted, and a sort on a nullable number would put every card we could
   // not read in the same block, which is not an ordering anybody asked for.
-  { name: 'hours', label: 'Total hours', field: 'hoursLabel', align: 'left', width: 130 },
+  {
+    name: 'hours',
+    label: 'Total hours',
+    field: 'hoursLabel',
+    align: 'left',
+    minWidth: 130,
+    width: 130,
+  },
   // The row-menu column. `align` and `width` stay declared here because the
   // `.actions` class in dashboard.scss carries the same intent globally; this is
   // just the same statement at the table that owns it.
@@ -235,12 +273,13 @@ const columns = withFluidColumnWidths([
     label: '',
     field: 'key',
     align: 'right',
-    width: 52,
+    minWidth: 56,
+    width: 56,
     headerClasses: 'text-right',
   },
-])
+]
 
-const tableMinWidth = 950
+const tableMinWidth = resolveFluidColumns(columns)
 
 const {
   scrollEl,
@@ -322,8 +361,6 @@ const {
   font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 /* Italic and dimmed rather than an em dash: a free card is a state somebody can

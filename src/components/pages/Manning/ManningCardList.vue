@@ -178,19 +178,18 @@ function toggle(key) {
 }
 
 .man-card__titles {
+  flex: 1 1 auto;
   min-width: 0;
 }
 
 .man-card__site {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 4px;
   margin: 0;
   font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .man-card__position {
@@ -198,9 +197,7 @@ function toggle(key) {
   font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .man-card__figures {

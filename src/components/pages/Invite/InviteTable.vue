@@ -169,7 +169,7 @@ import { computed } from 'vue'
 import { useQuasar } from 'quasar'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
-import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
+import { resolveFluidColumns, useStickyTable } from 'src/composables/useStickyTable'
 import { chipClass, formatDate, inviteInitials, relativeDay, daysUntil } from './inviteStatus'
 
 const props = defineProps({
@@ -183,19 +183,38 @@ defineEmits(['view', 'copy', 'clear-filters'])
 
 const $q = useQuasar()
 
-const columns = [
-  { name: 'recipient', label: 'Recipient', field: 'email', align: 'left', width: 250 },
-  { name: 'role', label: 'Role', field: '_role', align: 'left', width: 140 },
-  { name: 'code', label: 'Join code', field: 'code', align: 'left', width: 150 },
-  { name: 'state', label: 'Status', field: (row) => row._state.key, align: 'left', width: 130 },
-  { name: 'sent', label: 'Sent', field: 'created_at', align: 'left', width: 140 },
-  { name: 'expires', label: 'Expires', field: 'expires_at', align: 'left', width: 150 },
+// Widths are pixel floors sized to the content (avatar + email + company, role
+// tag, join code chip, status chip, date + relative line, row action); the
+// table scrolls horizontally rather than clipping. The first column absorbs
+// spare width.
+const baseColumns = [
+  { name: 'recipient', label: 'Recipient', field: 'email', align: 'left', minWidth: 280, width: 280 },
+  { name: 'role', label: 'Role', field: '_role', align: 'left', minWidth: 150, width: 150 },
+  { name: 'code', label: 'Join code', field: 'code', align: 'left', minWidth: 160, width: 160 },
+  {
+    name: 'state',
+    label: 'Status',
+    field: (row) => row._state.key,
+    align: 'left',
+    minWidth: 140,
+    width: 140,
+  },
+  { name: 'sent', label: 'Sent', field: 'created_at', align: 'left', minWidth: 150, width: 150 },
+  {
+    name: 'expires',
+    label: 'Expires',
+    field: 'expires_at',
+    align: 'left',
+    minWidth: 150,
+    width: 150,
+  },
   {
     name: 'actions',
     label: '',
     field: 'id',
     align: 'right',
-    width: 52,
+    minWidth: 56,
+    width: 56,
     headerClasses: 'text-right',
   },
 ]
@@ -210,15 +229,16 @@ const columns = [
  */
 const showSent = computed(() => $q.screen.width >= 1280)
 
-const visibleColumns = computed(() =>
-  withFluidColumnWidths(
-    (showSent.value ? columns : columns.filter((col) => col.name !== 'sent')).map((col) => ({
-      ...col,
-    })),
-  ),
-)
+const grid = computed(() => {
+  const cols = (
+    showSent.value ? baseColumns : baseColumns.filter((col) => col.name !== 'sent')
+  ).map((col) => ({ ...col }))
+  const minWidth = resolveFluidColumns(cols)
+  return { columns: cols, minWidth }
+})
 
-const tableMinWidth = 920
+const visibleColumns = computed(() => grid.value.columns)
+const tableMinWidth = computed(() => grid.value.minWidth)
 
 const {
   scrollEl,
@@ -281,8 +301,6 @@ const expiryClass = (row) => {
   font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 /* Company rides under the address instead of holding its own column: it is the
@@ -291,15 +309,12 @@ const expiryClass = (row) => {
 .who__company {
   font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 /* ── Role ── */
 .role-tag {
   display: inline-block;
-  max-width: 150px;
   padding: 2px 8px;
   border-radius: var(--dash-r-sm);
   background: var(--dash-n-50);
@@ -307,8 +322,6 @@ const expiryClass = (row) => {
   font-size: var(--wg-t-2xs);
   font-weight: 500;
   color: var(--dash-ink-2);
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
   vertical-align: middle;
 }
@@ -338,8 +351,6 @@ const expiryClass = (row) => {
   font-size: var(--wg-t-xs);
   letter-spacing: 0.02em;
   color: var(--dash-ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .code__icon {
@@ -390,9 +401,4 @@ const expiryClass = (row) => {
 /* ── Laptop ──
    Cell padding is stepped by `dash-qtable` for every table in the product; the
    dropped column is decided in script, so the skeleton agrees with the table. */
-@media (max-width: 1279px) {
-  .role-tag {
-    max-width: 110px;
-  }
-}
 </style>

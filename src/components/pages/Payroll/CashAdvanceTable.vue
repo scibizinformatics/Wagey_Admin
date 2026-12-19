@@ -7,7 +7,7 @@
       'is-scrolling': scrolling,
       'is-dragging': dragging,
     }"
-    :style="{ '--dash-grid-min': '908px' }"
+    :style="{ '--dash-grid-min': `${tableMinWidth}px` }"
     role="region"
     aria-label="Cash advances table"
     @pointerenter="measurePannable"
@@ -22,9 +22,9 @@
          labels and alignment. -->
     <TableSkeleton
       v-if="loading"
-      :columns="columns"
+      :columns="tableColumns"
       :rows="SKELETON_ROWS"
-      :min-width="908"
+      :min-width="tableMinWidth"
       aria-label="Loading payout groups"
     />
 
@@ -47,7 +47,7 @@
       <StickyTableHead
         :columns="tableColumns"
         :scroll-left="headerScrollLeft"
-        :min-width="908"
+        :min-width="tableMinWidth"
         :sort-by="sort.sortBy"
         :descending="sort.descending"
         @update:sort="$emit('update:sort', $event)"
@@ -203,7 +203,7 @@ import StickyTableHead from 'src/components/common/StickyTableHead.vue'
 import CashAdvanceProgressStepper from 'src/components/pages/CashAdvance/CashAdvanceProgressStepper.vue'
 import { formatCurrency } from 'src/composables/utils/format'
 import { approvalFillWidth } from 'src/composables/utils/cashAdvance'
-import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
+import { resolveFluidColumns, useStickyTable } from 'src/composables/useStickyTable'
 
 const props = defineProps({
   /** `{ id, group, cutoff, status, summary }`, summary from `summariseCashAdvance`. */
@@ -237,6 +237,11 @@ const {
  */
 const SKELETON_ROWS = 10
 
+// Widths are pixel floors sized to the content (the full peso figures, the
+// four-step progress rail with its stage label); the table scrolls horizontally
+// rather than clipping. `resolveFluidColumns` writes the pixel `style` QTable
+// and the detached header both read, and leaves the first column flexible so
+// spare width lands there.
 const columns = [
   {
     name: 'group',
@@ -244,11 +249,8 @@ const columns = [
     field: 'group',
     align: 'left',
     sortable: true,
-    style: 'min-width: 210px',
-    // Quasar reads only `style`, and ignores a width it does not know; the
-    // loading skeleton reads `minWidth`/`width`. Declaring both is what lets the
-    // placeholder line its column edges up with the table that replaces it.
-    minWidth: 210,
+    minWidth: 230,
+    width: 230,
   },
   {
     name: 'advances',
@@ -256,7 +258,7 @@ const columns = [
     field: (row) => row.summary.advanceCount,
     align: 'right',
     sortable: true,
-    style: 'width: 108px',
+    minWidth: 108,
     width: 108,
     headerClasses: 'col-num',
   },
@@ -266,8 +268,8 @@ const columns = [
     field: (row) => row.summary.requested,
     align: 'right',
     sortable: true,
-    style: 'width: 126px',
-    width: 126,
+    minWidth: 140,
+    width: 140,
     headerClasses: 'col-num',
   },
   {
@@ -276,8 +278,8 @@ const columns = [
     field: (row) => row.summary.approved,
     align: 'right',
     sortable: true,
-    style: 'width: 126px',
-    width: 126,
+    minWidth: 140,
+    width: 140,
     headerClasses: 'col-num',
   },
   {
@@ -286,23 +288,22 @@ const columns = [
     field: (row) => row.summary.approvalPct ?? -1,
     align: 'left',
     sortable: true,
-    style: 'width: 138px',
-    width: 138,
+    minWidth: 200,
+    width: 200,
   },
   {
     name: 'progress',
     label: 'Progress',
     field: 'status',
     align: 'left',
-    style: 'width: 156px',
-    width: 156,
+    minWidth: 330,
+    width: 330,
   },
-  { name: 'open', label: '', field: 'open', align: 'right', style: 'width: 44px', width: 44 },
+  { name: 'open', label: '', field: 'open', align: 'right', minWidth: 44, width: 44 },
 ]
 
-const tableColumns = withFluidColumnWidths(
-  columns.map((col) => ({ ...col, width: col.width ?? col.minWidth ?? 1 })),
-)
+const tableColumns = columns
+const tableMinWidth = resolveFluidColumns(tableColumns)
 
 /** Quasar has already been handed a sorted page; re-sorting it would undo that. */
 function passThrough(rows) {
@@ -343,21 +344,19 @@ function onPagination(pagination) {
   line-height: 1.3;
 }
 
+/* The column carries a pixel floor sized to the group name and cutoff (see
+   `resolveFluidColumns`), so these never clip. */
 .ca-id__name {
   font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .ca-id__cutoff {
   font-size: var(--wg-t-xs);
   color: var(--dash-ink-4);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* ── Figures ── */

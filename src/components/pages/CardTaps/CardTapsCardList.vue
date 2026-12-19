@@ -201,17 +201,13 @@ function durationLabel(row) {
   font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .ct-card__meta {
   margin: 1px 0 0;
   font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 /* ── Tap-count button ── */
@@ -266,8 +262,6 @@ function durationLabel(row) {
   font-size: var(--wg-t-xs);
   font-weight: 600;
   color: var(--dash-ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 </style>

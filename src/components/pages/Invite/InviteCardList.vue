@@ -209,17 +209,13 @@ const expiryClass = (row) => {
   font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .inv-card__sub {
   margin: 1px 0 0;
   font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .inv-card__chip {
   flex: none;
@@ -251,9 +247,7 @@ const expiryClass = (row) => {
   font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
   font-variant-numeric: tabular-nums;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .inv-card__rel {
   display: block;
@@ -285,12 +279,11 @@ const expiryClass = (row) => {
   background: var(--dash-n-100);
 }
 .inv-card__code-text {
+  min-width: 0;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: var(--wg-t-xs);
   color: var(--dash-ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .inv-card__sk-avatar {

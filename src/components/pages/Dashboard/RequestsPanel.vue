@@ -78,9 +78,7 @@ const subtitle = computed(() => {
   min-width: 0;
   font-size: var(--wg-t-sm);
   color: var(--dash-ink-2);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .req__count {

@@ -200,8 +200,9 @@
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import RowMenu from '@/components/common/RowMenu.vue'
-import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
+import { resolveFluidColumns, useStickyTable } from 'src/composables/useStickyTable'
 import { chipClass, deviceActionsFor } from 'src/composables/utils/devices'
+import { employeeColumnFloor } from 'src/composables/utils/employeeColumn'
 
 const props = defineProps({
   rows: { type: Array, default: () => [] },
@@ -220,12 +221,49 @@ function ownerName(row) {
 // Sorting is the page's job, over the whole roll, so no column declares
 // `sortable` — a header click here would only reorder the rows on screen and
 // quietly answer a narrower question than it appears to.
-const columns = withFluidColumnWidths([
-  { name: 'employee', label: 'Employee', field: 'employeeName', align: 'left', width: 200 },
-  { name: 'device', label: 'Device', field: 'deviceName', align: 'left', width: 250 },
-  { name: 'status', label: 'Status', field: (row) => row.status.key, align: 'left', width: 220 },
-  { name: 'registered', label: 'Registered', field: 'registeredLabel', align: 'left', width: 165 },
-  { name: 'lastSeen', label: 'Last seen', field: 'lastSeenMs', align: 'left', width: 165 },
+// Widths are pixel floors sized to the content (avatar + name, device name +
+// full UUID + type, status chip + reason, stamps, row action); the table
+// scrolls horizontally rather than clipping. The first column absorbs spare
+// width.
+const employeeFloor = employeeColumnFloor(
+  props.rows.map((row) => ownerName(row)),
+  { base: 230, avatar: 28, gap: 10, pad: 24 },
+)
+
+const columns = [
+  {
+    name: 'employee',
+    label: 'Employee',
+    field: 'employeeName',
+    align: 'left',
+    minWidth: employeeFloor,
+    width: employeeFloor,
+  },
+  { name: 'device', label: 'Device', field: 'deviceName', align: 'left', minWidth: 360, width: 360 },
+  {
+    name: 'status',
+    label: 'Status',
+    field: (row) => row.status.key,
+    align: 'left',
+    minWidth: 250,
+    width: 250,
+  },
+  {
+    name: 'registered',
+    label: 'Registered',
+    field: 'registeredLabel',
+    align: 'left',
+    minWidth: 180,
+    width: 180,
+  },
+  {
+    name: 'lastSeen',
+    label: 'Last seen',
+    field: 'lastSeenMs',
+    align: 'left',
+    minWidth: 180,
+    width: 180,
+  },
   // The row-menu column. `align` and `width` stay declared here because the
   // `.actions` class in dashboard.scss carries the same intent globally; this is
   // just the same statement at the table that owns it.
@@ -234,12 +272,13 @@ const columns = withFluidColumnWidths([
     label: '',
     field: 'key',
     align: 'right',
-    width: 52,
+    minWidth: 56,
+    width: 56,
     headerClasses: 'text-right',
   },
-])
+]
 
-const tableMinWidth = 920
+const tableMinWidth = resolveFluidColumns(columns)
 
 const {
   scrollEl,
@@ -286,8 +325,6 @@ const {
   font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -302,8 +339,6 @@ const {
   font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .uuid {
@@ -328,9 +363,6 @@ const {
   font-size: var(--wg-t-2xs);
   letter-spacing: 0.01em;
   color: var(--dash-ink-3);
-  max-width: 210px;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .uuid__icon {

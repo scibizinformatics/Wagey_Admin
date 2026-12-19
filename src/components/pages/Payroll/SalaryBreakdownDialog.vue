@@ -255,10 +255,7 @@ import { decimalHoursLabel } from 'src/composables/utils/format'
 import { extractErrorMessage } from 'src/composables/utils/http'
 import { avatarFor } from 'src/composables/utils/employee'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
-import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
-
-const DAY_MIN_WIDTH = 620
-const ISSUE_MIN_WIDTH = 360
+import { useStickyTable, resolveFluidColumns } from 'src/composables/useStickyTable'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -361,41 +358,49 @@ const moneyColumn = (name, label, width) => ({
   label,
   field: name,
   align: 'right',
+  minWidth: width,
   width,
   classes: 'day__amount',
   format: money,
 })
 
-const dayColumns = withFluidColumnWidths([
-  { name: 'date', label: 'Day', field: 'date', align: 'left', width: 25 },
+// Widths are pixel floors sized to the content; the tables scroll horizontally
+// rather than clipping. The first column absorbs spare width.
+const dayColumns = [
+  { name: 'date', label: 'Day', field: 'date', align: 'left', minWidth: 130, width: 130 },
   {
     name: 'hours',
     label: 'Hours',
     field: 'hours',
     align: 'right',
-    width: 13,
+    minWidth: 110,
+    width: 110,
     classes: 'day__amount',
     format: hours,
   },
-  moneyColumn('gross', 'Gross', 13),
-  moneyColumn('ot', 'OT', 9),
-  moneyColumn('nd', 'Night diff', 12),
-  moneyColumn('undertime', 'Undertime', 14),
-  moneyColumn('net', 'Net', 14),
-])
+  moneyColumn('gross', 'Gross', 130),
+  moneyColumn('ot', 'OT', 100),
+  moneyColumn('nd', 'Night diff', 130),
+  moneyColumn('undertime', 'Undertime', 130),
+  moneyColumn('net', 'Net', 130),
+]
 
-const issueColumns = withFluidColumnWidths([
-  { name: 'type', label: 'Type', field: 'type', align: 'left', width: 18 },
+const issueColumns = [
+  { name: 'type', label: 'Type', field: 'type', align: 'left', minWidth: 140, width: 140 },
   {
     name: 'description',
     label: 'Description',
     field: 'description',
     align: 'left',
-    width: 54,
+    minWidth: 360,
+    width: 360,
     format: (v) => v || '-',
   },
-  { name: 'date', label: 'Date', field: 'date', align: 'left', width: 28 },
-])
+  { name: 'date', label: 'Date', field: 'date', align: 'left', minWidth: 130, width: 130 },
+]
+
+const DAY_MIN_WIDTH = resolveFluidColumns(dayColumns)
+const ISSUE_MIN_WIDTH = resolveFluidColumns(issueColumns)
 
 const {
   scrollEl: dayScrollEl,

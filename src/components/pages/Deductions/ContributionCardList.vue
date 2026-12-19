@@ -236,18 +236,14 @@ function chipClass(tone) {
   font-weight: 600;
   letter-spacing: -0.008em;
   color: var(--dash-ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .card__sub {
   margin: 2px 0 0;
   font-size: var(--wg-t-xs);
   color: var(--dash-ink-4);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .card__chip {
@@ -315,9 +311,7 @@ function chipClass(tone) {
   font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink-2);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .metric__value--strong {
   font-weight: 600;

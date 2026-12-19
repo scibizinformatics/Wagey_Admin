@@ -227,15 +227,11 @@ defineEmits(['edit', 'delete', 'clear-filters'])
 }
 
 .ann-card__message {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
   margin: 0;
   font-size: var(--wg-t-xs);
   line-height: 1.5;
   color: var(--dash-ink-3);
+  overflow-wrap: anywhere;
 }
 
 /* ── Facts ── */
@@ -262,16 +258,13 @@ defineEmits(['edit', 'delete', 'clear-filters'])
   font-size: var(--wg-t-xs);
   color: var(--dash-ink-2);
   font-variant-numeric: tabular-nums;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .ann-card__rel {
   display: block;
   font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 /* ── Actions ── */

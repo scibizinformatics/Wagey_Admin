@@ -248,7 +248,7 @@ const formatted = computed(() => formatTime(props.time, props.timezone, props.ti
 .punch__source {
   font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .punch__source.src--qr {
   color: #6941c6;

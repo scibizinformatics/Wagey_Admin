@@ -146,12 +146,13 @@ function onView() {
     0 0 0 4px var(--dash-accent-ring);
 }
 
+/* The reason reads in full on one line; the table's Dispute column floor is
+   sized to the longest description and the grid scrolls horizontally instead
+   of clipping it. */
 .dispute__reason {
   font-size: var(--wg-t-sm);
   color: var(--dash-ink-2);
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  flex: 0 0 auto;
   white-space: nowrap;
 }
 

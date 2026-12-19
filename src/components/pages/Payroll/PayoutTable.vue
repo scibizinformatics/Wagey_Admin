@@ -138,7 +138,7 @@ import TableSkeleton from 'src/components/common/TableSkeleton.vue'
 import StickyTableHead from 'src/components/common/StickyTableHead.vue'
 import PayoutProgressStepper from 'src/components/pages/Payroll/PayoutProgressStepper.vue'
 import { isPayrollPausedByStatus } from 'src/composables/utils/payoutProgress'
-import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
+import { resolveFluidColumns, useStickyTable } from 'src/composables/useStickyTable'
 
 const props = defineProps({
   rows: { type: Array, default: () => [] },
@@ -147,9 +147,9 @@ const props = defineProps({
 
 defineEmits(['view'])
 
-const tableMinWidth = 760
-
 const {
+
+
   scrollEl,
   dragging,
   scrolling,
@@ -201,6 +201,11 @@ function rowLabel(row) {
 // a caller-supplied column set would have moved the headers while the cells
 // stayed put — a prop that appears to work and does not. The single consumer
 // never passed it.
+// Widths are pixel floors sized to the content (the full peso amount, the
+// five-step progress rail with its stage labels); the table scrolls
+// horizontally rather than clipping. `resolveFluidColumns` writes the pixel
+// `style` QTable and the detached header both read, and leaves the first
+// column flexible so spare width lands there.
 const columns = [
   {
     name: 'group',
@@ -208,11 +213,8 @@ const columns = [
     field: 'group',
     align: 'left',
     sortable: true,
-    style: 'min-width: 200px',
-    // Quasar reads only `style`, and ignores a width it does not know; the
-    // loading skeleton reads `minWidth`/`width`. Declaring both is what lets the
-    // placeholder line its column edges up with the table that replaces it.
-    minWidth: 200,
+    minWidth: 230,
+    width: 230,
   },
   {
     name: 'method',
@@ -220,8 +222,8 @@ const columns = [
     field: 'method',
     align: 'left',
     sortable: true,
-    style: 'width: 132px',
-    width: 132,
+    minWidth: 150,
+    width: 150,
   },
   {
     name: 'employees',
@@ -229,7 +231,7 @@ const columns = [
     field: 'employees',
     align: 'right',
     sortable: true,
-    style: 'width: 100px',
+    minWidth: 100,
     width: 100,
     headerClasses: 'col-num text-right',
   },
@@ -239,8 +241,8 @@ const columns = [
     field: 'netAmount',
     align: 'right',
     sortable: true,
-    style: 'width: 132px',
-    width: 132,
+    minWidth: 150,
+    width: 150,
     headerClasses: 'col-num text-right',
   },
   {
@@ -248,15 +250,14 @@ const columns = [
     label: 'Progress',
     field: 'status',
     align: 'left',
-    style: 'width: 156px',
-    width: 156,
+    minWidth: 360,
+    width: 360,
   },
-  { name: 'open', label: '', field: 'open', align: 'right', style: 'width: 40px', width: 40 },
+  { name: 'open', label: '', field: 'open', align: 'right', minWidth: 40, width: 40 },
 ]
 
-const tableColumns = withFluidColumnWidths(
-  columns.map((col) => ({ ...col, width: col.width ?? col.minWidth ?? 1 })),
-)
+const tableColumns = columns
+const tableMinWidth = resolveFluidColumns(tableColumns)
 
 const METHOD_ICONS = {
   cash: 'o_payments',
@@ -304,21 +305,19 @@ function formatPeso(value) {
   line-height: 1.3;
 }
 
+/* The column carries a pixel floor sized to the group name and cutoff (see
+   `resolveFluidColumns`), so these never clip. */
 .run__name {
   font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .run__cutoff {
   font-size: var(--wg-t-xs);
   color: var(--dash-ink-4);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* ── Method ── */

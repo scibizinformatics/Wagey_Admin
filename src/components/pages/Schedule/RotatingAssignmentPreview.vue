@@ -343,9 +343,7 @@ function notesFor(employee) {
 }
 .rot-employee__name {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   font-size: var(--wg-t-xs);
   color: var(--dash-ink);
 }

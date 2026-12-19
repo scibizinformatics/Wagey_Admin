@@ -21,7 +21,7 @@
       :min-width="tableMinWidth"
     >
       <template #leading>
-        <th class="dash-sticky-table__th" :style="{ width: `${SELECT_WIDTH}px` }">
+        <th class="dash-sticky-table__th emp-table__select-th" :style="{ width: `${SELECT_WIDTH}px` }">
           <q-checkbox
             :model-value="allSelected"
             :indeterminate="someSelected"
@@ -259,6 +259,7 @@ import {
   rankLeaveTypesByUse,
   getAvatarColor,
 } from '@/composables/utils/employee'
+import { employeeColumnFloor } from '@/composables/utils/employeeColumn'
 import {
   employmentStatusCategoryOf,
   employmentStatusChipClass,
@@ -358,12 +359,11 @@ const allSelected = computed(
 )
 const someSelected = computed(() => !allSelected.value && props.selected.length > 0)
 
-// Column minimums, tightened so the table fits its narrowest supported
-// viewport at one leave column while still giving every column its floor when
-// wider viewports show two or three. The grid floor is the sum of those
-// minimums plus the checkbox column, converted to matching body/header
-// percentage widths so the detached sticky strip stays aligned over the QTable
-// cells at every panel width.
+// Column floors sized to their content and summed for the grid floor; the grid
+// scrolls horizontally below that sum instead of squeezing or clipping cells.
+// `resolveFluidColumns` gives the Employee column the spare width and converts
+// the floors to matching body/header widths so the detached sticky strip stays
+// aligned over the QTable cells at every panel width.
 const grid = computed(() => {
   const columns = [
     {
@@ -371,7 +371,23 @@ const grid = computed(() => {
       label: 'Employee',
       field: (row) => getFullName(row),
       align: 'left',
-      minWidth: 200,
+      // Avatar + a name with its role on one line, or the email beneath it,
+      // whichever is longer; both are shown in full. The floor is measured
+      // from the current roster so a long name widens its column instead of
+      // spilling into the status chip next door.
+      minWidth: employeeColumnFloor(
+        props.employees.map((row) => getFullName(row)),
+        {
+          base: 300,
+          strong: true,
+          avatar: 34,
+          gap: 11,
+          pad: 24,
+          extra: props.employees.map((row) => getRole(row)),
+          extraWidth: 17, // 8px rule + 8px gap before the role
+          line: props.employees.map((row) => getEmail(row)),
+        },
+      ),
     },
     {
       name: 'status',
@@ -385,7 +401,7 @@ const grid = computed(() => {
       label: lt.name || 'Leave',
       field: (row) => getLeaveBalanceForType(row, lt.id),
       align: 'right',
-      minWidth: 88,
+      minWidth: 112,
     })),
     {
       name: 'ctoBalance',
@@ -462,6 +478,15 @@ const {
   text-align: center;
 }
 
+/* The select column is 44px wide; QCheckbox is 30px, and the default 12px th
+   padding would leave only 20px for it and overflow the checkbox into the next
+   heading. Tighten the leading header cell so the checkbox sits inside its own
+   column, matching the body cell which already has less padding. */
+.emp-table__select-th {
+  padding-left: 7px;
+  padding-right: 7px;
+}
+
 /* ── Identity cell ── */
 .who {
   display: flex;
@@ -503,8 +528,6 @@ const {
   text-align: left;
   cursor: pointer;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   transition: color var(--dash-fast) var(--dash-ease);
 }
 .who__name:hover {
@@ -520,7 +543,8 @@ const {
     0 0 0 4px var(--dash-accent-ring);
 }
 
-/* Role reads as metadata on the name, not as a second value competing with it. */
+/* Role reads as metadata on the name, not as a second value competing with it,
+   and is never clamped — the Employee column floor has room for name + role. */
 .who__role {
   flex-shrink: 0;
   font-size: var(--wg-t-2xs);
@@ -528,9 +552,6 @@ const {
   padding-left: 8px;
   border-left: 1px solid var(--dash-line);
   white-space: nowrap;
-  max-width: 110px;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .who__email {
@@ -539,8 +560,6 @@ const {
   color: var(--dash-ink-4);
   text-decoration: none;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .who__email:hover {
   color: var(--dash-accent);
@@ -559,9 +578,10 @@ const {
   background: var(--dash-n-100);
 }
 
-/* Laptop (1025–1279) runs the table at its tightest: one leave column, less cell
-   padding, and a shorter role clamp. At 1024px and below the card list takes over, so
-   nothing here has to survive narrower than this. */
+/* Laptop (1025–1279) runs the table at its tightest: one leave column and less
+   cell padding, with the grid scrolling horizontally when the floors exceed the
+   panel. At 1024px and below the card list takes over, so nothing here has to
+   survive narrower than this. */
 @media (max-width: 1279px) {
   .emp-table-wrap {
     padding: 0 2px;
@@ -573,7 +593,6 @@ const {
     gap: 9px;
   }
   .who__role {
-    max-width: 84px;
     padding-left: 7px;
   }
 }

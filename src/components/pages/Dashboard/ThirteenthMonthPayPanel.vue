@@ -12,7 +12,7 @@
     :skeleton-rows="6"
   >
     <div class="thirteenth">
-      <DashTable class="thirteenth__table" :columns="columns" :rows="data.monthly" row-key="month" :min-width="300">
+      <DashTable class="thirteenth__table" :columns="columns" :rows="data.monthly" row-key="month" :min-width="TABLE_MIN_WIDTH">
         <template #cell-basic_pay="{ row }">{{ fmtCurrency(row.basic_pay) }}</template>
         <template #cell-accrued="{ row }">{{ fmtCurrency(row.accrued) }}</template>
       </DashTable>
@@ -60,10 +60,14 @@ const props = defineProps({
 })
 
 const columns = [
-  { key: 'label', label: 'Month', flex: 1, strong: true },
-  { key: 'basic_pay', label: 'Basic pay', flex: 1.1, num: true },
-  { key: 'accrued', label: 'Accrued (1/12)', flex: 1.1, num: true },
+  { key: 'label', label: 'Month', flex: 1, strong: true, minWidth: 96 },
+  { key: 'basic_pay', label: 'Basic pay', flex: 1.1, num: true, minWidth: 90 },
+  { key: 'accrued', label: 'Accrued (1/12)', flex: 1.1, num: true, minWidth: 100 },
 ]
+
+// Sum of the column floors above plus the row's 14px gaps and 20px side padding,
+// so the header and rows share one min-width and scroll horizontally together.
+const TABLE_MIN_WIDTH = 96 + 90 + 100 + 2 * 14 + 20
 
 const hasData = computed(
   () => Array.isArray(props.data?.monthly) && props.data.monthly.length > 0,

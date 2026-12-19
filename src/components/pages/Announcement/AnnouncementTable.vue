@@ -215,7 +215,7 @@ import { useQuasar } from 'quasar'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import RowMenu from '@/components/common/RowMenu.vue'
-import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
+import { resolveFluidColumns, useStickyTable } from 'src/composables/useStickyTable'
 import { chipClass, windowLabel, windowNote } from './announcementStatus'
 
 const props = defineProps({
@@ -232,25 +232,45 @@ const rowActions = [
   { key: 'delete', label: 'Delete', icon: 'o_delete', tone: 'danger', separatorBefore: true },
 ]
 
-const columns = [
-  { name: 'announcement', label: 'Announcement', field: 'title', align: 'left', width: 340 },
-  { name: 'type', label: 'Type', field: 'announcement_type', align: 'left', width: 120 },
-  { name: 'audience', label: 'Audience', field: 'target_everyone', align: 'left', width: 190 },
-  { name: 'window', label: 'Schedule', field: 'start_at', align: 'left', width: 190 },
+// Widths are pixel floors sized to the content (title + message, type tag,
+// audience names, schedule range, file name, status chip, row menu); the table
+// scrolls horizontally rather than clipping. The first column absorbs spare
+// width.
+const baseColumns = [
+  {
+    name: 'announcement',
+    label: 'Announcement',
+    field: 'title',
+    align: 'left',
+    minWidth: 360,
+    width: 360,
+  },
+  { name: 'type', label: 'Type', field: 'announcement_type', align: 'left', minWidth: 140, width: 140 },
+  {
+    name: 'audience',
+    label: 'Audience',
+    field: 'target_everyone',
+    align: 'left',
+    minWidth: 240,
+    width: 240,
+  },
+  { name: 'window', label: 'Schedule', field: 'start_at', align: 'left', minWidth: 230, width: 230 },
   {
     name: 'files',
     label: 'Files',
     field: (row) => row._files?.length ?? 0,
     align: 'left',
-    width: 150,
+    minWidth: 200,
+    width: 200,
   },
-  { name: 'state', label: 'Status', field: (row) => row._state.key, align: 'left', width: 110 },
+  { name: 'state', label: 'Status', field: (row) => row._state.key, align: 'left', minWidth: 120, width: 120 },
   {
     name: 'actions',
     label: '',
     field: 'id',
     align: 'right',
-    width: 52,
+    minWidth: 64,
+    width: 64,
     headerClasses: 'text-right',
   },
 ]
@@ -265,15 +285,16 @@ const $q = useQuasar()
  */
 const showType = computed(() => $q.screen.width >= 1280)
 
-const visibleColumns = computed(() =>
-  withFluidColumnWidths(
-    (showType.value ? columns : columns.filter((col) => col.name !== 'type')).map((col) => ({
-      ...col,
-    })),
-  ),
-)
+const grid = computed(() => {
+  const cols = (
+    showType.value ? baseColumns : baseColumns.filter((col) => col.name !== 'type')
+  ).map((col) => ({ ...col }))
+  const minWidth = resolveFluidColumns(cols)
+  return { columns: cols, minWidth }
+})
 
-const tableMinWidth = 900
+const visibleColumns = computed(() => grid.value.columns)
+const tableMinWidth = computed(() => grid.value.minWidth)
 
 const {
   scrollEl,
@@ -318,16 +339,8 @@ const noteClass = (row) => {
   color: var(--dash-ink);
   line-height: 1.35;
 }
-/* Two lines, clamped. A one-line clamp cut most messages mid-clause; three made
-   row heights vary too much to scan down the status column. */
 .subject__message {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
   margin: 2px 0 0;
-  max-width: 420px;
   font-size: var(--wg-t-xs);
   line-height: 1.45;
   color: var(--dash-ink-3);
@@ -376,11 +389,8 @@ const noteClass = (row) => {
 }
 .audience__names {
   margin-top: 1px;
-  max-width: 190px;
   font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -412,17 +422,12 @@ const noteClass = (row) => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-width: 0;
-  max-width: 190px;
 }
 .files__clip {
   flex: none;
   color: var(--dash-ink-4);
 }
 .files__link {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--dash-accent);
   text-decoration: none;
@@ -465,15 +470,4 @@ const noteClass = (row) => {
 /* ── Laptop ──
    Cell padding is stepped by `dash-qtable` for every table in the product; the
    dropped column is decided in script so the skeleton agrees with the table. */
-@media (max-width: 1279px) {
-  .subject__message {
-    max-width: 300px;
-  }
-  .audience__names {
-    max-width: 150px;
-  }
-  .files {
-    max-width: 140px;
-  }
-}
 </style>

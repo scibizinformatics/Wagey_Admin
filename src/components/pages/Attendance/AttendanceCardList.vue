@@ -285,15 +285,14 @@ const hasDuration = (row) => attendanceDurationOf(row) != null
   font-weight: 600;
   letter-spacing: -0.008em;
   color: var(--dash-ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .card__meta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 2px 6px;
   min-width: 0;
   margin: 1px 0 0;
   font-size: var(--wg-t-xs);
@@ -307,9 +306,7 @@ const hasDuration = (row) => attendanceDurationOf(row) != null
 }
 
 .card__meta-shift {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .card__work-type {

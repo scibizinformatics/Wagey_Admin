@@ -15,7 +15,7 @@
       'is-scrolling': scrolling,
       'is-dragging': dragging,
     }"
-    :style="{ '--dash-grid-min': `${TABLE_MIN_WIDTH}px` }"
+    :style="{ '--dash-grid-min': `${tableMinWidth}px` }"
     role="region"
     aria-label="Annual contributions"
     @pointerenter="measurePannable"
@@ -28,7 +28,7 @@
     <StickyTableHead
       :columns="columns"
       :scroll-left="headerScrollLeft"
-      :min-width="TABLE_MIN_WIDTH"
+      :min-width="tableMinWidth"
       :sort-by="pagination.sortBy || ''"
       :descending="pagination.descending"
       @update:sort="onSort"
@@ -125,23 +125,24 @@ import {
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import ContributionRateBar from '@/components/pages/Deductions/ContributionRateBar.vue'
 import ContributionTableSkeleton from '@/components/pages/Deductions/ContributionTableSkeleton.vue'
-import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
+import { resolveFluidColumns, useStickyTable } from 'src/composables/useStickyTable'
 
 const props = defineProps({
   rows: { type: Array, default: () => [] },
   loading: { type: Boolean, default: false },
 })
 
-const TABLE_MIN_WIDTH = 720
 const $q = useQuasar()
 
 const showEmployees = computed(() => $q.screen.width >= 1440)
 const showTotalDue = computed(() => $q.screen.width >= 1440)
 const showCases = computed(() => $q.screen.width >= 1280)
 
-const columns = computed(() => {
+// Widths are pixel floors sized to the content; the table scrolls horizontally
+// rather than clipping. The first column absorbs spare width.
+const grid = computed(() => {
   const cols = [
-    { name: 'month', label: 'Month', field: 'month', align: 'left', width: 14 },
+    { name: 'month', label: 'Month', field: 'month', align: 'left', minWidth: 150, width: 150 },
   ]
 
   if (showEmployees.value) {
@@ -150,7 +151,8 @@ const columns = computed(() => {
       label: 'Employees',
       field: 'employees',
       align: 'right',
-      width: 11,
+      minWidth: 110,
+      width: 110,
       sortable: true,
     })
   }
@@ -161,7 +163,8 @@ const columns = computed(() => {
       label: 'Total due',
       field: 'total_contributions_due',
       align: 'right',
-      width: 14,
+      minWidth: 150,
+      width: 150,
       hint: 'Employer and employee share combined',
       sortable: true,
     })
@@ -173,7 +176,8 @@ const columns = computed(() => {
       label: 'Employee share',
       field: 'total_contribution_due_employee_share',
       align: 'right',
-      width: 15,
+      minWidth: 150,
+      width: 150,
       hint: 'The employee’s share of what was due this month',
       sortable: true,
     },
@@ -182,7 +186,8 @@ const columns = computed(() => {
       label: 'Deducted',
       field: 'total_deduction_employee_share',
       align: 'right',
-      width: 15,
+      minWidth: 140,
+      width: 140,
       hint: 'Employee share actually withheld through payroll',
       sortable: true,
     },
@@ -191,7 +196,8 @@ const columns = computed(() => {
       label: 'Undeducted',
       field: 'undeducted_balance_employee_share',
       align: 'right',
-      width: 15,
+      minWidth: 150,
+      width: 150,
       hint: 'Employee share still outstanding',
       sortable: true,
     },
@@ -200,7 +206,8 @@ const columns = computed(() => {
       label: 'Collected',
       field: (row) => collectedPct(deductedOf(row), dueOf(row)) ?? -1,
       align: 'left',
-      width: 15,
+      minWidth: 140,
+      width: 140,
       hint: 'Deducted as a share of the employee share due',
       sortable: true,
     },
@@ -212,14 +219,19 @@ const columns = computed(() => {
       label: 'Cases',
       field: 'no_of_payroll_deduction_cases',
       align: 'right',
-      width: 10,
+      minWidth: 90,
+      width: 90,
       hint: 'Payroll runs that carried a deduction',
       sortable: true,
     })
   }
 
-  return withFluidColumnWidths(cols)
+  const minWidth = resolveFluidColumns(cols)
+  return { columns: cols, minWidth }
 })
+
+const columns = computed(() => grid.value.columns)
+const tableMinWidth = computed(() => grid.value.minWidth)
 
 const pagination = ref({ rowsPerPage: 0, sortBy: null, descending: false })
 
