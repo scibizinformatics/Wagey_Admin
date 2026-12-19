@@ -123,12 +123,16 @@
           <span v-if="source.rowLayout === 'activity' && row.moduleLabel" class="aud-card__module">
             {{ row.moduleLabel }}
           </span>
-          <p class="aud-card__message-text">{{ row.message || '—' }}</p>
+          <p class="aud-card__message-text" :title="row.message || undefined">
+            {{ row.message || '—' }}
+          </p>
         </div>
 
         <!-- The move leads the card body: on a phone it is the one line worth
-             reading first, and the two people are context for it. -->
-        <div v-else class="aud-card__move">
+             reading first, and the two people are context for it. The card has
+             the vertical room to wrap the whole value; the title still carries
+             it for quick reading on a small screen. -->
+        <div v-else class="aud-card__move" :title="moveTitle(row)">
           <span v-if="row.previousValue" class="move__from">{{ row.previousValue }}</span>
           <q-icon
             v-if="row.previousValue && row.newValue"
@@ -202,6 +206,12 @@ const shownSub = computed(() => props.emptySub || props.source.emptySub)
 
 /** The move cell's "nothing here" wording, per source — see `auditSources.js`. */
 const moveNoneLabel = computed(() => props.source.moveNoneLabel)
+
+/** The full move, for the card body's hover title. */
+function moveTitle(row) {
+  if (row.previousValue && row.newValue) return `${row.previousValue} → ${row.newValue}`
+  return row.newValue || row.previousValue || ''
+}
 
 /** Describes what the reader did, and none of it is source-specific. */
 const FILTERED_SUB =
