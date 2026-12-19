@@ -1,33 +1,34 @@
 /**
  * Attendance audit-log rows, as the audit page reads them.
  *
- * `GET /audit/attendance/history/{company_id}/` answers one entry per action
- * taken on an attendance record:
+ * `GET /audit/attendance/history/{company_id}/` answers the newer audit-log
+ * family with one `AttendanceAuditLog` entry per action taken on an attendance
+ * record:
  *
  *   { id, attendance, attendance_uuid, company, employee_id, employee_name,
  *     action, action_display, reason, reason_display, details, ip_address,
  *     shift_start_time, shift_end_time, actual_time_in, actual_time_out,
  *     updater_name, updated_at, created_at }
  *
- * ── This is the newer audit-log family, and it is not the shift payload ───────
+ * ── This is the audit-log family, and it is not the shift payload ─────────────
  * There is no before/after pair and no `shift_date`. The entry classifies
  * itself — `action` is CREATE / UPDATE / DELETE / REJECTED / SYSTEM_ERROR — and
  * says why through `reason` / `reason_display`. So the row is built from the
- * shared shape in `auditRows.js` with three readers replaced: the change comes
- * from `action`, the recorded stamp from `created_at`, and the key from the
- * real `id` this payload carries. Everything else about the row — the person,
- * the stamp's day and time split, the sort keys, the avatar — is the shared
- * reading.
+ * shared shape in `auditRows.js` with the readers that differ replaced: the
+ * change comes from `action`, the recorded stamp from `created_at` and the key
+ * from the real `id` this payload carries. Everything else about the row — the
+ * person, the stamp's day and time split, the sort keys, the avatar — is the
+ * shared reading.
  *
  * ── The two stamps are different shapes and must stay that way ───────────────
  *   - `created_at` is a true instant (ISO with a zone), so it is printed through
  *     `formatDateTime()`, which renders it in the reader's own timezone and
  *     returns an unparseable value verbatim rather than blanking it. Its local
  *     day is what the page's date span filters on.
- *   - `updated_at` arrives already formatted for display, like its siblings on
- *     the other two endpoints. It is not read here: an audit entry is immutable,
- *     so `created_at` is the honest stamp and re-parsing a display string to get
- *     at the same moment would only add a timezone question.
+ *   - `updated_at` arrives already formatted for display. It is not read here:
+ *     an audit entry is immutable, so `created_at` is the honest stamp and
+ *     re-parsing a display string to get at the same moment would only add a
+ *     timezone question.
  *
  * ── Times are wall-clock, not instants ───────────────────────────────────────
  * `shift_start_time` / `shift_end_time` are `format: time` and `actual_time_in`
@@ -254,8 +255,9 @@ function comparable(value) {
     .trim()
 }
 
-// The leading calendar day of a `Date:` value, if it carries one.
-const ISO_DAY = /^(\d{4}-\d{2}-\d{2})/
+// The leading calendar day of a `Date:` value, if it carries one: a bare
+// `YYYY-MM-DD`, or the first ten characters of an ISO timestamp.
+const ISO_DAY = /^(\d{4}-\d{2}-\d{2})(?=$|[T\s])/
 
 function leadingIsoDay(value) {
   const match = text(value).match(ISO_DAY)
