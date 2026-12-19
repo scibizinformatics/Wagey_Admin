@@ -26,14 +26,7 @@
       </q-card-section>
 
       <!-- Tabs -->
-      <q-tabs
-        v-model="tab"
-        dense
-        align="left"
-        class="view-tabs"
-        indicator-color="white"
-        active-color="white"
-      >
+      <q-tabs v-model="tab" dense align="left" class="view-tabs">
         <q-tab name="user" label="User info" />
         <q-tab name="personal" label="Personal" />
         <q-tab name="employment" label="Employment" />
@@ -235,25 +228,28 @@ const close = () => emit('update:modelValue', false)
    sits under the navy header, the avatar fallback, and the read-only fact grid
    its three tabs are built from. */
 
-/* A tab strip directly under the header continues the navy rather than starting
-   a new surface, so the head reads as one block down to the first fact. */
+/* The shared modal chrome puts the head and body on one surface under a
+   hairline, so the tab strip stays on that same surface too. Its active tab is
+   marked by brand ink and the hairline indicator; every colour is a token so
+   both themes follow. */
 .view-tabs {
-  background: var(--dash-brand);
+  background: var(--dash-surface);
+  border-bottom: 1px solid var(--dash-line);
   padding: 0 18px;
   font-size: var(--wg-t-sm);
   flex: none;
 }
 .view-tabs :deep(.q-tab) {
-  color: rgba(255, 255, 255, 0.66);
+  color: var(--dash-ink-3);
   text-transform: none;
   font-weight: 500;
   min-height: 40px;
 }
 .view-tabs :deep(.q-tab--active) {
-  color: #ffffff;
+  color: var(--dash-brand-ink);
 }
 .view-tabs :deep(.q-tab__indicator) {
-  background: #ffffff;
+  background: var(--dash-brand-ink);
 }
 
 /* Shown only when the employee has no photo. */
