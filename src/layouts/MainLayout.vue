@@ -372,9 +372,9 @@
       show-if-above
       side="left"
       class="app-nav floating-drawer"
-      :width="268"
+      :width="RAIL_WIDTH"
       :mini="isCollapsed"
-      :mini-width="104"
+      :mini-width="RAIL_MINI_WIDTH"
       :breakpoint="1023.98"
     >
       <div class="app-nav__brand" :class="{ 'app-nav__brand--mini': isCollapsed }">
@@ -939,10 +939,22 @@ const issueAriaLabel = computed(() => {
 // than merely disabled.
 const canCollapse = useIsTablet()
 
+// ─── Rail geometry ───────────────────────────────────────────────────────────
+// Single source for the aside width, the collapsed width and the 16px inset
+// the floating card sits inside: the `q-drawer` `:width` / `:mini-width`
+// props, the collapse handle's `railEdge` below and the derived card span.
+// Quasar writes the same drawer width into the header and page container
+// offsets, so these constants stretch both in step with the rail.
+const RAIL_WIDTH = 224
+const RAIL_MINI_WIDTH = 96
+const RAIL_INSET = 16
+
 // The collapse handle straddles the floating card's right edge, not the drawer
-// root's: the card is inset 16px by its margin, so 104px mini = 16 + 72 card +
-// 16 gap and 268px full = 16 + 236 card + 16 gap.
-const railEdge = computed(() => (isCollapsed.value ? 88 : 252))
+// root's: the card is inset 16px by its margin, so 96px mini = 16 + 64 card +
+// 16 gap and 224px full = 16 + 192 card + 16 gap.
+const railEdge = computed(
+  () => (isCollapsed.value ? RAIL_MINI_WIDTH : RAIL_WIDTH) - RAIL_INSET,
+)
 
 // The content card is the only scrollport in the shell. Reset it once the
 // leaving page has unmounted (after-leave, not a route watcher: resetting while
@@ -1410,10 +1422,9 @@ onUnmounted(() => {
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  border-radius: var(--shell-panel-radius);
-  background: var(--shell-panel-bg);
-  border: 1px solid var(--shell-panel-border);
-  box-shadow: var(--shell-panel-shadow);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
   /* Sticky strips inside the card pin to the card's own top edge, not the app
      header's, and page cards step down from the panel surface to the slightly
      tinted inner-card surface with a thin border and no elevation. Dialogs and

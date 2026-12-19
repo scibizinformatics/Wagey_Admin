@@ -15,8 +15,8 @@
 defineProps({
   fullHeight: { type: Boolean, default: false },
   flexColumn: { type: Boolean, default: false },
-  // Drops the centred max-width cap. For data-dense pages whose wide tables
-  // would otherwise be cut off inside the `--dash-page-max` column.
+  // Kept for backwards compatibility with existing page templates; the
+  // container is now full-width for every page, so the prop is a no-op.
   fluid: { type: Boolean, default: false },
 })
 </script>
@@ -33,14 +33,11 @@ defineProps({
   height: 100vh;
   overflow: hidden;
 }
-/* The cap itself is `--dash-page-max` in css/dashboard.scss, which steps up at
-   1440 / 1920 / 2400px so a 4K screen is not mostly bare canvas. It is a token
-   rather than a literal here because pages occasionally need to align a fixed
-   element with the content column, and two copies of the number drift. */
+/* No max-width cap and no outer padding: the container only carries layout when
+   a page asks for it (full-height / flex-column). Horizontal breathing room
+   comes from the page's own content and the shell card gutters. */
 .page-shell-container {
-  max-width: var(--dash-page-max);
-  margin: 0 auto;
-  padding: 24px;
+  margin: 0;
 }
 .page-shell-container.full-height {
   height: 100vh;
@@ -50,29 +47,5 @@ defineProps({
   flex-direction: column;
   gap: 12px;
   box-sizing: border-box;
-}
-
-/* Wins on specificity (two classes to one), so it holds at every step of the
-   width ladder without needing its own media queries. */
-.page-shell-container.fluid {
-  max-width: none;
-}
-
-@media (min-width: 1025px) and (max-width: 1439px) {
-  .page-shell-container {
-    padding: 18px;
-  }
-}
-
-@media (max-width: 1024px) {
-  .page-shell-container {
-    padding: 16px;
-  }
-}
-
-@media (max-width: 480px) {
-  .page-shell-container {
-    padding: 16px;
-  }
 }
 </style>
