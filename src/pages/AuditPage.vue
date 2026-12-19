@@ -154,33 +154,37 @@
  * ----------------------------------------------------------------------------
  * Who moved whose shift, or changed whose contract, from what to what, and when.
  *
- * Two sources behind one dropdown: shift assignments
- * (`GET /audit/assignment/history/`) and contracts
- * (`GET /audit/contracts/history/`). Both answer with the same six fields today,
- * so the columns do not change — what changes is the vocabulary, and that comes
- * from one descriptor (`composables/utils/auditSources.js`) read by the toolbar,
- * the table and the card list alike. Nothing here switches a boolean through a
- * component; the page holds a source *key* and looks the descriptor up.
+ * Five sources behind one dropdown, each described by one descriptor
+ * (`composables/utils/auditSources.js`) read by the toolbar, the table and the
+ * card list alike. Nothing here switches a boolean through a component; the page
+ * holds a source *key* and looks the descriptor up.
  *
- * Attendance (`GET /audit/attendance/history/{company_id}/`) is the third, and
- * its payload is a different family: it names its own `action` and `reason`,
- * carries `details` and a punch, and has no before/after pair. The page does not
- * care — it holds the same key and the descriptor supplies the columns and the
- * cell types the renderers draw. What it does change is the company scoping:
- * that source narrows by the payload's `company` field rather than the roster,
- * because its rows are meant to outlive the employees they name.
+ * Shift assignments (`GET /audit/assignment/history/`) are the one source on the
+ * old shift payload: a before/after pair and a `shift_date`, with no action and
+ * no id. Contracts (`GET /audit/contracts/history/`), attendance
+ * (`GET /audit/attendance/history/{company_id}/`), payroll transfers
+ * (`GET /audit/payroll-transfers/history/{company_id}/`) and employee activity
+ * (`GET /audit/employees/{company_id}/{employee_id}/activity/`) are all the
+ * newer audit-log family: each entry names its own `action` and carries a real
+ * `id` and a `created_at` instant, and there is no before/after pair. Contracts
+ * put their diff in `changes`, attendance carries `details`, a reason and a
+ * punch, payroll transfers carry only a server-composed sentence. The page does
+ * not care — the descriptor supplies the columns and the cell types the
+ * renderers draw. What it does change is company scoping: contracts and
+ * attendance narrow by the payload's `company` field rather than the roster,
+ * because their rows are meant to outlive the records and employees they name.
  *
- * Payroll transfers (`GET /audit/payroll-transfers/history/{company_id}/`) are
- * the fourth and the thinnest: a message, who made the transfer, and when. Its
- * descriptor draws a `message` layout rather than a move, and the page treats it
- * like any other key — the only thing it must not do is narrow it against the
- * roster, which would drop every row because these entries name no employee. That
- * decision lives in the source's own composable, not here.
+ * Payroll transfers are the thinnest payload on the page: a message, who made
+ * the transfer, and when. Their descriptor draws a `message` layout rather than
+ * a move, and the page treats them like any other key — the only thing it must
+ * not do is narrow them against the roster, which would drop every row because
+ * these entries name no employee. That decision lives in the source's own
+ * composable, not here.
  *
- * Employee activity (`GET /audit/employees/{company_id}/{employee_id}/activity/`)
- * is the fifth and the only one about a single person, so it needs one control the
- * others do not: the page holds the chosen employee and the toolbar grows a picker
- * for this source alone. Nothing is fetched until somebody is chosen — an empty
+ * Employee activity is the only source about a single person, so it needs one
+ * control the others do not: the page holds the chosen employee and the toolbar
+ * grows a picker for this source alone. Nothing is fetched until somebody is
+ * chosen — an empty
  * path segment is a 404, not an answer — and the panel says "choose an employee"
  * rather than "no activity", because those are different statements. Its descriptor
  * declares `requiresEmployee`, so the picker is a consequence of the source rather
@@ -198,12 +202,14 @@
  * list. Both sources page the server identically for the same reason; see
  * `composables/utils/historySource.js`.
  *
- * The trail is scoped to the workspace in the header switcher. The endpoints
- * themselves answer company-wide, so each narrows the rows against that company's
- * employee list before publishing them — see that module's header. A company
- * change drops the rows *and* the filters before refetching: a person's name or a
- * shift name from the previous workspace means nothing in the next one, and a
- * filter left set would show an empty table with no visible reason why.
+ * The trail is scoped to the workspace in the header switcher. The shift
+ * endpoint answers company-wide, so it narrows the rows against that company's
+ * employee list before publishing them; the audit-log trails narrow by the
+ * payload's own `company` field (or are scoped by the path) — see that module's
+ * header. A company change drops the rows *and* the filters before refetching:
+ * a person's name or a shift name from the previous workspace means nothing in
+ * the next one, and a filter left set would show an empty table with no visible
+ * reason why.
  */
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useIsTablet } from '@/composables/useBreakpoint'
@@ -319,10 +325,10 @@ const matchesFor = computed(() => SEARCHES[sourceKey.value] || matchesSearch)
 const sortersFor = computed(() => SORTERS[sourceKey.value] || SORTS)
 
 // Read here for the avatars: a trail names a person but carries no photograph,
-// so the faces come from the employee list. The shift and contract composables
-// read the same list for a different reason — it is what narrows those trails to
-// this workspace — and `useEmployees` de-duplicates, so this is one request.
-// Attendance narrows by its payload's company instead, but still gets its faces
+// so the faces come from the employee list. The shift composable reads the same
+// list for a different reason — it is what narrows that trail to this workspace
+// — and `useEmployees` de-duplicates, so this is one request. The audit-log
+// trails narrow by their own payload/path instead, but still get their faces
 // from the same name index: the roster is the only thing that maps a name to a
 // photograph.
 const { employees, loading: rosterLoading, fetchEmployees } = useEmployees()
@@ -461,10 +467,12 @@ function clearFilters() {
  *   - the trail being left is reset, so its rows cannot still be on screen while
  *     the new one loads, and so its request cannot land afterwards;
  *   - the filters are cleared, because a filter value is only meaningful within
- *     its own source. `kind: 'removed'` means "Unassigned" on shifts, "Removed"
- *     on contracts and "Deleted" on attendance, and a "Last 7 days" span that
- *     was narrowing shift edits silently re-narrows attendance ones. Keeping
- *     either set would show an empty table with no visible reason why;
+ *     its own source. `kind: 'removed'` means "Unassigned" on shifts and
+ *     "Deleted" on attendance, contracts use outcome keys (`created` /
+ *     `updated` / `renewed` / `terminated`) and the activity feed filters by
+ *     module, and a "Last 7 days" span that was narrowing shift edits silently
+ *     re-narrows attendance ones. Keeping either set would show an empty table
+ *     with no visible reason why;
  *   - the sort returns to the default, since a comparator keyed on one source's
  *     notion of a date is not necessarily the right one for the other.
  *
