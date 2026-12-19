@@ -1,14 +1,15 @@
 /**
  * The readings every audit source shares, and the row both renderers read.
  *
- * The shift and contract payloads answer with the same six fields today, so the
- * derivations that turn those fields into a row — parsing a pre-formatted stamp,
- * splitting it for layout, deciding what kind of change it was, composing a
- * stable key — are written once here rather than copied into a per-source module
- * that would quietly become a second opinion. Attendance, the third source, is a
- * different payload: its normaliser supplies its own stamp, change and key
- * readers through `buildAuditEntry`'s options, and takes the rest (the person,
- * the avatar, the search haystack, the comparators) from here.
+ * The shift payload answers with a before/after pair and a pre-formatted stamp,
+ * so the derivations that turn those fields into a row — parsing a pre-formatted
+ * stamp, splitting it for layout, deciding what kind of change it was, composing
+ * a stable key — are written once here rather than copied into a per-source module
+ * that would quietly become a second opinion. Every other source (attendance,
+ * contracts, payroll transfers, employee activity) is the audit-log family: its
+ * normaliser supplies its own change, date, stamp, move and key readers through
+ * `buildAuditEntry`'s options, and takes the rest (the person, the avatar, the
+ * search haystack, the comparators) from here.
  *
  * ── Why the row keys are NEUTRAL ─────────────────────────────────────────────
  * `previousShift` / `newShift` / `shiftDateLabel` would be a row that describes
@@ -87,8 +88,9 @@ export function stampToMs(value) {
     }
   }
 
-  // Anything else the platform understands, e.g. a plain ISO stamp if this
-  // endpoint ever stops pre-formatting.
+  // Anything else the platform understands, e.g. the `"Nov 19, 2026, 9:41 AM"`
+  // that `formatDateTime` produces for the audit-log family (which has no
+  // seconds, so the `STAMP` pattern above does not match it).
   const parsed = Date.parse(raw)
   return Number.isNaN(parsed) ? NaN : parsed
 }
@@ -115,11 +117,12 @@ export function splitStamp(value) {
 /**
  * An instant's local calendar day, as `YYYY-MM-DD` — '' if it will not parse.
  *
- * Two sources read a true instant rather than the pre-formatted display stamp
- * the shift and contract endpoints send: attendance's `created_at`, and the
- * payroll-transfer trail's. Both file the entry under the day the reader
- * experienced, so the date-span control and the sort key agree — hence one
- * reading here rather than a copy in each normaliser.
+ * The audit-log family reads a true instant (`created_at`) rather than the
+ * pre-formatted display stamp the shift endpoint sends: attendance, contracts
+ * (as the fallback day when `start_date` is absent), payroll transfers and
+ * employee activity. Each files the entry under the day the reader experienced,
+ * so the date-span control and the sort key agree — hence one reading here rather
+ * than a copy in each normaliser.
  *
  * `toIso` reads the local calendar fields, so a stamp just before local midnight
  * filters on the day it felt like, not the UTC one.
@@ -165,12 +168,12 @@ export function chipClass(tone) {
  * @param {Function} [options.readNext]      how to read the value after it
  * @param {Function} [options.readDate]      how to read the day the change concerns
  * @param {Function} [options.readStamp]     how to read the recorded stamp. Defaults
- *                               to `updated_at`, which the shift and contract
- *                               endpoints send pre-formatted; attendance passes
- *                               `created_at`, a true instant.
+ *                               to `updated_at`, which the shift endpoint sends
+ *                               pre-formatted; the audit-log family passes
+ *                               `formatDateTime(created_at)`, a true instant.
  * @param {Function} [options.readUpdater]   how to read the person who made the
  *                               change. Defaults to `updater_name`, the key the
- *                               shift, contract and attendance payloads use; a
+ *                               shift, attendance and contract payloads use; a
  *                               payload that names the actor differently (the
  *                               payroll-transfer trail's `transferred_by_name`)
  *                               supplies this instead.
@@ -179,8 +182,8 @@ export function chipClass(tone) {
  *                               its own action (`CREATE` / `UPDATE` / …) supplies
  *                               this instead.
  * @param {Function} [options.readKey]       a stable row key. Defaults to the
- *                               composed one, which exists because the shift and
- *                               contract payloads carry no id. Attendance does.
+ *                               composed one, which exists because the shift
+ *                               payload carries no id. The audit-log family does.
  */
 export function buildAuditEntry(entry, index = 0, options = {}) {
   const {
@@ -202,9 +205,9 @@ export function buildAuditEntry(entry, index = 0, options = {}) {
   const stamp = splitStamp(updatedAt)
 
   return {
-    // The shift and contract payloads carry no id, so their key is composed from
-    // the fields that together identify the change, plus the index, so `row-key`
-    // stays unique even when one person's record is edited twice inside the same
+    // The shift payload carries no id, so its key is composed from the fields
+    // that together identify the change, plus the index, so `row-key` stays
+    // unique even when one person's record is edited twice inside the same
     // second. A source that does carry an id supplies `readKey` instead.
     key: readKey ? readKey(entry, index) : `${dateValue}|${employeeName}|${updatedAt}|${index}`,
     index,
@@ -268,12 +271,14 @@ export function scopeEntriesToRoster(entries, employees) {
 /**
  * Drop the entries that name another workspace, by the payload's own `company`.
  *
- * For endpoints whose path already carries the company id (`/audit/attendance/
- * history/{company_id}/`) this is a sanity pass rather than the only defence —
- * and it is deliberately *not* the roster pass above. The attendance trail
- * denormalises `employee_id` and `employee_name` precisely so a row survives the
- * deletion of the attendance record and, with it, the employee: narrowing by the
- * local roster would hide exactly the history those snapshots exist to keep.
+ * Used by the audit-log trails that carry a `company` field on every entry
+ * (`/audit/attendance/history/{company_id}/` and `/audit/contracts/history/`).
+ * For endpoints whose path already carries the company id this is a sanity pass
+ * rather than the only defence — and it is deliberately *not* the roster pass
+ * above. These trails denormalise `employee_id` and `employee_name` precisely so
+ * a row survives the deletion of the record (and the employee) it describes:
+ * narrowing by the local roster would hide exactly the history those snapshots
+ * exist to keep.
  *
  * An entry with no company at all is kept — "cannot say" is not "belongs
  * elsewhere", and a row the backend left unstamped is still this caller's row
@@ -310,9 +315,9 @@ export function byStamp(a, b) {
 /**
  * Sort comparators, keyed by the toolbar's sort options.
  *
- * Written once for every source. The three endpoints order the same way — by the
- * recorded stamp, by the person, or by the day the entry concerns — and three
- * copies of four comparators was how one of them quietly grew a different
+ * Written once for every source. Every trail orders the same way — by the
+ * recorded stamp, by the person, or by the day the entry concerns — and a copy
+ * of four comparators per source was how one of them quietly grew a different
  * tiebreaker. Every key falls back to the server's original index, so rows the
  * comparator cannot separate — two changes saved in the same second, or stamps
  * that would not parse — hold a stable order instead of shuffling on each
