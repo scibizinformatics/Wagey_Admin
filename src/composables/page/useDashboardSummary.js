@@ -41,7 +41,7 @@ import { computed, ref, watch, onScopeDispose } from 'vue'
 import { api } from 'boot/axios'
 import { BASE } from 'src/composables/utils/http'
 import { resolvedCompanyId } from 'src/composables/page/useCompany'
-import { todayIso } from 'src/composables/utils/calendarDate'
+import { fromIso, todayIso } from 'src/composables/utils/calendarDate'
 import { useDisbursementApi } from 'src/composables/disbursement/useDisbursementApi'
 import { normalizeCutoffInstance } from 'src/composables/utils/leaveCutoffs'
 import {
@@ -49,7 +49,13 @@ import {
   cutoffShape,
   formatCutoffWindow,
 } from 'src/composables/utils/cutoffState'
-import { countCutoffStages, normalizeCutoffStage } from 'src/composables/utils/cutoffStatus'
+import {
+  CUTOFF_STAGES,
+  countCutoffStages,
+  normalizeCutoffStage,
+} from 'src/composables/utils/cutoffStatus'
+import { createRequestToken } from 'src/composables/utils/requestToken'
+import { amount as cashAdvanceAmount } from 'src/composables/utils/cashAdvance'
 
 // ────────────────────────────────────────────────────────────────────
 // 1. CONFIGURE YOUR ENDPOINT — this is the only section you should
@@ -88,10 +94,10 @@ function normalizeCutoff(raw) {
     payout_groups: (raw.payout_groups ?? raw.payoutGroups ?? []).map((g) => ({
       id: g.id,
       name: g.name ?? g.group_name,
-      channel: g.channel ?? g.payment_channel,
+      channel: g.channel ?? g.payment_channel ?? g.payout_method_name ?? g.payout_method,
       employees: g.employees ?? g.employee_count ?? 0,
-      amount: Number(g.amount ?? g.total_amount ?? 0),
-      status: g.status ?? g.funding_status ?? 'pending',
+      amount: Number(g.amount ?? g.total_amount ?? g.net_amount ?? 0),
+      status: g.status ?? g.funding_status ?? g.payout_status ?? 'pending',
     })),
   }
 }
@@ -105,7 +111,37 @@ function fmtCurrency(n) {
 
 const MONTH_LABEL = (ym) => {
   if (!ym) return ''
-  return new Date(`${ym}-01`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+  // Anchored to local midnight through the shared calendar helper: `new
+  // Date('YYYY-MM-01')` parses as UTC and renders the previous month west of
+  // Greenwich.
+  return fromIso(`${ym}-01`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+}
+
+const round1 = (n) => Math.round(n * 10) / 10
+const round2 = (n) => Math.round(n * 100) / 100
+
+/** `YYYY-MM` from a date string, without converting it to an instant. */
+function monthKeyOf(value) {
+  const match = String(value ?? '').match(/^(\d{4})-(\d{2})/)
+  return match ? `${match[1]}-${match[2]}` : null
+}
+
+/** Stages where payroll money has left (or is leaving) the funding account. */
+const RELEASED_STAGES = new Set(['funded', 'disbursing', 'complete'])
+
+function releaseStatusOf(group) {
+  return normalizeCutoffStage(
+    group?.status ?? group?.funding_status ?? group?.payout_status,
+  )
+}
+
+/** A payout group's channel, with the spellings different endpoints use. */
+function channelNameOf(group) {
+  return (
+    String(
+      group?.channel ?? group?.payment_channel ?? group?.payout_method_name ?? group?.payout_method ?? '',
+    ).trim() || 'Unspecified'
+  )
 }
 
 // `cutoffShape`, `SEMI_MONTHLY_SHAPES` and `companyCutoffShapes` now live in
@@ -119,6 +155,9 @@ export { cutoffShape }
 export function useDashboardSummary() {
   const loading = ref(false)
   const cutoffs = ref([])
+  const previousYearCutoffs = ref([])
+  const previousYearGuard = createRequestToken()
+  const allCutoffsGuard = createRequestToken()
 
   /**
    * Every cutoff the reader may pick from, which is a superset of `cutoffs`.
@@ -217,12 +256,17 @@ export function useDashboardSummary() {
    * extra options is recoverable; offering cutoffs of a type the company's own
    * payroll rejects is not.
    */
-  async function loadAllCutoffs() {
+  async function loadAllCutoffs(token = null, shapes = null) {
     const { fetchCutoffInstances } = useDisbursementApi()
+    const guardToken = token ?? allCutoffsGuard.next()
     try {
       const raw = await fetchCutoffInstances()
+      if (!allCutoffsGuard.isCurrent(guardToken)) return
       const list = Array.isArray(raw) ? raw : (raw?.results ?? raw?.data ?? [])
-      const allowedShapes = companyCutoffShapes()
+      // Shapes are captured before the request, with the `cutoffs` the fetch
+      // just published; computing them here would read whatever a newer load
+      // has already written, and keep cutoffs of the wrong company's type.
+      const allowedShapes = shapes ?? companyCutoffShapes()
       const extra = (Array.isArray(list) ? list : [])
         .map(normalizeCutoffInstance)
         .filter((c) => c && c.id !== null && c.startIso && c.endIso)
@@ -262,30 +306,68 @@ export function useDashboardSummary() {
   }
 
   /**
+   * Previous year's cutoffs for the year-on-year panel.
+   *
+   * Best-effort: the current year's dashboard stands on its own if this request
+   * fails. Rows are filtered to the requested year because an API that ignores
+   * the `year` param answers with the current year's rows, and treating those
+   * as last year's would print a fabricated comparison.
+   */
+  async function loadPreviousYearCutoffs(companyId, params = {}, token = null) {
+    const guardToken = token ?? previousYearGuard.next()
+    const year = today.value.getFullYear() - 1
+    try {
+      const raw = await requestCutoffSummaries(companyId, { ...params, year })
+      if (!previousYearGuard.isCurrent(guardToken)) return
+      const list = raw?.cutoffs ?? (Array.isArray(raw) ? raw : raw?.data ?? raw?.results ?? [])
+      previousYearCutoffs.value = (Array.isArray(list) ? list : [])
+        .map(normalizeCutoff)
+        .filter((c) => {
+          const month = monthKeyOf(c.month || c.start_date)
+          return Boolean(month && month.startsWith(`${year}-`))
+        })
+    } catch (err) {
+      if (!previousYearGuard.isCurrent(guardToken)) return
+      console.error('[useDashboardSummary] failed to fetch previous year cutoffs:', err)
+      previousYearCutoffs.value = []
+    }
+  }
+
+  /**
    * Call this from your page's onMounted, same as your other
    * fetchXxx() composable functions, e.g.:
    *   await fetchDashboardSummary({ company_id: cid, year: 2026 })
    */
   async function fetchDashboardSummary(params = {}) {
     loading.value = true
+    const previousYearToken = previousYearGuard.next()
+    const allCutoffsToken = allCutoffsGuard.next()
     try {
       const { company_id, ...rest } = params
       if (!company_id) {
         cutoffs.value = []
+        previousYearCutoffs.value = []
         allCutoffs.value = []
         return
       }
       const raw = await requestCutoffSummaries(company_id, rest)
+      // A slow first load for one workspace must not overwrite a newer load's
+      // cutoffs after a company switch.
+      if (!previousYearGuard.isCurrent(previousYearToken)) return
       const list = raw?.cutoffs ?? (Array.isArray(raw) ? raw : raw?.data ?? raw?.results ?? [])
       cutoffs.value = list.map(normalizeCutoff)
       // The trend rows go in first so the picker is usable even if the wider list
       // below fails: `mergeAllCutoffs` reads `cutoffs.value`, so it has to be
       // populated before either merge runs.
       mergeAllCutoffs([])
-      await loadAllCutoffs()
+      await Promise.all([
+        loadAllCutoffs(allCutoffsToken, companyCutoffShapes()),
+        loadPreviousYearCutoffs(company_id, rest, previousYearToken),
+      ])
     } catch (err) {
       console.error('[useDashboardSummary] failed to fetch cutoff summaries:', err)
       cutoffs.value = []
+      if (previousYearGuard.isCurrent(previousYearToken)) previousYearCutoffs.value = []
     } finally {
       loading.value = false
     }
@@ -518,28 +600,170 @@ export function useDashboardSummary() {
     { name: 'Allowances', value: source?.allowances ?? 0 },
   ]
 
-  // ─── Placeholder data for dashboard panels (will populate when backend endpoints exist) ──
-  const payrollByCompany = computed(() =>
-    monthlySummaries.value.map((m) => ({
-      month: m.month,
-      companies: [], // [{ name, employees, amount, share }]
-    })),
-  )
+  // ─── Payment channels ─────────────────────────────────────────────
+  // `payroll-trend` returns this company's cutoffs with their payout groups;
+  // each group carries the channel it paid through and its funding stage. The
+  // panel is about money actually released, so only groups that have reached a
+  // released stage count, and a group with no channel is placed under
+  // "Unspecified" rather than dropped.
+  //
+  // Employees are counted per cutoff then taken as the largest such figure
+  // across the month's cutoffs: semi-monthly payroll pays the same people twice
+  // in one month, and adding both runs would inflate the headcount.
+  function channelsFromCutoffs(list) {
+    const totals = new Map()
+    for (const cutoff of list) {
+      const perCutoff = new Map()
+      for (const group of cutoff.payout_groups ?? []) {
+        if (!RELEASED_STAGES.has(releaseStatusOf(group))) continue
+        const name = channelNameOf(group)
+        const row = perCutoff.get(name) ?? { employees: 0, amount: 0 }
+        row.employees += Number(group.employees) || 0
+        row.amount += Number(group.amount) || 0
+        perCutoff.set(name, row)
+      }
+      for (const [name, row] of perCutoff) {
+        const total = totals.get(name) ?? { name, employees: 0, amount: 0 }
+        total.amount += row.amount
+        total.employees = Math.max(total.employees, row.employees)
+        totals.set(name, total)
+      }
+    }
+    const rows = [...totals.values()].sort((a, b) => b.amount - a.amount)
+    const grandTotal = rows.reduce((acc, row) => acc + row.amount, 0)
+    return rows.map((row) => ({
+      name: row.name,
+      employees: row.employees,
+      amount: round2(row.amount),
+      share: grandTotal > 0 ? round1((row.amount / grandTotal) * 100) : 0,
+    }))
+  }
 
   const paymentChannels = computed(() =>
-    monthlySummaries.value.map((m) => ({
+    yearMonths.value.map((m) => ({
       month: m.month,
-      channels: [], // [{ name, employees, amount, share }]
+      channels: channelsFromCutoffs(m.cutoffs),
     })),
   )
 
+  // ─── Other employee releases ──────────────────────────────────────
+  // Cash advances are the only non-salary release the dashboard already loads:
+  // the Requests queue's rows are pulled in `DashboardPage` and handed over by
+  // `setCashAdvanceRows`. Approved requests are bucketed by the date the money
+  // went out — payout first, then approval/request/created as fallbacks — so a
+  // month carries the advances released in it. No other release type is invented
+  // when no endpoint reports one.
+  const cashAdvanceRows = ref([])
+  const cashAdvanceRowsGuard = createRequestToken()
+
+  function takeCashAdvanceToken() {
+    return cashAdvanceRowsGuard.next()
+  }
+
+  /** Drop rows left over from a previous workspace or load. */
+  function clearCashAdvanceRows() {
+    cashAdvanceRowsGuard.next()
+    cashAdvanceRows.value = []
+  }
+
+  function setCashAdvanceRows(rows, token = null) {
+    if (token != null && !cashAdvanceRowsGuard.isCurrent(token)) return
+    const list = Array.isArray(rows)
+      ? rows
+      : (rows?.data?.requests ?? rows?.requests ?? rows?.results ?? rows?.data ?? [])
+    cashAdvanceRows.value = Array.isArray(list) ? list : []
+  }
+
+  const cashAdvancesByMonth = computed(() => {
+    const byMonth = new Map()
+    for (const row of cashAdvanceRows.value) {
+      if (String(row?.status ?? '').trim().toLowerCase() !== 'approved') continue
+      // A row's payout reference can carry a timestamp or an offset; only the
+      // leading calendar date matters for bucketing, and it is read as a string
+      // so the month is never shifted by the viewer's timezone.
+      const rawDate = [
+        row.payout_date,
+        row.approval_date,
+        row.request_date,
+        row.created_at,
+      ].find((value) => monthKeyOf(value))
+      const month = monthKeyOf(rawDate)
+      if (!month) continue
+      const value = cashAdvanceAmount(
+        row.requested_amount ?? row.approved_amount ?? row.amount ?? row.cash_advance_amount,
+      )
+      byMonth.set(month, (byMonth.get(month) ?? 0) + value)
+    }
+    return byMonth
+  })
+
   const employeeReleases = computed(() =>
-    monthlySummaries.value.map((m) => ({
-      month: m.month,
-      releases: [], // [{ label, amount }]
-      total: 0,
-    })),
+    yearMonths.value.map((m) => {
+      const total = round2(cashAdvancesByMonth.value.get(m.month) ?? 0)
+      return {
+        month: m.month,
+        releases: total > 0 ? [{ label: 'Cash advances', amount: total }] : [],
+        total,
+      }
+    }),
   )
+
+  // ─── Page-level KPI cards ─────────────────────────────────────────
+  // The Monthly and Annual tabs' cards are derived from the same figures their
+  // panels read, so the headline and the detail can never disagree. A month
+  // with no payroll prints ₱0 / 0 rather than a hardcoded demo figure; the
+  // "released" figure counts only payout groups that have reached a released
+  // stage, matching the Payment channels panel.
+  const monthlyKpis = computed(() => {
+    const month = yearMonths.value.find((m) => m.month === selectedMonth.value) ?? null
+    const totalPayroll = Number(month?.total_payroll) || 0
+    const employeesPaid = Number(month?.employees_paid) || 0
+    const payrollGroups = month
+      ? month.cutoffs.reduce((acc, c) => acc + (c.payout_groups?.length ?? 0), 0)
+      : 0
+    const channels = paymentChannels.value.find((p) => p.month === month?.month)?.channels ?? []
+    const totalReleased = round2(
+      channels.reduce((acc, c) => acc + (Number(c.amount) || 0), 0),
+    )
+    return {
+      totalPayroll,
+      employeesPaid,
+      payrollGroups,
+      totalReleased,
+      avgPerEmployee: employeesPaid > 0 ? Math.round(totalPayroll / employeesPaid) : 0,
+    }
+  })
+
+  const annualKpis = computed(() => {
+    const totalPayroll = Number(annualSummary.value.total_payroll) || 0
+    // Cash advances are bucketed by month across the whole year; only months of
+    // the current year count, the same months the Total Payroll card beside it
+    // sums.
+    const yearPrefix = `${today.value.getFullYear()}-`
+    const otherReleases = round2(
+      [...cashAdvancesByMonth.value.entries()]
+        .filter(([month]) => month.startsWith(yearPrefix))
+        .reduce((acc, [, value]) => acc + value, 0),
+    )
+    // Unique employees across the year is not in the payload; the largest
+    // single month is the closest honest floor, since every month's roster is
+    // a subset of the year's. Only closed months count, the same months the
+    // total payroll beside it sums.
+    const uniqueEmployeesPaid = yearMonths.value.reduce(
+      (max, m) => (m.closed ? Math.max(max, Number(m.employees_paid) || 0) : max),
+      0,
+    )
+    const closedMonths = Number(annualSummary.value.closedMonthsCount) || 0
+    const avgMonthlyPayroll = closedMonths > 0 ? Math.round(totalPayroll / closedMonths) : 0
+    return {
+      totalPayroll,
+      employeeCashReleases: round2(totalPayroll + otherReleases),
+      uniqueEmployeesPaid,
+      avgMonthlyPayroll,
+      avgPayrollPerEmployee:
+        uniqueEmployeesPaid > 0 ? Math.round(totalPayroll / uniqueEmployeesPaid) : 0,
+    }
+  })
 
   // The annual "Month by month" table — one row per month of the year, closed or
   // not. `hasData` travels so the table can print an em dash for a month nothing
@@ -568,24 +792,150 @@ export function useDashboardSummary() {
     }),
   )
 
-  const annualIndicators = computed(() => ({
-    highestPayrollMonth: null,
-    lowestPayrollMonth: null,
-    largestComponent: null,
-    avgOvertimePercent: 0,
-    avgMonthlyEmployeeCount: 0,
-    avgMonthlyPayrollGrowth: 0,
-    highestCostCompany: null,
-  }))
+  // ─── Key annual indicators ───────────────────────────────────────
+  // Derived from the closed months that carry payroll. Every figure is null
+  // until at least two such months exist, which is what lets the panel show
+  // its "needs at least two closed months" empty state instead of a row of
+  // zeros dressed up as a finding.
+  const annualIndicators = computed(() => {
+    const empty = {
+      highestPayrollMonth: null,
+      lowestPayrollMonth: null,
+      largestComponent: null,
+      avgOvertimePercent: null,
+      avgMonthlyEmployeeCount: null,
+      avgMonthlyPayrollGrowth: null,
+      highestCostCompany: null,
+    }
+    // The panel filters truthy values; a growth rate of exactly 0% is a real
+    // reading (flat month over month), not a missing one.
+    const keepZeroGrowth = (value) => (value === 0 ? '0.0' : value)
+    const months = yearMonths.value.filter((m) => m.closed && Number(m.total_payroll) > 0)
+    if (months.length < 2) return empty
 
-  const ytdComparison = computed(() => ({
-    currentYearLabel: String(today.value.getFullYear()),
-    previousYearLabel: String(today.value.getFullYear() - 1),
-    currentAmount: annualSummary.value.total_payroll,
-    previousAmount: 0,
-    difference: 0,
-    changePercent: 0,
-  }))
+    const byPayroll = [...months].sort(
+      (a, b) => Number(b.total_payroll) - Number(a.total_payroll),
+    )
+    const highest = byPayroll[0]
+    const lowest = byPayroll[byPayroll.length - 1]
+    const monthName = (m) => (m.label || '').split(' ')[0] || m.month
+
+    const aggregate = {
+      basic_pay: months.reduce((acc, m) => acc + (Number(m.basic_pay) || 0), 0),
+      overtime: months.reduce((acc, m) => acc + (Number(m.overtime) || 0), 0),
+      night_diff: months.reduce((acc, m) => acc + (Number(m.night_diff) || 0), 0),
+      holiday_pay: months.reduce((acc, m) => acc + (Number(m.holiday_pay) || 0), 0),
+      allowances: months.reduce((acc, m) => acc + (Number(m.allowances) || 0), 0),
+    }
+    const largest = componentBreakdown(aggregate)
+      .filter((c) => c.value > 0)
+      .sort((a, b) => b.value - a.value)[0]
+
+    const totalPayroll = months.reduce((acc, m) => acc + (Number(m.total_payroll) || 0), 0)
+    const overtimeShare =
+      totalPayroll > 0 && aggregate.overtime > 0
+        ? round1((aggregate.overtime / totalPayroll) * 100)
+        : null
+
+    const employeeCounts = months
+      .map((m) => Number(m.employees_paid) || 0)
+      .filter((n) => n > 0)
+    const avgEmployees = employeeCounts.length
+      ? round1(employeeCounts.reduce((acc, n) => acc + n, 0) / employeeCounts.length)
+      : null
+
+    const growthRates = []
+    for (let i = 1; i < months.length; i += 1) {
+      const prev = Number(months[i - 1].total_payroll) || 0
+      if (prev <= 0) continue
+      growthRates.push(((Number(months[i].total_payroll) - prev) / prev) * 100)
+    }
+    const avgGrowthRaw = growthRates.length
+      ? growthRates.reduce((acc, n) => acc + n, 0) / growthRates.length
+      : null
+    const avgGrowth = avgGrowthRaw === null ? null : round1(avgGrowthRaw)
+
+    return {
+      highestPayrollMonth: monthName(highest),
+      lowestPayrollMonth: monthName(lowest),
+      largestComponent: largest?.name ?? null,
+      avgOvertimePercent: overtimeShare,
+      avgMonthlyEmployeeCount: avgEmployees,
+      avgMonthlyPayrollGrowth: keepZeroGrowth(avgGrowth),
+      highestCostCompany: null,
+    }
+  })
+
+  // Previous-year months, from the year-requested rows plus any previous-year
+  // rows the main response carried. The two sources can overlap, so rows are
+  // keyed by id (or by their window when id-less) before being grouped.
+  const previousYearMonths = computed(() => {
+    const previousYear = today.value.getFullYear() - 1
+    const prefix = `${previousYear}-`
+    const seen = new Set()
+    const grouped = new Map()
+    const candidates = [
+      ...previousYearCutoffs.value,
+      ...cutoffs.value.filter((c) => monthKeyOf(c.month || c.start_date)?.startsWith(prefix)),
+    ]
+    for (const cutoff of candidates) {
+      const month = monthKeyOf(cutoff?.month || cutoff?.start_date)
+      if (!month || !month.startsWith(prefix)) continue
+      const key =
+        cutoff?.id != null
+          ? `id:${cutoff.id}`
+          : `row:${month}:${cutoff?.start_date ?? ''}:${cutoff?.end_date ?? ''}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      if (!grouped.has(month)) grouped.set(month, [])
+      grouped.get(month).push(cutoff)
+    }
+    return [...grouped.entries()]
+      .map(([month, list]) => ({
+        month,
+        closed: list.every(isCutoffDone),
+        total_payroll: list.reduce((acc, c) => acc + (Number(c.total_payroll) || 0), 0),
+      }))
+      .sort((a, b) => a.month.localeCompare(b.month))
+  })
+
+  // ─── Year on year ────────────────────────────────────────────────
+  // Same Jan-through-current-month window in both years, and only closed
+  // months, so a partially funded December on either side cannot tilt the
+  // comparison. With no previous-year payroll there is nothing to compare —
+  // the panel shows its empty state rather than a fabricated +0%.
+  const ytdComparison = computed(() => {
+    const currentYear = today.value.getFullYear()
+    const previousYear = currentYear - 1
+    const cutoffMonth = today.value.getMonth() + 1
+
+    const currentAmount = round2(
+      yearMonths.value
+        .slice(0, cutoffMonth)
+        .filter((m) => m.closed)
+        .reduce((acc, m) => acc + (Number(m.total_payroll) || 0), 0),
+    )
+    const previousAmount = round2(
+      previousYearMonths.value
+        .filter((m) => {
+          const monthNumber = Number(m.month.slice(5, 7))
+          return m.closed && monthNumber >= 1 && monthNumber <= cutoffMonth
+        })
+        .reduce((acc, m) => acc + (Number(m.total_payroll) || 0), 0),
+    )
+    const hasComparison = currentAmount > 0 && previousAmount > 0
+    return {
+      currentYearLabel: String(currentYear),
+      previousYearLabel: String(previousYear),
+      currentAmount,
+      previousAmount,
+      difference: hasComparison ? round2(currentAmount - previousAmount) : null,
+      changePercent: hasComparison
+        ? round1(((currentAmount - previousAmount) / previousAmount) * 100)
+        : null,
+      hasComparison,
+    }
+  })
 
   // ─────────────────────────────────────────────────────────────────
   // 4. CURRENT CUTOFF — real-time panels (today-summary, needs-attention,
@@ -625,15 +975,6 @@ export function useDashboardSummary() {
   const siteStatus = ref([])
 
   // ── Cutoff dashboard — new data refs ─────────────────────────────
-  const cutoffStats = ref({
-    open_payout_groups: 0,
-    employees_needing_review: 0,
-    awaiting_acknowledgment: 0,
-    ready_for_funding_groups: 0,
-    ready_for_funding_amount: 0,
-    remaining_to_disburse: 0,
-  })
-
   const payoutGroupDetails = ref([])
 
   const cutoffSummaryRollup = ref({
@@ -712,6 +1053,70 @@ export function useDashboardSummary() {
    * not check.
    */
   const cutoffStatusLoaded = ref(false)
+
+  /**
+   * The Current Cutoff KPI row, derived from the responses the tab already
+   * fetches: the stage rail, the summary rollup, the funding summary and the
+   * payout-group rows. No dedicated cutoff-stats endpoint exists, and the old
+   * 400ms stub printed the same demo figures for every company and cutoff.
+   */
+  const cutoffStats = computed(() => {
+    const stageCounts = cutoffStatusSummary.value ?? {}
+    const rollup = cutoffSummaryRollup.value ?? {}
+    const funding = fundingSummary.value ?? {}
+    const details = Array.isArray(payoutGroupDetails.value) ? payoutGroupDetails.value : []
+    const num = (value) => {
+      const n = Number(value ?? 0)
+      return Number.isFinite(n) ? n : 0
+    }
+
+    const openStages = CUTOFF_STAGES.filter((stage) => !RELEASED_STAGES.has(stage))
+    const openFromStages = openStages.reduce(
+      (acc, stage) => acc + num(stageCounts[stage]),
+      0,
+    )
+    const openFromDetails = details.filter(
+      (g) => !RELEASED_STAGES.has(normalizeCutoffStage(g.status)),
+    ).length
+    const hasStages = Object.keys(stageCounts).length > 0
+    const hasRollup = Object.values(rollup).some((value) => num(value) > 0)
+    const hasFunding =
+      num(funding.total_payroll_for_cutoff) > 0 ||
+      num(funding.successfully_released) > 0 ||
+      num(funding.ready_to_fund) > 0
+    const openPayoutGroups = hasStages
+      ? openFromStages
+      : hasRollup
+        ? num(rollup.groups_under_review) +
+          num(rollup.employees_needing_acknowledgment) +
+          num(rollup.groups_ready_for_funding)
+        : openFromDetails
+
+    const employeesNeedingReview = details.reduce(
+      (acc, g) => acc + Math.max(0, num(g.employees) - num(g.reviewed)),
+      0,
+    )
+
+    const readyFromDetails = details.filter(
+      (g) => normalizeCutoffStage(g.status) === 'ready_for_funding',
+    ).length
+    const readyForFundingGroups = hasRollup
+      ? num(rollup.groups_ready_for_funding)
+      : readyFromDetails
+
+    const totalCutoff = num(funding.total_payroll_for_cutoff)
+    const released = num(funding.successfully_released)
+
+    return {
+      open_payout_groups: openPayoutGroups,
+      employees_needing_review: employeesNeedingReview,
+      awaiting_acknowledgment: num(rollup.employees_needing_acknowledgment),
+      ready_for_funding_groups: readyForFundingGroups,
+      ready_for_funding_amount: num(funding.ready_to_fund),
+      remaining_to_disburse:
+        hasFunding && totalCutoff > 0 ? Math.max(0, totalCutoff - released) : 0,
+    }
+  })
 
   const hideCompleted = ref(false)
 
@@ -834,19 +1239,6 @@ export function useDashboardSummary() {
   }
 
   // ── Cutoff dashboard fetch functions ─────────────────────────────
-  async function fetchCutoffStats() {
-    // 🟢 WHEN ENDPOINT IS READY: const { data } = await api.get(`/payroll/admin/cutoff-stats/${companyId}/`)
-    await new Promise((r) => setTimeout(r, 400))
-    cutoffStats.value = {
-      open_payout_groups: 5,
-      employees_needing_review: 7,
-      awaiting_acknowledgment: 4,
-      ready_for_funding_groups: 2,
-      ready_for_funding_amount: 248500,
-      remaining_to_disburse: 389900,
-    }
-  }
-
   async function fetchPayoutGroupDetails(companyId) {
     const cutoff = resolveCutoff()
     if (!cutoff?.start_date || !cutoff?.end_date) return
@@ -945,7 +1337,6 @@ export function useDashboardSummary() {
         fetchFundingSummary(companyId),
         fetchPayoutGroups(companyId),
         fetchSiteStatus(companyId),
-        fetchCutoffStats(),
         fetchPayoutGroupDetails(companyId),
         fetchCutoffSummaryRollup(companyId),
         fetchCutoffStatusSummary(companyId),
@@ -955,30 +1346,6 @@ export function useDashboardSummary() {
     } finally {
       currentCutoffLoading.value = false
     }
-  }
-
-  // ── Fetch stubs for panels without endpoints yet ─────────────────
-  // When your backend adds these endpoints, replace the placeholder
-  // with a real api.get() call. The UI panels are already wired up.
-  // eslint-disable-next-line no-unused-vars
-  async function fetchPayrollByCompany(_companyId, _month) {
-    // TODO: replace with real endpoint:
-    // const { data } = await api.get(`/payroll/admin/by-company/${_companyId}/`, { params: { month: _month } })
-    // payrollByCompany.value = ...
-  }
-
-  // eslint-disable-next-line no-unused-vars
-  async function fetchPaymentChannels(_companyId, _month) {
-    // TODO: replace with real endpoint:
-    // const { data } = await api.get(`/payroll/admin/payment-channels/${_companyId}/`, { params: { month: _month } })
-    // paymentChannels.value = ...
-  }
-
-  // eslint-disable-next-line no-unused-vars
-  async function fetchEmployeeReleases(_companyId, _month) {
-    // TODO: replace with real endpoint:
-    // const { data } = await api.get(`/payroll/admin/employee-releases/${_companyId}/`, { params: { month: _month } })
-    // employeeReleases.value = ...
   }
 
   // Colours reference the dashboard's categorical ramp (src/css/dashboard.scss)
@@ -1187,12 +1554,16 @@ export function useDashboardSummary() {
     monthlyTrendWindow,
     monthlyTrendSeries,
     componentBreakdown,
-    payrollByCompany,
     paymentChannels,
     employeeReleases,
+    monthlyKpis,
+    annualKpis,
     monthlyComparison,
     annualIndicators,
     ytdComparison,
+    setCashAdvanceRows,
+    takeCashAdvanceToken,
+    clearCashAdvanceRows,
     isCutoffDone,
     fmtCurrency,
     // current-cutoff panels
@@ -1215,7 +1586,6 @@ export function useDashboardSummary() {
     selectedCutoff,
     cutoffOptions,
     secondaryCutoffNotice,
-    fetchCutoffStats,
     fetchPayoutGroupDetails,
     fetchCutoffSummaryRollup,
     fetchCutoffStatusSummary,
@@ -1230,9 +1600,5 @@ export function useDashboardSummary() {
     fetchPendingRequests,
     fetchAttentionSummary,
     fetchTodayTabData,
-    // fetch stubs for panels without endpoints yet
-    fetchPayrollByCompany,
-    fetchPaymentChannels,
-    fetchEmployeeReleases,
   }
 }
