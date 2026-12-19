@@ -204,6 +204,7 @@ import DisbursementStepShell from 'src/components/pages/Payroll/DisbursementStep
 import DisbursementStatRow from 'src/components/pages/Payroll/DisbursementStatRow.vue'
 import DisbursementTableCard from 'src/components/pages/Payroll/DisbursementTableCard.vue'
 import { resolveFluidColumns } from 'src/composables/useStickyTable'
+import { employeeColumnFloor } from 'src/composables/utils/employeeColumn'
 import { useDisbursementApi } from 'src/composables/disbursement/useDisbursementApi'
 import { usePayoutGroupIdentity } from 'src/composables/disbursement/usePayoutGroupIdentity'
 import { useDisbursementViewState } from 'src/composables/page/useDisbursementViewState'
@@ -249,7 +250,19 @@ const { restoreScroll } = useDisbursementViewState(`complete:${groupId}`, {
 })
 
 const columns = [
-  { name: 'employee', label: 'Employee', field: 'employee', align: 'left', sortable: true, minWidth: 240 },
+  {
+    name: 'employee',
+    label: 'Employee',
+    field: 'employee',
+    align: 'left',
+    sortable: true,
+    // Sized to the widest name on the full employee list (not just the visible
+    // page) so sorting and paging cannot reflow the column.
+    minWidth: employeeColumnFloor(
+      employees.value.map((row) => row.employee || ''),
+      { base: 240, avatar: 30, gap: 10, pad: 24 },
+    ),
+  },
   { name: 'position', label: 'Position', field: 'position', align: 'left', sortable: true, minWidth: 180 },
   { name: 'payment_method', label: 'Method', field: 'payment_method', align: 'left', minWidth: 120 },
   { name: 'reference_no', label: 'Reference', field: 'reference_no', align: 'left', minWidth: 140 },
@@ -267,7 +280,7 @@ const columns = [
   { name: 'received_by', label: 'Received by', field: 'received_by', align: 'left', minWidth: 160 },
 ]
 
-const TABLE_MIN_WIDTH = resolveFluidColumns(columns)
+const TABLE_MIN_WIDTH = computed(() => resolveFluidColumns(columns))
 
 // The resolved run first: `pgi_status` in the query is a snapshot from whenever
 // the list page last loaded, so on a refresh it can name a step the run has long
@@ -600,8 +613,6 @@ onMounted(async () => {
   font-weight: 500;
   color: var(--dash-ink);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 @media (max-width: 640px) {

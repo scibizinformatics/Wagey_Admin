@@ -286,6 +286,7 @@ import CashAdvanceStepShell from 'src/components/pages/CashAdvance/CashAdvanceSt
 import DisbursementStatRow from 'src/components/pages/Payroll/DisbursementStatRow.vue'
 import DisbursementTableCard from 'src/components/pages/Payroll/DisbursementTableCard.vue'
 import { resolveFluidColumns } from 'src/composables/useStickyTable'
+import { employeeColumnFloor } from 'src/composables/utils/employeeColumn'
 import {
   buildCashAdvanceDisburseConfirm,
   buildCashAdvanceDisburseOneConfirm,
@@ -520,7 +521,18 @@ watch(
 )
 
 const columns = [
-  { name: 'employee', label: 'Employee', field: 'name', align: 'left', minWidth: 220 },
+  {
+    name: 'employee',
+    label: 'Employee',
+    field: 'name',
+    align: 'left',
+    // Sized to the widest name on the full employee list (not just the visible
+    // page) so sorting and paging cannot reflow the column.
+    minWidth: employeeColumnFloor(
+      summary.value.employees.map((row) => row.name || ''),
+      { base: 220, avatar: 30, gap: 10, pad: 24 },
+    ),
+  },
   {
     name: 'cash_advance_amount',
     label: 'Cash advance',
@@ -548,7 +560,7 @@ const columns = [
   { name: 'actions', label: '', field: 'actions', align: 'right', minWidth: 52 },
 ]
 
-const TABLE_MIN_WIDTH = resolveFluidColumns(columns)
+const TABLE_MIN_WIDTH = computed(() => resolveFluidColumns(columns))
 
 const showConfirm = ref(false)
 const confirm = ref(null)
@@ -841,8 +853,6 @@ onMounted(async () => {
   font-weight: 500;
   color: var(--dash-ink);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 </style>
 

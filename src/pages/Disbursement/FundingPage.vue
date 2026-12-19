@@ -195,7 +195,8 @@
                  so the row count is a fixed guess at what fits the panel. -->
             <TableSkeleton
               v-if="loading"
-              :columns="earnerSkeletonColumns"
+              :columns="earnerColumns"
+              :min-width="EARNERS_MIN_WIDTH"
               aria-label="Loading employees in this group"
               wrap-class="dash-page-body"
             />
@@ -345,7 +346,8 @@ import { currentStepIndexForPgiStatus } from 'src/constants/pgiStatus'
 import { useAuthStore } from 'src/boot/auth'
 import { useLoadedToast } from 'src/composables/useLoadedToast'
 import { useToast } from 'src/composables/useToast'
-import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
+import { useStickyTable, resolveFluidColumns } from 'src/composables/useStickyTable'
+import { employeeColumnFloor } from 'src/composables/utils/employeeColumn'
 
 const route = useRoute()
 const router = useRouter()
@@ -671,11 +673,31 @@ watch(showConfirm, (open) => {
   pendingFunding.value = null
 })
 
-const EARNERS_MIN_WIDTH = 640
-
-const earnerColumns = withFluidColumnWidths([
-  { name: 'employee', label: 'Employee', field: 'employee', align: 'left', sortable: true, width: 30 },
-  { name: 'position_name', label: 'Position', field: 'position_name', align: 'left', width: 22 },
+// Widths are pixel floors sized to the content; the table scrolls horizontally
+// rather than clipping. The first column absorbs spare width.
+const earnerColumns = [
+  {
+    name: 'employee',
+    label: 'Employee',
+    field: 'employee',
+    align: 'left',
+    sortable: true,
+    // Measured from the full earner list so sorting and paging never reflow
+    // the column; the first column also absorbs any spare table width.
+    minWidth: employeeColumnFloor(
+      allEarners.value.map((row) => row.employee || ''),
+      { base: 230, avatar: 30, gap: 10, pad: 24 },
+    ),
+    width: 230,
+  },
+  {
+    name: 'position_name',
+    label: 'Position',
+    field: 'position_name',
+    align: 'left',
+    minWidth: 220,
+    width: 220,
+  },
   {
     name: 'net_pay',
     label: 'Net pay',
@@ -684,7 +706,8 @@ const earnerColumns = withFluidColumnWidths([
     field: (row) => parseFloat(row.net_pay || 0),
     align: 'right',
     sortable: true,
-    width: 18,
+    minWidth: 150,
+    width: 150,
   },
   {
     name: 'payslip_status',
@@ -692,18 +715,20 @@ const earnerColumns = withFluidColumnWidths([
     field: 'payslip_status',
     align: 'left',
     sortable: true,
-    width: 20,
+    minWidth: 200,
+    width: 200,
   },
-  { name: 'breakdown', label: '', field: 'breakdown', align: 'right', width: 10 },
-])
+  {
+    name: 'breakdown',
+    label: '',
+    field: 'breakdown',
+    align: 'right',
+    minWidth: 60,
+    width: 60,
+  },
+]
 
-// TableSkeleton reads a numeric `width` as pixels, but these columns carry
-// proportional weights written onto `style`/`headerStyle`; strip them.
-const earnerSkeletonColumns = earnerColumns.map((col) => {
-  const skeleton = { ...col }
-  delete skeleton.width
-  return skeleton
-})
+const EARNERS_MIN_WIDTH = computed(() => resolveFluidColumns(earnerColumns))
 
 // The detached header replaces QTable's own sortable header, so the active sort
 // state lives here and is handed back to QTable through controlled pagination.
@@ -1102,8 +1127,6 @@ async function commitFunding() {
   font-weight: 500;
   color: var(--dash-ink);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* ── Responsive ──

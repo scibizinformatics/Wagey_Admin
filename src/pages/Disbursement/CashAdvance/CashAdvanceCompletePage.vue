@@ -226,6 +226,7 @@ import CashAdvanceStepShell from 'src/components/pages/CashAdvance/CashAdvanceSt
 import DisbursementStatRow from 'src/components/pages/Payroll/DisbursementStatRow.vue'
 import DisbursementTableCard from 'src/components/pages/Payroll/DisbursementTableCard.vue'
 import { resolveFluidColumns } from 'src/composables/useStickyTable'
+import { employeeColumnFloor } from 'src/composables/utils/employeeColumn'
 import { useCashAdvanceApi } from 'src/composables/disbursement/useCashAdvanceApi'
 import { usePayoutGroupIdentity } from 'src/composables/disbursement/usePayoutGroupIdentity'
 import { useEmployees } from 'src/composables/page/useEmployees'
@@ -339,7 +340,18 @@ function methodIcon(method) {
 }
 
 const columns = [
-  { name: 'employee', label: 'Employee', field: 'name', align: 'left', minWidth: 220 },
+  {
+    name: 'employee',
+    label: 'Employee',
+    field: 'name',
+    align: 'left',
+    // Sized to the widest name on the full employee list (not just the visible
+    // page) so sorting and paging cannot reflow the column.
+    minWidth: employeeColumnFloor(
+      records.value.map((row) => row.name || ''),
+      { base: 220, avatar: 30, gap: 10, pad: 24 },
+    ),
+  },
   {
     name: 'payment_method',
     label: 'Method',
@@ -360,7 +372,7 @@ const columns = [
   { name: 'received_by', label: 'Received by', field: 'receivedBy', align: 'left', minWidth: 160 },
 ]
 
-const TABLE_MIN_WIDTH = resolveFluidColumns(columns)
+const TABLE_MIN_WIDTH = computed(() => resolveFluidColumns(columns))
 
 const filteredData = computed(() => {
   const term = searchTerm.value.trim().toLowerCase()
@@ -640,8 +652,6 @@ onMounted(async () => {
   font-weight: 500;
   color: var(--dash-ink);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 @media (max-width: 640px) {

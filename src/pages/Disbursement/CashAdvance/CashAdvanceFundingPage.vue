@@ -225,7 +225,8 @@
           >
             <TableSkeleton
               v-if="loading"
-              :columns="historySkeletonColumns"
+              :columns="historyColumns"
+              :min-width="HISTORY_MIN_WIDTH"
               :rows="3"
               aria-label="Loading funding history"
               wrap-class="dash-page-body"
@@ -366,7 +367,7 @@ import { formatCurrency, formatDateTime } from 'src/composables/utils/format'
 import { getFullName } from 'src/composables/utils/employee'
 import { createRequestToken } from 'src/composables/utils/requestToken'
 import { furtherCashAdvanceStage, normalizeStatusKey } from 'src/constants/cashAdvanceStatus'
-import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
+import { useStickyTable, resolveFluidColumns } from 'src/composables/useStickyTable'
 
 const route = useRoute()
 const toast = useToast()
@@ -559,25 +560,54 @@ const amountHint = computed(() => {
   return { tone: 'good', text: 'This covers the advances in full.' }
 })
 
-const HISTORY_MIN_WIDTH = 760
+// Widths are pixel floors sized to the content; the table scrolls horizontally
+// rather than clipping. The first column absorbs spare width.
+const historyColumns = [
+  { name: 'source', label: 'Source', field: 'source', align: 'left', minWidth: 170, width: 170 },
+  {
+    name: 'amount',
+    label: 'Amount',
+    field: 'amount',
+    align: 'right',
+    minWidth: 140,
+    width: 140,
+  },
+  {
+    name: 'reference',
+    label: 'Reference',
+    field: 'reference',
+    align: 'left',
+    minWidth: 170,
+    width: 170,
+  },
+  {
+    name: 'preparedBy',
+    label: 'Prepared by',
+    field: 'preparedBy',
+    align: 'left',
+    minWidth: 170,
+    width: 170,
+  },
+  {
+    name: 'preparedDate',
+    label: 'Prepared',
+    field: 'preparedDate',
+    align: 'left',
+    minWidth: 150,
+    width: 150,
+  },
+  {
+    name: 'custodian',
+    label: 'Custodian',
+    field: 'custodian',
+    align: 'left',
+    minWidth: 160,
+    width: 160,
+  },
+  { name: 'notes', label: 'Notes', field: 'notes', align: 'left', minWidth: 220, width: 220 },
+]
 
-const historyColumns = withFluidColumnWidths([
-  { name: 'source', label: 'Source', field: 'source', align: 'left', width: 16 },
-  { name: 'amount', label: 'Amount', field: 'amount', align: 'right', width: 14 },
-  { name: 'reference', label: 'Reference', field: 'reference', align: 'left', width: 15 },
-  { name: 'preparedBy', label: 'Prepared by', field: 'preparedBy', align: 'left', width: 15 },
-  { name: 'preparedDate', label: 'Prepared', field: 'preparedDate', align: 'left', width: 15 },
-  { name: 'custodian', label: 'Custodian', field: 'custodian', align: 'left', width: 13 },
-  { name: 'notes', label: 'Notes', field: 'notes', align: 'left', width: 12 },
-])
-
-// TableSkeleton reads a numeric `width` as pixels, but these columns carry
-// proportional weights written onto `style`/`headerStyle`; strip them.
-const historySkeletonColumns = historyColumns.map((col) => {
-  const skeleton = { ...col }
-  delete skeleton.width
-  return skeleton
-})
+const HISTORY_MIN_WIDTH = resolveFluidColumns(historyColumns)
 
 const {
   scrollEl,
@@ -958,11 +988,8 @@ onMounted(async () => {
 
 .history-notes {
   display: block;
-  max-width: 220px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   color: var(--dash-ink-3);
+  overflow-wrap: anywhere;
 }
 
 .muted {

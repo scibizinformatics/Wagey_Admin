@@ -229,6 +229,7 @@ import DisbursementStepShell from 'src/components/pages/Payroll/DisbursementStep
 import DisbursementStatRow from 'src/components/pages/Payroll/DisbursementStatRow.vue'
 import DisbursementTableCard from 'src/components/pages/Payroll/DisbursementTableCard.vue'
 import { resolveFluidColumns } from 'src/composables/useStickyTable'
+import { employeeColumnFloor } from 'src/composables/utils/employeeColumn'
 import {
   buildDisburseAllConfirm,
   buildDisburseOneConfirm,
@@ -282,7 +283,19 @@ const { restoreScroll } = useDisbursementViewState(`disburse:${groupId}`, {
 })
 
 const columns = [
-  { name: 'employee', label: 'Employee', field: 'employee', align: 'left', sortable: true, minWidth: 240 },
+  {
+    name: 'employee',
+    label: 'Employee',
+    field: 'employee',
+    align: 'left',
+    sortable: true,
+    // Sized to the widest name on the full disbursement list (not just the
+    // visible page) so sorting and paging cannot reflow the column.
+    minWidth: employeeColumnFloor(
+      disbursements.value.map((row) => row.employee || ''),
+      { base: 240, avatar: 30, gap: 10, pad: 24 },
+    ),
+  },
   { name: 'position', label: 'Position', field: 'position', align: 'left', sortable: true, minWidth: 180 },
   {
     name: 'net_pay',
@@ -321,7 +334,7 @@ const columns = [
   { name: 'actions', label: '', field: 'actions', align: 'right', minWidth: 56 },
 ]
 
-const TABLE_MIN_WIDTH = resolveFluidColumns(columns)
+const TABLE_MIN_WIDTH = computed(() => resolveFluidColumns(columns))
 
 // Narrowing the list while on a later page would strand the reader.
 watch([searchTerm, pageSize], () => {
@@ -739,8 +752,6 @@ async function disburse(rows, successMessage) {
   font-weight: 500;
   color: var(--dash-ink);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 </style>
 

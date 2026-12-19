@@ -254,6 +254,7 @@ import DisbursementStepShell from 'src/components/pages/Payroll/DisbursementStep
 import DisbursementStatRow from 'src/components/pages/Payroll/DisbursementStatRow.vue'
 import DisbursementTableCard from 'src/components/pages/Payroll/DisbursementTableCard.vue'
 import { resolveFluidColumns } from 'src/composables/useStickyTable'
+import { employeeColumnFloor } from 'src/composables/utils/employeeColumn'
 import PayslipRowMenu from 'src/components/pages/Payroll/PayslipRowMenu.vue'
 import PayslipDisputeCell from 'src/components/pages/Payroll/PayslipDisputeCell.vue'
 import PayslipRejectDialog from 'src/components/pages/Payroll/PayslipRejectDialog.vue'
@@ -343,7 +344,19 @@ const showAttachmentViewer = ref(false)
 const attachment = ref({ url: '', title: '', subtitle: '', alt: '' })
 
 const columns = [
-  { name: 'employee', label: 'Employee', field: 'employee', align: 'left', sortable: true, minWidth: 240 },
+  {
+    name: 'employee',
+    label: 'Employee',
+    field: 'employee',
+    align: 'left',
+    sortable: true,
+    // Sized to the widest name on the full payslip list (not just the visible
+    // page) so sorting, paging and tab filters cannot reflow the column.
+    minWidth: employeeColumnFloor(
+      payslips.value.map((row) => row.employee || ''),
+      { base: 240, avatar: 30, gap: 10, pad: 24 },
+    ),
+  },
   {
     name: 'position_name',
     label: 'Position',
@@ -376,11 +389,14 @@ const columns = [
     align: 'left',
     minWidth: 150,
   },
-  { name: 'dispute', label: 'Dispute', field: 'dispute_status', align: 'left', minWidth: 160 },
+  // The dispute cell shows the employee's full reason verbatim (plus the
+  // attachment thumbnail and issue count), so its floor is sized to a long
+  // description instead of the old 160px ellipsis column.
+  { name: 'dispute', label: 'Dispute', field: 'dispute_status', align: 'left', minWidth: 360 },
   { name: 'actions', label: '', field: 'actions', align: 'right', minWidth: 56 },
 ]
 
-const TABLE_MIN_WIDTH = resolveFluidColumns(columns)
+const TABLE_MIN_WIDTH = computed(() => resolveFluidColumns(columns))
 
 // The resolved run first: `pgi_status` in the query is a snapshot from whenever
 // the list page last loaded, so on a refresh it can name a step the run has long
@@ -1060,8 +1076,6 @@ watch([showResolveConfirm, showRejectDialog], ([resolving, rejecting]) => {
   font-weight: 500;
   color: var(--dash-ink);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 </style>
 

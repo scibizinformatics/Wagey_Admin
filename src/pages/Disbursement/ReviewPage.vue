@@ -746,6 +746,7 @@ import DisbursementStepShell from 'src/components/pages/Payroll/DisbursementStep
 import DisbursementStatRow from 'src/components/pages/Payroll/DisbursementStatRow.vue'
 import DisbursementTableCard from 'src/components/pages/Payroll/DisbursementTableCard.vue'
 import { resolveFluidColumns } from 'src/composables/useStickyTable'
+import { employeeColumnFloor } from 'src/composables/utils/employeeColumn'
 import EmployeeDetailDialog from 'src/components/pages/Payroll/EmployeeDetailDialog.vue'
 import EmployeeContributionsDialog from 'src/components/pages/Payroll/EmployeeContributionsDialog.vue'
 import SalaryBreakdownDialog from 'src/components/pages/Payroll/SalaryBreakdownDialog.vue'
@@ -1098,7 +1099,13 @@ const columns = [
     field: 'employee',
     align: 'left',
     sortable: true,
-    minWidth: 220,
+    // Sized to the widest name on the full list (not just the visible page) so
+    // sorting and paging cannot reflow the column, plus the hold icon when a
+    // row is blocked. The first column also absorbs any spare table width.
+    minWidth: employeeColumnFloor(
+      reviewData.value.map((row) => row.employee || ''),
+      { base: 220, avatar: 30, gap: 10, pad: 24, extraWidth: 15 },
+    ),
   },
   {
     name: 'leave_request_count',
@@ -1125,7 +1132,7 @@ const columns = [
     field: (row) => amount(row.pre_approved_ot),
     align: 'right',
     sortable: true,
-    minWidth: 120,
+    minWidth: 132,
   },
   {
     name: 'requested_cash_advance',
@@ -1233,7 +1240,7 @@ const columns = [
   },
 ]
 
-const TABLE_MIN_WIDTH = resolveFluidColumns(columns)
+resolveFluidColumns(columns)
 
 function isCashAdvanceShort(row) {
   const requested = amount(row.requested_cash_advance)
@@ -1610,6 +1617,10 @@ const paginatedData = computed(() => {
   const start = (page.value - 1) * pageSize.value
   return sortedData.value.slice(start, start + pageSize.value)
 })
+
+// The grid floor follows the employee column, which is sized from the full
+// list, so it is derived once the data has been read into `reviewData`.
+const TABLE_MIN_WIDTH = computed(() => resolveFluidColumns(columns))
 
 // A remembered page can outrun a list that shrank while the tab was elsewhere —
 // a row released, a decision withdrawn — without any control being touched.
@@ -2762,8 +2773,6 @@ async function releaseEmployee(row) {
   font-weight: 500;
   color: var(--dash-ink);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* A held employee is still legible as a row, but the hold is visible without

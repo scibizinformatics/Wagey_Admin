@@ -199,6 +199,7 @@ import CashAdvanceStepShell from 'src/components/pages/CashAdvance/CashAdvanceSt
 import DisbursementStatRow from 'src/components/pages/Payroll/DisbursementStatRow.vue'
 import DisbursementTableCard from 'src/components/pages/Payroll/DisbursementTableCard.vue'
 import { resolveFluidColumns } from 'src/composables/useStickyTable'
+import { employeeColumnFloor } from 'src/composables/utils/employeeColumn'
 import { buildCashAdvanceBulkDecisionConfirm } from 'src/components/pages/CashAdvance/cashAdvanceConfirm'
 import {
   buildResetReleaseConfirm,
@@ -278,7 +279,18 @@ watch(
 )
 
 const columns = [
-  { name: 'employee', label: 'Employee', field: 'name', align: 'left', minWidth: 230 },
+  {
+    name: 'employee',
+    label: 'Employee',
+    field: 'name',
+    align: 'left',
+    // Sized to the widest name on the full employee list (not just the visible
+    // page) so sorting and paging cannot reflow the column.
+    minWidth: employeeColumnFloor(
+      summary.value.employees.map((row) => row.name || ''),
+      { base: 230, avatar: 30, gap: 10, pad: 24 },
+    ),
+  },
   {
     name: 'requests',
     label: 'Requests',
@@ -324,7 +336,7 @@ const columns = [
   { name: 'actions', label: '', field: 'actions', align: 'right', minWidth: 52 },
 ]
 
-const TABLE_MIN_WIDTH = resolveFluidColumns(columns)
+const TABLE_MIN_WIDTH = computed(() => resolveFluidColumns(columns))
 
 const statTiles = computed(() => [
   {
@@ -709,8 +721,6 @@ onMounted(async () => {
   font-weight: 500;
   color: var(--dash-ink);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* ── Figures ── */
