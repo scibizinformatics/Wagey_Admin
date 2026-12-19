@@ -515,7 +515,8 @@ import TableSkeleton from '@/components/common/TableSkeleton.vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import ContributionAccountDialog from './ContributionAccountDialog.vue'
-import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
+import { useStickyTable, resolveFluidColumns } from 'src/composables/useStickyTable'
+import { employeeColumnFloor } from 'src/composables/utils/employeeColumn'
 import ContributionAccountHistoryDialog from './ContributionAccountHistoryDialog.vue'
 import ContributionBracketDialog from './ContributionBracketDialog.vue'
 import ContributionTypesDialog from './ContributionTypesDialog.vue'
@@ -621,14 +622,17 @@ async function ensureRoster() {
   }
 }
 
-const columns = withFluidColumnWidths([
-  { name: 'component', label: 'Component', field: 'name', align: 'left', width: 230 },
-  { name: 'type', label: 'Type', field: 'type', align: 'left', width: 170 },
+// Widths are pixel floors sized to the content; the grids scroll horizontally
+// rather than clipping, and the first column absorbs spare width.
+const columns = [
+  { name: 'component', label: 'Component', field: 'name', align: 'left', minWidth: 230, width: 230 },
+  { name: 'type', label: 'Type', field: 'type', align: 'left', minWidth: 170, width: 170 },
   {
     name: 'employee',
     label: 'Employee share',
     field: 'employee',
     align: 'right',
+    minWidth: 120,
     width: 120,
     headerClasses: 'text-right',
   },
@@ -637,40 +641,72 @@ const columns = withFluidColumnWidths([
     label: 'Employer share',
     field: 'employer',
     align: 'right',
+    minWidth: 120,
     width: 120,
     headerClasses: 'text-right',
   },
-  { name: 'effective', label: 'Effective', field: 'effectiveDate', align: 'left', width: 140 },
-  { name: 'status', label: 'Status', field: 'isActive', align: 'left', width: 100 },
+  {
+    name: 'effective',
+    label: 'Effective',
+    field: 'effectiveDate',
+    align: 'left',
+    minWidth: 140,
+    width: 140,
+  },
+  { name: 'status', label: 'Status', field: 'isActive', align: 'left', minWidth: 100, width: 100 },
   {
     name: 'actions',
     label: 'Actions',
     field: 'actions',
     align: 'center',
-    width: 56,
+    minWidth: 72,
+    width: 72,
     headerClasses: 'text-right',
   },
-])
+]
 
-const componentsMinWidth = 940
+const componentsMinWidth = resolveFluidColumns(columns)
 
-const accountColumns = withFluidColumnWidths([
-  { name: 'employee', label: 'Employee', field: 'employeeName', align: 'left', width: 210 },
-  { name: 'type', label: 'Type', field: 'typeId', align: 'left', width: 170 },
-  { name: 'number', label: 'Account number', field: 'accountNumber', align: 'left', width: 170 },
-  { name: 'created', label: 'Added', field: 'createdAt', align: 'left', width: 130 },
-  { name: 'status', label: 'Status', field: 'isActive', align: 'left', width: 100 },
+// The employee cell is a single nowrap line (`item-name` at 13px, weight 500,
+// no avatar). The cell padding is responsive: 16px per side above laptop,
+// 12px at ≤1279px and 10px at ≤1024px, so it is taken from the narrowest
+// breakpoint (20px) to never spill. Measured over the whole loaded list so
+// filters do not reflow the column.
+const accountColumns = [
+  {
+    name: 'employee',
+    label: 'Employee',
+    field: 'employeeName',
+    align: 'left',
+    minWidth: employeeColumnFloor(
+      accounts.value.map((account) => account.employeeName || ''),
+      { base: 210, avatar: 0, gap: 0, pad: 20 },
+    ),
+    width: 210,
+  },
+  { name: 'type', label: 'Type', field: 'typeId', align: 'left', minWidth: 170, width: 170 },
+  {
+    name: 'number',
+    label: 'Account number',
+    field: 'accountNumber',
+    align: 'left',
+    minWidth: 170,
+    width: 170,
+  },
+  { name: 'created', label: 'Added', field: 'createdAt', align: 'left', minWidth: 130, width: 130 },
+  { name: 'status', label: 'Status', field: 'isActive', align: 'left', minWidth: 100, width: 100 },
   {
     name: 'actions',
     label: 'Actions',
     field: 'actions',
     align: 'center',
-    width: 56,
+    minWidth: 72,
+    width: 72,
     headerClasses: 'text-right',
   },
-])
+]
 
-const accountMinWidth = 840
+const accountMinWidth = computed(() => resolveFluidColumns(accountColumns))
 
 // ─── Views ──────────────────────────────────────────────────────────────────
 
@@ -1425,7 +1461,6 @@ onMounted(() => {
   flex-direction: column;
   gap: 1px;
   padding: 2px 6px 2px 0;
-  max-width: 200px;
   background: transparent;
   border: none;
   text-align: left;
@@ -1529,10 +1564,6 @@ onMounted(() => {
   .cb-manage-btn,
   .cb-toolbar .add-btn {
     flex: 0 0 auto;
-  }
-
-  .cb-type-cell {
-    max-width: 150px;
   }
 }
 

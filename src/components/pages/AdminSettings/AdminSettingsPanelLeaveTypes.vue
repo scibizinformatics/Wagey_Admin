@@ -336,7 +336,7 @@ import TableSkeleton from '@/components/common/TableSkeleton.vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import LeaveTypePoliciesDialog from './LeaveTypePoliciesDialog.vue'
-import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
+import { useStickyTable, resolveFluidColumns } from 'src/composables/useStickyTable'
 import { buildLeavePolicyDeleteConfirm } from './leavePolicyConfirm.js'
 import { useAdminLeaveTypes } from '@/composables/admin/useAdminLeaveTypes'
 import { useAdminLeavePolicies } from '@/composables/admin/useAdminLeavePolicies'
@@ -386,21 +386,38 @@ const { departments, loading: loadingDepartments, fetchDepartments } = useAdminD
 
 const funderOptions = FUNDERS
 
-const columns = withFluidColumnWidths([
-  { name: 'name', label: 'Leave type', field: 'name', align: 'left', width: 240 },
-  { name: 'attributes', label: 'Attributes', field: 'attributes', align: 'left', width: 200 },
-  { name: 'policies', label: 'Settings', field: 'policies', align: 'left', width: 170 },
+// Widths are pixel floors sized to the content; the grid scrolls horizontally
+// rather than clipping, and the first column absorbs spare width.
+const columns = [
+  { name: 'name', label: 'Leave type', field: 'name', align: 'left', minWidth: 240, width: 240 },
+  {
+    name: 'attributes',
+    label: 'Attributes',
+    field: 'attributes',
+    align: 'left',
+    minWidth: 200,
+    width: 200,
+  },
+  {
+    name: 'policies',
+    label: 'Settings',
+    field: 'policies',
+    align: 'left',
+    minWidth: 170,
+    width: 170,
+  },
   {
     name: 'actions',
     label: 'Actions',
     field: 'actions',
     align: 'center',
-    width: 56,
+    minWidth: 72,
+    width: 72,
     headerClasses: 'text-right',
   },
-])
+]
 
-const tableMinWidth = 680
+const tableMinWidth = resolveFluidColumns(columns)
 
 const behaviourToggles = [
   {
@@ -591,23 +608,14 @@ onMounted(fetchLeaveTypes)
 <style scoped lang="scss">
 @import './AdminSettingsPanelShared.scss';
 
-/* A description is context for the name above it, not a paragraph — two lines
-   is the most a table row can carry without the rows losing their rhythm. */
+/* A description wraps to the column's full width so every word stays readable.
+   `white-space: normal` overrides QTable's default `q-table--no-wrap`. */
 .lt-desc {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  /* QTable's `wrap-cells` default leaves the table `q-table--no-wrap`, which
-     puts `white-space: nowrap` on every cell; the span inherits it and the
-     clamp above never engages. Only the `max-width` below has been holding this
-     column down. See `.pos-desc` in AdminSettingsPanelPositions.vue. */
   white-space: normal;
   margin-top: 2px;
   font-size: var(--wg-t-2xs);
   line-height: 1.35;
   color: var(--dash-ink-4);
-  max-width: 320px;
 }
 
 .lt-chips {
@@ -708,8 +716,7 @@ onMounted(fetchLeaveTypes)
 }
 
 @media (max-width: 1024px) {
-  .lt-chips,
-  .lt-desc {
+  .lt-chips {
     max-width: 220px;
   }
 }

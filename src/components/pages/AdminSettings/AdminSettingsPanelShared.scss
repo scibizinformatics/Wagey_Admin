@@ -252,7 +252,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  max-width: 320px;
 }
 
 .permission-chip {
@@ -509,9 +508,6 @@
     padding-right: 12px !important;
   }
 
-  .permissions-container {
-    max-width: 240px;
-  }
 }
 
 /* Tablet — the header stays on one row with the actions at their natural

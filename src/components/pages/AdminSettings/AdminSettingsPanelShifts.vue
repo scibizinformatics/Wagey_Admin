@@ -813,7 +813,7 @@
 import { ref, computed, onMounted } from 'vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
-import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
+import { useStickyTable, resolveFluidColumns } from 'src/composables/useStickyTable'
 import { useAdminShifts } from '@/composables/admin/useAdminShifts'
 import { useAdminSites } from '@/composables/admin/useAdminSites'
 import { safeParseJson } from '@/composables/utils/storage'
@@ -860,60 +860,79 @@ const {
 
 const shiftSubTab = ref('shift-types')
 
-const recurringColumns = ref(
-  withFluidColumnWidths([
-    { name: 'name', label: 'Name', field: 'name', align: 'left', width: 220, sortable: true },
-    {
-      name: 'shift_times',
-      label: 'Shift Times',
-      field: 'shift_times',
-      align: 'center',
-      width: 200,
-    },
-    {
-      name: 'total_hours',
-      label: 'Total Hours',
-      field: 'total_hours',
-      align: 'center',
-      width: 130,
-    },
-    {
-      name: 'actions',
-      label: 'Actions',
-      field: 'actions',
-      align: 'center',
-      width: 56,
-      headerClasses: 'text-right',
-    },
-  ]),
-)
+// Widths are pixel floors sized to the content; each grid scrolls horizontally
+// rather than clipping, and the first column absorbs spare width.
+const recurringColumns = ref([
+  {
+    name: 'name',
+    label: 'Name',
+    field: 'name',
+    align: 'left',
+    minWidth: 220,
+    width: 220,
+    sortable: true,
+  },
+  {
+    name: 'shift_times',
+    label: 'Shift Times',
+    field: 'shift_times',
+    align: 'center',
+    minWidth: 200,
+    width: 200,
+  },
+  {
+    name: 'total_hours',
+    label: 'Total Hours',
+    field: 'total_hours',
+    align: 'center',
+    minWidth: 130,
+    width: 130,
+  },
+  {
+    name: 'actions',
+    label: 'Actions',
+    field: 'actions',
+    align: 'center',
+    minWidth: 72,
+    width: 72,
+    headerClasses: 'text-right',
+  },
+])
 
-const recurringMinWidth = 620
+const recurringMinWidth = resolveFluidColumns(recurringColumns.value)
 
-const weeklyTemplateColumns = ref(
-  withFluidColumnWidths([
-    { name: 'name', label: 'Name', field: 'name', align: 'left', width: 220, sortable: true },
-    { name: 'rules', label: 'Rules', field: 'rules', align: 'left', width: 160 },
-    {
-      name: 'created_at',
-      label: 'Created',
-      field: 'created_at',
-      align: 'left',
-      width: 150,
-      sortable: true,
-    },
-    {
-      name: 'actions',
-      label: 'Actions',
-      field: 'actions',
-      align: 'center',
-      width: 56,
-      headerClasses: 'text-right',
-    },
-  ]),
-)
+const weeklyTemplateColumns = ref([
+  {
+    name: 'name',
+    label: 'Name',
+    field: 'name',
+    align: 'left',
+    minWidth: 220,
+    width: 220,
+    sortable: true,
+  },
+  { name: 'rules', label: 'Rules', field: 'rules', align: 'left', minWidth: 160, width: 160 },
+  {
+    name: 'created_at',
+    label: 'Created',
+    field: 'created_at',
+    align: 'left',
+    minWidth: 150,
+    width: 150,
+    sortable: true,
+  },
+  {
+    name: 'actions',
+    label: 'Actions',
+    field: 'actions',
+    align: 'center',
+    minWidth: 72,
+    width: 72,
+    headerClasses: 'text-right',
+  },
+])
 
-const weeklyMinWidth = 600
+const weeklyMinWidth = resolveFluidColumns(weeklyTemplateColumns.value)
 
 const recurringSortBy = ref('')
 const recurringDescending = ref(false)
@@ -1212,32 +1231,61 @@ function getShiftHoursDisplayForTemplate(template) {
 // Coverage, not total/break hours, is the useful number here: a 24-hour template
 // is judged by whether its segments chain all the way around the clock.
 
-const template24hColumns = ref(
-  withFluidColumnWidths([
-    { name: 'name', label: 'Name', field: 'name', align: 'left', width: 220, sortable: true },
-    { name: 'shift_times', label: 'Shift Times', field: 'time_display', align: 'left', width: 220 },
-    { name: 'coverage', label: 'Coverage', field: 'coverage', align: 'center', width: 120 },
-    { name: 'is_active', label: 'Status', field: 'is_active', align: 'center', width: 110 },
-    {
-      name: 'created_at',
-      label: 'Created',
-      field: 'created_at',
-      align: 'left',
-      width: 130,
-      sortable: true,
-    },
-    {
-      name: 'actions',
-      label: 'Actions',
-      field: 'actions',
-      align: 'center',
-      width: 56,
-      headerClasses: 'text-right',
-    },
-  ]),
-)
+const template24hColumns = ref([
+  {
+    name: 'name',
+    label: 'Name',
+    field: 'name',
+    align: 'left',
+    minWidth: 220,
+    width: 220,
+    sortable: true,
+  },
+  {
+    name: 'shift_times',
+    label: 'Shift Times',
+    field: 'time_display',
+    align: 'left',
+    minWidth: 220,
+    width: 220,
+  },
+  {
+    name: 'coverage',
+    label: 'Coverage',
+    field: 'coverage',
+    align: 'center',
+    minWidth: 120,
+    width: 120,
+  },
+  {
+    name: 'is_active',
+    label: 'Status',
+    field: 'is_active',
+    align: 'center',
+    minWidth: 110,
+    width: 110,
+  },
+  {
+    name: 'created_at',
+    label: 'Created',
+    field: 'created_at',
+    align: 'left',
+    minWidth: 130,
+    width: 130,
+    sortable: true,
+  },
+  {
+    name: 'actions',
+    label: 'Actions',
+    field: 'actions',
+    align: 'center',
+    minWidth: 72,
+    width: 72,
+    headerClasses: 'text-right',
+  },
+])
 
-const template24hMinWidth = 860
+const template24hMinWidth = resolveFluidColumns(template24hColumns.value)
 
 const template24hSortBy = ref('')
 const template24hDescending = ref(false)

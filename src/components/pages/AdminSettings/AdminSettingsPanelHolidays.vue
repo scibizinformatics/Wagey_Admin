@@ -188,7 +188,7 @@ import TableSkeleton from '@/components/common/TableSkeleton.vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import HolidayDialog from './HolidayDialog.vue'
-import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
+import { useStickyTable, resolveFluidColumns } from 'src/composables/useStickyTable'
 import { buildHolidayDeleteConfirm, buildHolidayLeaveWarning } from './holidayConfirm.js'
 import { useAdminHolidays } from '@/composables/admin/useAdminHolidays'
 import { useAdminHolidayTypes } from '@/composables/admin/useAdminHolidayTypes'
@@ -219,22 +219,39 @@ const {
 // For the Add dialog's picker and for the Type column's names.
 const { holidayTypes, fetchHolidayTypes } = useAdminHolidayTypes()
 
-const columns = withFluidColumnWidths([
-  { name: 'name', label: 'Holiday', field: 'name', align: 'left', width: 200 },
-  { name: 'date', label: 'Date', field: 'date', align: 'left', width: 150 },
-  { name: 'type', label: 'Type', field: 'holidayTypeCode', align: 'left', width: 160 },
-  { name: 'repeats', label: 'Repeats', field: 'isRecurring', align: 'left', width: 120 },
+// Widths are pixel floors sized to the content; the grid scrolls horizontally
+// rather than clipping, and the first column absorbs spare width.
+const columns = [
+  { name: 'name', label: 'Holiday', field: 'name', align: 'left', minWidth: 200, width: 200 },
+  { name: 'date', label: 'Date', field: 'date', align: 'left', minWidth: 150, width: 150 },
+  {
+    name: 'type',
+    label: 'Type',
+    field: 'holidayTypeCode',
+    align: 'left',
+    minWidth: 160,
+    width: 160,
+  },
+  {
+    name: 'repeats',
+    label: 'Repeats',
+    field: 'isRecurring',
+    align: 'left',
+    minWidth: 120,
+    width: 120,
+  },
   {
     name: 'actions',
     label: 'Actions',
     field: 'actions',
     align: 'center',
-    width: 56,
+    minWidth: 72,
+    width: 72,
     headerClasses: 'text-right',
   },
-])
+]
 
-const tableMinWidth = 700
+const tableMinWidth = resolveFluidColumns(columns)
 
 // ─── Table ──────────────────────────────────────────────────────────────────
 

@@ -298,7 +298,7 @@
 import { ref, computed, onMounted } from 'vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
-import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
+import { useStickyTable, resolveFluidColumns } from 'src/composables/useStickyTable'
 import { useAdminCostCenters } from '@/composables/admin/useAdminCostCenters'
 
 const props = defineProps({
@@ -321,29 +321,46 @@ const {
   deleteCostCenter,
 } = useAdminCostCenters()
 
-const costCenterColumns = ref(
-  withFluidColumnWidths([
-    { name: 'name', label: 'Name', field: 'name', align: 'left', width: 200, sortable: true },
-    {
-      name: 'bank_accounts',
-      label: 'Bank Accounts',
-      field: 'bank_accounts',
-      align: 'left',
-      width: 240,
-    },
-    { name: 'is_active', label: 'Status', field: 'is_active', align: 'center', width: 112 },
-    {
-      name: 'actions',
-      label: 'Actions',
-      field: 'actions',
-      align: 'center',
-      width: 56,
-      headerClasses: 'text-right',
-    },
-  ]),
-)
+// Widths are pixel floors sized to the content; the grid scrolls horizontally
+// rather than clipping, and the first column absorbs spare width.
+const costCenterColumns = ref([
+  {
+    name: 'name',
+    label: 'Name',
+    field: 'name',
+    align: 'left',
+    minWidth: 200,
+    width: 200,
+    sortable: true,
+  },
+  {
+    name: 'bank_accounts',
+    label: 'Bank Accounts',
+    field: 'bank_accounts',
+    align: 'left',
+    minWidth: 240,
+    width: 240,
+  },
+  {
+    name: 'is_active',
+    label: 'Status',
+    field: 'is_active',
+    align: 'center',
+    minWidth: 112,
+    width: 112,
+  },
+  {
+    name: 'actions',
+    label: 'Actions',
+    field: 'actions',
+    align: 'center',
+    minWidth: 72,
+    width: 72,
+    headerClasses: 'text-right',
+  },
+])
 
-const tableMinWidth = 620
+const tableMinWidth = resolveFluidColumns(costCenterColumns.value)
 
 const filteredCostCenters = computed(() => {
   if (!props.searchQuery) return costCenters.value

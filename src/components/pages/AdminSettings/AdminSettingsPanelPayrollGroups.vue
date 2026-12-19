@@ -222,7 +222,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
-import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
+import { useStickyTable, resolveFluidColumns } from 'src/composables/useStickyTable'
 import { buildPayrollGroupDeactivateConfirm } from './payrollGroupConfirm.js'
 import { useAdminPayrollGroups } from '@/composables/admin/useAdminPayrollGroups'
 
@@ -252,29 +252,38 @@ const paymentMethodOptions = computed(() =>
   paymentMethods.value.map((pm) => ({ label: pm.name, value: pm.id })),
 )
 
-const columns = ref(
-  withFluidColumnWidths([
-    { name: 'name', label: 'Name', field: 'name', align: 'left', width: 220 },
-    {
-      name: 'payment_method',
-      label: 'Payment Method',
-      field: 'payment_method',
-      align: 'left',
-      width: 200,
-    },
-    { name: 'is_active', label: 'Status', field: 'is_active', align: 'left', width: 124 },
-    {
-      name: 'actions',
-      label: 'Actions',
-      field: 'actions',
-      align: 'center',
-      width: 56,
-      headerClasses: 'text-right',
-    },
-  ]),
-)
+// Widths are pixel floors sized to the content; the grid scrolls horizontally
+// rather than clipping, and the first column absorbs spare width.
+const columns = ref([
+  { name: 'name', label: 'Name', field: 'name', align: 'left', minWidth: 220, width: 220 },
+  {
+    name: 'payment_method',
+    label: 'Payment Method',
+    field: 'payment_method',
+    align: 'left',
+    minWidth: 200,
+    width: 200,
+  },
+  {
+    name: 'is_active',
+    label: 'Status',
+    field: 'is_active',
+    align: 'left',
+    minWidth: 124,
+    width: 124,
+  },
+  {
+    name: 'actions',
+    label: 'Actions',
+    field: 'actions',
+    align: 'center',
+    minWidth: 72,
+    width: 72,
+    headerClasses: 'text-right',
+  },
+])
 
-const tableMinWidth = 600
+const tableMinWidth = resolveFluidColumns(columns.value)
 
 const filteredPayrollGroups = computed(() => {
   if (!props.searchQuery) return payrollGroups.value

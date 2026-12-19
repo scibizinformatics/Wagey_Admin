@@ -244,7 +244,7 @@
 import { computed, onMounted } from 'vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
-import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
+import { useStickyTable, resolveFluidColumns } from 'src/composables/useStickyTable'
 import { useAdminIdentityDocumentTypes } from '@/composables/admin/useAdminIdentityDocumentTypes'
 
 const props = defineProps({
@@ -266,25 +266,47 @@ const {
   setDocumentTypeActive,
 } = useAdminIdentityDocumentTypes()
 
-// Passed to TableSkeleton as well as the live table, so the placeholder and the
-// loaded grid share their column edges and labels.
-const columns = withFluidColumnWidths([
-  { name: 'name', label: 'Name', field: 'name', align: 'left', width: 210 },
-  { name: 'code', label: 'Code', field: 'code', align: 'left', width: 110 },
-  { name: 'expiry', label: 'Expiry', field: 'requiresExpiry', align: 'left', width: 150 },
-  { name: 'required', label: 'Required', field: 'isRequired', align: 'left', width: 110 },
-  { name: 'is_active', label: 'Status', field: 'isActive', align: 'left', width: 110 },
+// Widths are pixel floors sized to the content; the grid scrolls horizontally
+// rather than clipping, and the first column absorbs spare width.
+const columns = [
+  { name: 'name', label: 'Name', field: 'name', align: 'left', minWidth: 210, width: 210 },
+  { name: 'code', label: 'Code', field: 'code', align: 'left', minWidth: 110, width: 110 },
+  {
+    name: 'expiry',
+    label: 'Expiry',
+    field: 'requiresExpiry',
+    align: 'left',
+    minWidth: 150,
+    width: 150,
+  },
+  {
+    name: 'required',
+    label: 'Required',
+    field: 'isRequired',
+    align: 'left',
+    minWidth: 110,
+    width: 110,
+  },
+  {
+    name: 'is_active',
+    label: 'Status',
+    field: 'isActive',
+    align: 'left',
+    minWidth: 110,
+    width: 110,
+  },
   {
     name: 'actions',
     label: 'Actions',
     field: 'actions',
     align: 'center',
-    width: 56,
+    minWidth: 72,
+    width: 72,
     headerClasses: 'text-right',
   },
-])
+]
 
-const tableMinWidth = 760
+const tableMinWidth = resolveFluidColumns(columns)
 
 const filteredTypes = computed(() => {
   const term = props.searchQuery.trim().toLowerCase()

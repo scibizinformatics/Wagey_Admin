@@ -168,7 +168,7 @@ import TableSkeleton from '@/components/common/TableSkeleton.vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import TaxBracketDialog from './TaxBracketDialog.vue'
-import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
+import { useStickyTable, resolveFluidColumns } from 'src/composables/useStickyTable'
 import { useCompany } from '@/composables/page/useCompany'
 import { useAdminTaxBrackets } from '@/composables/admin/useAdminTaxBrackets'
 import { buildDeleteConfirm } from '@/composables/utils/confirmWording'
@@ -212,13 +212,16 @@ const filteredBrackets = computed(() => {
   )
 })
 
-const columns = withFluidColumnWidths([
-  { name: 'bracket', label: 'Bracket', field: 'minimum', align: 'left', width: 220 },
+// Widths are pixel floors sized to the content; the grid scrolls horizontally
+// rather than clipping, and the first column absorbs spare width.
+const columns = [
+  { name: 'bracket', label: 'Bracket', field: 'minimum', align: 'left', minWidth: 220, width: 220 },
   {
     name: 'fixed',
     label: 'Fixed tax',
     field: 'fixedTax',
     align: 'right',
+    minWidth: 150,
     width: 150,
     headerClasses: 'text-right',
   },
@@ -227,6 +230,7 @@ const columns = withFluidColumnWidths([
     label: 'Rate over minimum',
     field: 'percentOver',
     align: 'right',
+    minWidth: 170,
     width: 170,
     headerClasses: 'text-right',
   },
@@ -235,12 +239,13 @@ const columns = withFluidColumnWidths([
     label: 'Actions',
     field: 'actions',
     align: 'center',
-    width: 56,
+    minWidth: 72,
+    width: 72,
     headerClasses: 'text-right',
   },
-])
+]
 
-const tableMinWidth = 600
+const tableMinWidth = resolveFluidColumns(columns)
 
 const {
   scrollEl,

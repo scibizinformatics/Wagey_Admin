@@ -293,7 +293,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import CompensableSubcategoriesDialog from './CompensableSubcategoriesDialog.vue'
-import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
+import { useStickyTable, resolveFluidColumns } from 'src/composables/useStickyTable'
 import { useAdminCompensableCategories } from '@/composables/admin/useAdminCompensableCategories'
 import { useAdminCompensableSubcategories } from '@/composables/admin/useAdminCompensableSubcategories'
 import { useAllowances } from '@/composables/page/useAllowances'
@@ -332,27 +332,31 @@ const {
 
 const { allowanceTypes, loading: loadingAllowanceTypes, fetchAllowanceTypes } = useAllowances()
 
-const columns = withFluidColumnWidths([
-  { name: 'name', label: 'Category', field: 'name', align: 'left', width: 250 },
+// Widths are pixel floors sized to the content; the grid scrolls horizontally
+// rather than clipping, and the first column absorbs spare width.
+const columns = [
+  { name: 'name', label: 'Category', field: 'name', align: 'left', minWidth: 250, width: 250 },
   {
     name: 'subcategories',
     label: 'Subcategories',
     field: 'subcategories',
     align: 'left',
+    minWidth: 200,
     width: 200,
   },
-  { name: 'status', label: 'Status', field: 'isActive', align: 'left', width: 114 },
+  { name: 'status', label: 'Status', field: 'isActive', align: 'left', minWidth: 114, width: 114 },
   {
     name: 'actions',
     label: 'Actions',
     field: 'actions',
     align: 'center',
-    width: 56,
+    minWidth: 72,
+    width: 72,
     headerClasses: 'text-right',
   },
-])
+]
 
-const tableMinWidth = 620
+const tableMinWidth = resolveFluidColumns(columns)
 
 // ─── Table ──────────────────────────────────────────────────────────────────
 
@@ -445,23 +449,14 @@ onMounted(fetchCategories)
 <style scoped lang="scss">
 @import './AdminSettingsPanelShared.scss';
 
-/* A description is context for the name above it, not a paragraph — two lines
-   is the most a table row can carry without the rows losing their rhythm. */
+/* A description wraps to the column's full width so every word stays readable.
+   `white-space: normal` overrides QTable's default `q-table--no-wrap`. */
 .ct-desc {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  /* QTable's `wrap-cells` default leaves the table `q-table--no-wrap`, which
-     puts `white-space: nowrap` on every cell; the span inherits it and the
-     clamp above never engages. Only the `max-width` below has been holding this
-     column down. See `.pos-desc` in AdminSettingsPanelPositions.vue. */
   white-space: normal;
   margin-top: 2px;
   font-size: var(--wg-t-2xs);
   line-height: 1.35;
   color: var(--dash-ink-4);
-  max-width: 320px;
 }
 
 .ct-subs-cell {
@@ -521,11 +516,5 @@ onMounted(fetchCategories)
   font-size: var(--wg-t-sm);
   font-weight: 500;
   text-transform: none;
-}
-
-@media (max-width: 1024px) {
-  .ct-desc {
-    max-width: 220px;
-  }
 }
 </style>

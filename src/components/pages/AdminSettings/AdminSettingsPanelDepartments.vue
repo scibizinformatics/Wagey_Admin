@@ -269,7 +269,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import DepartmentLocationRuleDialog from './DepartmentLocationRuleDialog.vue'
-import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
+import { useStickyTable, resolveFluidColumns } from 'src/composables/useStickyTable'
 import { useAdminDepartments } from '@/composables/admin/useAdminDepartments'
 import { useAdminCostCenters } from '@/composables/admin/useAdminCostCenters'
 import { useAdminDepartmentPolicies } from '@/composables/admin/useAdminDepartmentPolicies'
@@ -307,29 +307,38 @@ const getPolicyNames = (ids) => {
     .join(', ')
 }
 
-const departmentColumns = ref(
-  withFluidColumnWidths([
-    { name: 'name', label: 'Department Name', field: 'name', align: 'left', width: 220 },
-    { name: 'policies', label: 'Policies', field: 'policies', align: 'left', width: 180 },
-    {
-      name: 'location_rule',
-      label: 'Location rule',
-      field: 'location_rule',
-      align: 'left',
-      width: 180,
-    },
-    {
-      name: 'actions',
-      label: 'Actions',
-      field: 'actions',
-      align: 'center',
-      width: 56,
-      headerClasses: 'text-right',
-    },
-  ]),
-)
+// Widths are pixel floors sized to the content; the grid scrolls horizontally
+// rather than clipping, and the first column absorbs spare width.
+const departmentColumns = ref([
+  {
+    name: 'name',
+    label: 'Department Name',
+    field: 'name',
+    align: 'left',
+    minWidth: 220,
+    width: 220,
+  },
+  { name: 'policies', label: 'Policies', field: 'policies', align: 'left', minWidth: 180, width: 180 },
+  {
+    name: 'location_rule',
+    label: 'Location rule',
+    field: 'location_rule',
+    align: 'left',
+    minWidth: 180,
+    width: 180,
+  },
+  {
+    name: 'actions',
+    label: 'Actions',
+    field: 'actions',
+    align: 'center',
+    minWidth: 72,
+    width: 72,
+    headerClasses: 'text-right',
+  },
+])
 
-const tableMinWidth = 640
+const tableMinWidth = resolveFluidColumns(departmentColumns.value)
 
 const filteredDepartments = computed(() => {
   if (!props.searchQuery) return departments.value

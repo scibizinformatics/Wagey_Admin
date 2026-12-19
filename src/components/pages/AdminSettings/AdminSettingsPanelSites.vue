@@ -447,7 +447,7 @@ import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import SitePositionRequirementsDialog from './SitePositionRequirementsDialog.vue'
-import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
+import { useStickyTable, resolveFluidColumns } from 'src/composables/useStickyTable'
 import {
   useAdminSites,
   SITE_OWNERSHIP_TYPES,
@@ -478,37 +478,48 @@ const {
 const ownershipOptions = SITE_OWNERSHIP_TYPES
 const locationTypeOptions = SITE_LOCATION_TYPES
 
-const siteColumns = ref(
-  withFluidColumnWidths([
-    { name: 'name', label: 'Site Name', field: 'name', align: 'left', width: 210, sortable: true },
-    { name: 'location', label: 'Address', field: 'location', align: 'left', width: 200 },
-    {
-      name: 'ownership_type',
-      label: 'Ownership',
-      field: 'ownership_type',
-      align: 'left',
-      width: 120,
-    },
-    {
-      name: 'requirements',
-      label: 'Requirements',
-      field: 'requirements',
-      align: 'left',
-      width: 140,
-    },
-    { name: 'is_active', label: 'Status', field: 'is_active', align: 'center', width: 100 },
-    {
-      name: 'actions',
-      label: 'Actions',
-      field: 'actions',
-      align: 'center',
-      width: 56,
-      headerClasses: 'text-right',
-    },
-  ]),
-)
+// Widths are pixel floors sized to the content; the grid scrolls horizontally
+// rather than clipping, and the first column absorbs spare width.
+const siteColumns = ref([
+  {
+    name: 'name',
+    label: 'Site Name',
+    field: 'name',
+    align: 'left',
+    minWidth: 210,
+    width: 210,
+    sortable: true,
+  },
+  { name: 'location', label: 'Address', field: 'location', align: 'left', minWidth: 200, width: 200 },
+  {
+    name: 'ownership_type',
+    label: 'Ownership',
+    field: 'ownership_type',
+    align: 'left',
+    minWidth: 120,
+    width: 120,
+  },
+  {
+    name: 'requirements',
+    label: 'Requirements',
+    field: 'requirements',
+    align: 'left',
+    minWidth: 170,
+    width: 170,
+  },
+  { name: 'is_active', label: 'Status', field: 'is_active', align: 'center', minWidth: 100, width: 100 },
+  {
+    name: 'actions',
+    label: 'Actions',
+    field: 'actions',
+    align: 'center',
+    minWidth: 72,
+    width: 72,
+    headerClasses: 'text-right',
+  },
+])
 
-const tableMinWidth = 840
+const tableMinWidth = resolveFluidColumns(siteColumns.value)
 
 const filteredSites = computed(() => {
   if (!props.searchQuery) return sites.value

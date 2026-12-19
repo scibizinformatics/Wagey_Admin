@@ -327,7 +327,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
-import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
+import { useStickyTable, resolveFluidColumns } from 'src/composables/useStickyTable'
 import { buildEmploymentStatusRetireConfirm } from './employmentStatusConfirm.js'
 import { useAdminEmploymentStatuses } from '@/composables/admin/useAdminEmploymentStatuses'
 import { useCompany } from '@/composables/page/useCompany'
@@ -366,23 +366,47 @@ const {
 
 // Passed to TableSkeleton as well as the live table, so the placeholder and the
 // loaded grid share their column edges and labels.
-const columns = withFluidColumnWidths([
-  { name: 'name', label: 'Status', field: 'name', align: 'left', width: 210 },
-  { name: 'code', label: 'Code', field: 'code', align: 'left', width: 120 },
-  { name: 'category', label: 'Category', field: 'category', align: 'left', width: 140 },
-  { name: 'employees', label: 'Employees', field: 'employeeCount', align: 'left', width: 110 },
-  { name: 'availability', label: 'Availability', field: 'isSelectable', align: 'left', width: 140 },
+// Widths are pixel floors sized to the content; the grid scrolls horizontally
+// rather than clipping, and the first column absorbs spare width.
+const columns = [
+  { name: 'name', label: 'Status', field: 'name', align: 'left', minWidth: 210, width: 210 },
+  { name: 'code', label: 'Code', field: 'code', align: 'left', minWidth: 120, width: 120 },
+  {
+    name: 'category',
+    label: 'Category',
+    field: 'category',
+    align: 'left',
+    minWidth: 140,
+    width: 140,
+  },
+  {
+    name: 'employees',
+    label: 'Employees',
+    field: 'employeeCount',
+    align: 'left',
+    minWidth: 110,
+    width: 110,
+  },
+  {
+    name: 'availability',
+    label: 'Availability',
+    field: 'isSelectable',
+    align: 'left',
+    minWidth: 140,
+    width: 140,
+  },
   {
     name: 'actions',
     label: 'Actions',
     field: 'actions',
     align: 'center',
-    width: 56,
+    minWidth: 72,
+    width: 72,
     headerClasses: 'text-right',
   },
-])
+]
 
-const tableMinWidth = 780
+const tableMinWidth = resolveFluidColumns(columns)
 
 const categoryOptions = EMPLOYMENT_STATUS_CATEGORIES.map(({ value, label, hint }) => ({
   value,

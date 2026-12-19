@@ -423,7 +423,7 @@ import TableSkeleton from '@/components/common/TableSkeleton.vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import HolidayTypePoliciesDialog from './HolidayTypePoliciesDialog.vue'
-import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
+import { useStickyTable, resolveFluidColumns } from 'src/composables/useStickyTable'
 import { buildHolidayPolicyRemoveConfirm, buildHolidayTypeDeleteConfirm } from './holidayConfirm.js'
 import { useAdminHolidayTypes } from '@/composables/admin/useAdminHolidayTypes'
 import { useAdminHolidayPolicies } from '@/composables/admin/useAdminHolidayPolicies'
@@ -479,22 +479,41 @@ const { leaveTypes, loading: loadingLeaveTypes, fetchLeaveTypes } = useAdminLeav
 
 const codeSuggestions = HOLIDAY_CODE_SUGGESTIONS
 
-const columns = withFluidColumnWidths([
-  { name: 'name', label: 'Holiday type', field: 'name', align: 'left', width: 240 },
-  { name: 'code', label: 'Code', field: 'code', align: 'left', width: 110 },
-  { name: 'auto', label: 'Auto generation', field: 'auto', align: 'left', width: 160 },
-  { name: 'sources', label: 'Leave sources', field: 'sources', align: 'left', width: 190 },
+// Widths are pixel floors sized to the content (a long chain like
+// "Vacation Leave → Unpaid Leave" on one line, the longest code); the grid
+// scrolls horizontally rather than clipping, and the first column absorbs
+// spare width.
+const columns = [
+  {
+    name: 'name',
+    label: 'Holiday type',
+    field: 'name',
+    align: 'left',
+    minWidth: 240,
+    width: 240,
+  },
+  { name: 'code', label: 'Code', field: 'code', align: 'left', minWidth: 140, width: 140 },
+  { name: 'auto', label: 'Auto generation', field: 'auto', align: 'left', minWidth: 160, width: 160 },
+  {
+    name: 'sources',
+    label: 'Leave sources',
+    field: 'sources',
+    align: 'left',
+    minWidth: 240,
+    width: 240,
+  },
   {
     name: 'actions',
     label: 'Actions',
     field: 'actions',
     align: 'center',
-    width: 56,
+    minWidth: 72,
+    width: 72,
     headerClasses: 'text-right',
   },
-])
+]
 
-const tableMinWidth = 760
+const tableMinWidth = resolveFluidColumns(columns)
 
 // ─── Table ──────────────────────────────────────────────────────────────────
 
@@ -771,24 +790,18 @@ onMounted(fetchHolidayTypes)
 <style scoped lang="scss">
 @import './AdminSettingsPanelShared.scss';
 
+/* A description wraps to the column's full width so every word stays readable.
+   `white-space: normal` overrides QTable's default `q-table--no-wrap`. */
 .ht-desc {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  /* QTable's `wrap-cells` default leaves the table `q-table--no-wrap`, which
-     puts `white-space: nowrap` on every cell; the span inherits it and the
-     clamp above never engages. Only the `max-width` below has been holding this
-     column down. See `.pos-desc` in AdminSettingsPanelPositions.vue. */
   white-space: normal;
   margin-top: 2px;
   font-size: var(--wg-t-2xs);
   line-height: 1.35;
   color: var(--dash-ink-4);
-  max-width: 300px;
 }
 
 .ht-code {
+  display: inline-block;
   padding: 2px 7px;
   border-radius: var(--dash-r-sm);
   background: var(--dash-n-50);
@@ -796,6 +809,8 @@ onMounted(fetchHolidayTypes)
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: var(--wg-t-2xs);
   color: var(--dash-ink-2);
+  white-space: nowrap;
+  vertical-align: middle;
 }
 
 /* Four states now, and only the warn one is a warning: a type set to
@@ -831,7 +846,6 @@ onMounted(fetchHolidayTypes)
   flex-direction: column;
   gap: 1px;
   padding: 2px 6px 2px 0;
-  max-width: 280px;
   background: transparent;
   border: none;
   text-align: left;
@@ -852,8 +866,6 @@ onMounted(fetchHolidayTypes)
   font-size: var(--wg-t-sm);
   font-weight: 500;
   color: var(--dash-ink);
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -1018,9 +1030,10 @@ onMounted(fetchHolidayTypes)
 }
 
 @media (max-width: 1024px) {
-  .ht-desc,
+  /* The cell's own width is the ceiling here; a fixed 220px cap left the chain
+     button wider than its column below the desktop widths. */
   .ht-chain-cell {
-    max-width: 220px;
+    max-width: 100%;
   }
 }
 </style>

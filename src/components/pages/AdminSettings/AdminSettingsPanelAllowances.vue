@@ -141,7 +141,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import AllowanceFormDialog from '@/components/pages/Allowances/AllowanceFormDialog.vue'
-import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
+import { useStickyTable, resolveFluidColumns } from 'src/composables/useStickyTable'
 import { useAllowances } from '@/composables/page/useAllowances'
 import { useCompany } from '@/composables/page/useCompany'
 import { payoutPolicyLabel, taxableLabel } from '@/composables/utils/allowances'
@@ -164,20 +164,30 @@ const {
 const showDialog = ref(false)
 const editingAllowance = ref(null)
 
-const columns = withFluidColumnWidths([
-  { name: 'name', label: 'Allowance', field: 'name', align: 'left', width: 220 },
+// Widths are pixel floors sized to the content; the grid scrolls horizontally
+// rather than clipping, and the first column absorbs spare width.
+const columns = [
+  { name: 'name', label: 'Allowance', field: 'name', align: 'left', minWidth: 220, width: 220 },
   {
     name: 'payout_policy',
     label: 'Payout policy',
     field: 'payout_policy',
     align: 'left',
+    minWidth: 190,
     width: 190,
   },
-  { name: 'is_taxable', label: 'Taxation', field: 'is_taxable', align: 'left', width: 150 },
-  { name: 'actions', label: 'Actions', field: 'actions', align: 'center', width: 56 },
-])
+  {
+    name: 'is_taxable',
+    label: 'Taxation',
+    field: 'is_taxable',
+    align: 'left',
+    minWidth: 150,
+    width: 150,
+  },
+  { name: 'actions', label: 'Actions', field: 'actions', align: 'center', minWidth: 72, width: 72 },
+]
 
-const tableMinWidth = 620
+const tableMinWidth = resolveFluidColumns(columns)
 
 // ─── Table ──────────────────────────────────────────────────────────────────
 

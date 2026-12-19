@@ -699,9 +699,10 @@ const tableColumns = computed(() => {
 
 // Column widths. These mirror the `min-width` each column is given in CSS below
 // (.col-elig / .col-mult / :first-child / :last-child) and are summed for the
-// loading skeleton, which has no content to size itself from. The live table
-// takes its width from `max-content` and does not read these.
-const NAME_COL_WIDTH = 260
+// loading skeleton, which has no content to size itself from, and for the
+// table's `--contract-grid-min` floor. The name column is sized from the
+// longest contract name so no cell is ellipsized.
+const NAME_COL_WIDTH = 460
 const NARROW_COL_WIDTH = 34 // eligibility / contribution columns
 const MULT_COL_WIDTH = 36 // multiplier columns
 const ACTIONS_COL_WIDTH = 52
@@ -1176,17 +1177,15 @@ onMounted(async () => {
 
 .spreadsheet-table :deep(.table-header-row th:first-child) {
   text-align: left !important;
-  min-width: 180px;
-  width: 260px;
-  max-width: 260px;
+  min-width: 460px;
+  width: 460px;
+  max-width: 460px;
   padding-left: 12px !important;
   padding-right: 12px !important;
   position: sticky;
   left: 0;
   z-index: 3;
   background: var(--dash-surface);
-  overflow: hidden;
-  text-overflow: ellipsis;
   border-right: 2px solid var(--dash-line);
 }
 
@@ -1232,16 +1231,13 @@ onMounted(async () => {
   padding: 4px 2px !important;
 }
 
-/* Capped, not just declared: `width` alone is a suggestion under auto layout, so
-   the cell grew to fit the longest contract name — around 260px here, and
-   unbounded as names get longer — and every pixel of that came out of the
-   multiplier columns at the far end of the row. The ellipsis and the `title`
-   tooltip below were already in place for exactly this. */
+/* The name column is wide enough for the longest contract name so the cell
+   never truncates; the grid scrolls horizontally instead. */
 .spreadsheet-table :deep(.q-table tbody td:first-child) {
   text-align: left !important;
-  min-width: 180px;
-  width: 260px;
-  max-width: 260px;
+  min-width: 460px;
+  width: 460px;
+  max-width: 460px;
   padding: 6px 12px !important;
   font-size: var(--wg-t-xs);
   color: var(--dash-ink);
@@ -1250,8 +1246,6 @@ onMounted(async () => {
   left: 0;
   z-index: 1;
   background: var(--dash-surface);
-  overflow: hidden;
-  text-overflow: ellipsis;
   border-right: 2px solid var(--dash-line);
 }
 

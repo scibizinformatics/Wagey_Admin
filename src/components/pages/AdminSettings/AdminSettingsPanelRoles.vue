@@ -186,7 +186,7 @@
 import { ref, computed, onMounted } from 'vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
-import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
+import { useStickyTable, resolveFluidColumns } from 'src/composables/useStickyTable'
 import { useAdminRoles } from '@/composables/admin/useAdminRoles'
 
 const props = defineProps({
@@ -209,22 +209,30 @@ const {
   deleteRole,
 } = useAdminRoles()
 
-const roleColumns = ref(
-  withFluidColumnWidths([
-    { name: 'name', label: 'Role Name', field: 'name', align: 'left', width: 200 },
-    { name: 'permissions', label: 'Permissions', field: 'permissions', align: 'left', width: 300 },
-    {
-      name: 'actions',
-      label: 'Actions',
-      field: 'actions',
-      align: 'center',
-      width: 56,
-      headerClasses: 'text-right',
-    },
-  ]),
-)
+// Widths are pixel floors sized to the content; the grid scrolls horizontally
+// rather than clipping, and the first column absorbs spare width.
+const roleColumns = ref([
+  { name: 'name', label: 'Role Name', field: 'name', align: 'left', minWidth: 200, width: 200 },
+  {
+    name: 'permissions',
+    label: 'Permissions',
+    field: 'permissions',
+    align: 'left',
+    minWidth: 300,
+    width: 300,
+  },
+  {
+    name: 'actions',
+    label: 'Actions',
+    field: 'actions',
+    align: 'center',
+    minWidth: 72,
+    width: 72,
+    headerClasses: 'text-right',
+  },
+])
 
-const tableMinWidth = 560
+const tableMinWidth = resolveFluidColumns(roleColumns.value)
 
 const filteredRoles = computed(() => {
   if (!props.searchQuery) return roles.value

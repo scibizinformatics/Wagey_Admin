@@ -179,7 +179,7 @@
 import { ref, computed, onMounted } from 'vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
-import { useStickyTable, withFluidColumnWidths } from 'src/composables/useStickyTable'
+import { useStickyTable, resolveFluidColumns } from 'src/composables/useStickyTable'
 import { useAdminPositions } from '@/composables/admin/useAdminPositions'
 
 const props = defineProps({
@@ -200,22 +200,37 @@ const {
   deletePosition,
 } = useAdminPositions()
 
-const positionColumns = ref(
-  withFluidColumnWidths([
-    { name: 'title', label: 'Position Title', field: 'title', align: 'left', width: 240 },
-    { name: 'description', label: 'Description', field: 'description', align: 'left', width: 280 },
-    {
-      name: 'actions',
-      label: 'Actions',
-      field: 'actions',
-      align: 'center',
-      width: 56,
-      headerClasses: 'text-right',
-    },
-  ]),
-)
+// Widths are pixel floors sized to the content; the grid scrolls horizontally
+// rather than clipping, and the first column absorbs spare width.
+const positionColumns = ref([
+  {
+    name: 'title',
+    label: 'Position Title',
+    field: 'title',
+    align: 'left',
+    minWidth: 240,
+    width: 240,
+  },
+  {
+    name: 'description',
+    label: 'Description',
+    field: 'description',
+    align: 'left',
+    minWidth: 280,
+    width: 280,
+  },
+  {
+    name: 'actions',
+    label: 'Actions',
+    field: 'actions',
+    align: 'center',
+    minWidth: 72,
+    width: 72,
+    headerClasses: 'text-right',
+  },
+])
 
-const tableMinWidth = 580
+const tableMinWidth = resolveFluidColumns(positionColumns.value)
 
 const filteredPositions = computed(() => {
   if (!props.searchQuery) return positions.value
@@ -246,25 +261,11 @@ onMounted(fetchPositions)
 <style scoped lang="scss">
 @import './AdminSettingsPanelShared.scss';
 
-/* A description is context, not a paragraph — two lines is the most a table row
-   can carry without the rows losing their rhythm, same as the other panels that
-   render one.
-
-   `white-space: normal` is load-bearing, not decoration. QTable's `wrap-cells`
-   prop defaults to false, so the table carries `q-table--no-wrap` and Quasar's
-   `.q-table--no-wrap td { white-space: nowrap }` reaches this cell. Without it
-   the clamp never engages, the column's minimum width becomes the whole
-   description on one line, the table runs past the panel's edge and
-   `src/css/app.scss` clips `.settings-table .q-table__middle` — which is what
-   took the Actions column and its row menu off screen. `max-width` is what
-   bounds the column; the `nowrap` is what keeps the text on one line so
-   something has to bring it back. */
+/* A description wraps to the column's full width so every word stays readable.
+   `white-space: normal` is load-bearing: QTable's default `q-table--no-wrap`
+   puts `nowrap` on every cell, which would turn the description into one long
+   unreadable line. */
 .pos-desc {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
   white-space: normal;
-  max-width: 320px;
 }
 </style>
