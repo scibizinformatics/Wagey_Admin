@@ -4,7 +4,7 @@
     title="Year on year"
     :subtitle="`${data.currentYearLabel} vs ${data.previousYearLabel}`"
     :loading="loading"
-    :empty="!data.currentAmount"
+    :empty="!data.hasComparison"
     empty-icon="compare_arrows"
     empty-title="Nothing to compare yet"
     empty-sub="A comparison needs closed payroll in both years."
@@ -19,17 +19,17 @@
         {{ signed(data.changePercent) }}%
       </p>
       <p class="lead__amount" :class="deltaClass">
-        {{ data.difference >= 0 ? '+' : '−' }}{{ fmtCurrency(Math.abs(data.difference)) }}
+        {{ difference >= 0 ? '+' : '−' }}{{ fmtCurrency(Math.abs(difference)) }}
       </p>
     </div>
 
     <dl class="rows">
       <div class="row">
-        <dt class="row__label">January – June {{ data.currentYearLabel }}</dt>
+        <dt class="row__label">Year to date {{ data.currentYearLabel }}</dt>
         <dd class="row__value dash-num">{{ fmtCurrency(data.currentAmount) }}</dd>
       </div>
       <div class="row">
-        <dt class="row__label">January – June {{ data.previousYearLabel }}</dt>
+        <dt class="row__label">Same period {{ data.previousYearLabel }}</dt>
         <dd class="row__value dash-num">{{ fmtCurrency(data.previousAmount) }}</dd>
       </div>
     </dl>
@@ -59,9 +59,17 @@ const deltaClass = computed(() => {
   return 'is-flat'
 })
 
+const difference = computed(() => {
+  const n = Number(props.data?.difference ?? 0)
+  return Number.isFinite(n) ? n : 0
+})
+
 // The glyph is always printed, so direction never depends on colour alone.
+// A missing comparison prints an em dash rather than "+0%", which would be a
+// claim of no change instead of no data.
 function signed(pct) {
-  const n = Number(pct ?? 0)
+  if (pct == null || !Number.isFinite(Number(pct))) return '—'
+  const n = Number(pct)
   return `${n >= 0 ? '+' : '−'}${Math.abs(n)}`
 }
 
