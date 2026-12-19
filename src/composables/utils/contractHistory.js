@@ -1,50 +1,180 @@
 /**
  * Contract audit-log rows, as the audit page reads them.
  *
- * `GET /audit/contracts/history/` answers with one entry per saved change to
- * somebody's contract:
+ * `GET /audit/contracts/history/` answers the newer audit-log family (the same
+ * family attendance belongs to) with one `EmploymentContractAuditLog` entry per
+ * saved change to somebody's contract:
  *
- *   { updater_name, employee_name, shift_date, new_shift, previous_shift,
+ *   { id, contract, contract_ref, employee_id, employee_name, company, user,
+ *     updater_name, action, action_display, reason, changes, details, pay_type,
+ *     rate, start_date, end_date, is_enabled, is_primary, ip_address, created_at,
  *     updated_at }
  *
- * ── Those are the shift endpoint's field names, and that is deliberate ─────────
- * The two endpoints currently answer with the same six keys, so this module reads
- * the same keys `assignmentHistory.js` does. The point of keeping them in
- * separate files is that they are separately documented endpoints, and the shift
- * names are not what a contract payload will keep meaning. When the backend gives
- * contracts their own fields this is the one file that changes: point
- * `readPrevious` / `readNext` / `readDate` at the new keys and, where the new
- * field is an instant rather than a day, read it as one.
+ * ── This is not the shift payload ─────────────────────────────────────────────
+ * There is no before/after pair and no `shift_date`. The entry classifies itself:
+ * `action` is `create` / `update` / `renew` / `terminate` and `action_display`
+ * is the server's wording ("Contract Created", "Contract Renewed", …). It says
+ * what moved through `changes`, a field-level diff written `{ field: { from, to } }`,
+ * and says why through `reason` (a machine-readable code, e.g. `employee_terminated`).
  *
- * `readDate` is where that shows first. `shift_date` is a bare `YYYY-MM-DD` here,
- * which `longLabel` reads as a calendar day; a contract's effective date may well
- * arrive as a full ISO timestamp, and a timestamp read as a day is the exact
- * UTC-midnight shift `composables/utils/calendarDate.js` exists to prevent. Until
- * that is established from real data the audit page labels this column neutrally
- * ("Date") rather than calling it something it cannot support.
+ * So the row is built from the shared shape in `auditRows.js` with its readers
+ * replaced: the change comes from `action`, the move from `changes` (falling back
+ * to the reason when the diff is empty), the recorded stamp from `created_at`, and
+ * the key from the real `id` this payload carries. Everything else about the row —
+ * the person, the stamp's day and time split, the sort keys — is the shared reading.
  *
- * Everything else — stamp parsing, the row shape, the change classification, the
- * roster scoping — is shared with the shift source in
- * `composables/utils/auditRows.js`. What differs is the vocabulary, and that
- * lives in `composables/utils/auditSources.js` so the table and the card list
- * cannot each invent their own.
+ * ── Two dates, two shapes ─────────────────────────────────────────────────────
+ *   - `start_date` (and `end_date`) is a `format: date` calendar day — a bare
+ *     `YYYY-MM-DD`, which `longLabel` reads as a day rather than as UTC midnight.
+ *     It is the date the row is filed under: the date filter, the "Date" sort and
+ *     the per-day grouping all use it. A row without one falls back to the local
+ *     day of `created_at`, so an entry is never undated.
+ *   - `created_at` is a true instant (ISO with a zone), so it is printed through
+ *     `formatDateTime()`, which renders it in the reader's own timezone. It is the
+ *     honest "Recorded" stamp: an audit entry is immutable, so the entry's own
+ *     creation time is what the trail recorded, not `updated_at` — which arrives
+ *     here as a pre-formatted display string, like its siblings on the other
+ *     endpoints, and is left to the server's own formatting for nothing else.
+ *
+ * ── `changes` and `reason` ───────────────────────────────────────────────────
+ * `changes` is the field-level diff: `{ field: { from, to } }` (the documented
+ * shape; a value without the pair is rendered as-is). Read as one move line —
+ * every changed field joined with `·` in payload order, each as `Field: from → to`
+ * — because the row's move cell has room for one line and the first changed field
+ * is rarely the only one that moved. A change whose diff is empty falls back to
+ * the reason (humanised, or `details` when both are blank), so a create or a
+ * termination still says something rather than rendering the empty-move label.
+ *
+ * The vocabulary itself — the chip labels, the filter options, the column names —
+ * lives in `composables/utils/auditSources.js`, like every other source's.
  */
 
-import { AUDIT_SORTS, buildAuditEntry, searchText } from 'src/composables/utils/auditRows'
+import { formatDateTime } from 'src/composables/utils/format'
+import { AUDIT_SORTS, buildAuditEntry, instantDay, searchText, text } from 'src/composables/utils/auditRows'
 import { auditSource } from 'src/composables/utils/auditSources'
 
 const SOURCE = auditSource('contracts')
 
 /**
- * Trimmed string, or ''. The payload uses null, '' and absent interchangeably.
+ * The payload's action to this source's change-kind key.
  *
- * Null and '' are the same thing to every reading below: an absent "previous"
- * value is a first entry rather than a missing one, and the distinction the row
- * draws is between *empty* and *different*, not between null and ''.
+ * The enum is lower-cased (`create` / `update` / `renew` / `terminate`); the
+ * lookup upper-cases it so a backend that serialises the enum in upper case
+ * still lands on the same chip.
  */
-function text(value) {
-  if (value == null) return ''
-  return typeof value === 'string' ? value.trim() : String(value).trim()
+const ACTION_KINDS = {
+  CREATE: 'created',
+  UPDATE: 'updated',
+  RENEW: 'renewed',
+  TERMINATE: 'terminated',
+}
+
+/** `employee_terminated` → "Employee terminated". */
+function humanise(value) {
+  const raw = text(value)
+  if (!raw) return ''
+  return raw.replace(/[_-]+/g, ' ').replace(/^./, (character) => character.toUpperCase())
+}
+
+/**
+ * How this entry reads.
+ *
+ * The server names every action it can produce and sends the label with it
+ * (`action_display`); this only maps the four the app can colour. An action the
+ * enum grows beyond them still renders — neutral tone, falling back to the
+ * server's own label — because hiding a recorded change is the worse failure.
+ */
+export function contractActionKind(entry) {
+  const key = ACTION_KINDS[text(entry?.action).toUpperCase()]
+  if (key) return SOURCE.changeKinds[key]
+  return {
+    ...SOURCE.changeKinds.other,
+    label: text(entry?.action_display) || humanise(entry?.action) || SOURCE.changeKinds.other.label,
+  }
+}
+
+/** One side of a diff pair, never printing an object's guts or a bare null. */
+function diffValue(value) {
+  if (value == null || value === '') return '—'
+  if (typeof value === 'object') {
+    try {
+      return JSON.stringify(value)
+    } catch {
+      return ''
+    }
+  }
+  return String(value).trim()
+}
+
+/** `is_enabled` / `pay_type` / `rate` → "Is enabled", "Pay type", "Rate". */
+function fieldLabel(field) {
+  return humanise(field)
+}
+
+/**
+ * `changes` as one readable move line, or '' when there is nothing to show.
+ *
+ * The documented shape is `{ field: { from, to } }`; an entry that only carries
+ * the new value (`{ field: value }`) renders as the value, since the absence of
+ * `from` is a first write rather than a missing side. A `to` of `null`/`''` is
+ * the `—` the record ended up without that value, not silence.
+ */
+export function contractChangeSummary(entry) {
+  const changes = entry?.changes
+  if (!changes || typeof changes !== 'object' || Array.isArray(changes)) return ''
+
+  const parts = Object.entries(changes)
+    .map(([field, value]) => {
+      const label = fieldLabel(field)
+      if (value && typeof value === 'object' && ('from' in value || 'to' in value)) {
+        return `${label}: ${diffValue(value.from)} → ${diffValue(value.to)}`
+      }
+      const rendered = diffValue(value)
+      return rendered ? `${label}: ${rendered}` : ''
+    })
+    .filter(Boolean)
+
+  return parts.join(' · ')
+}
+
+/**
+ * The value before and after the change: `previousValue` / `newValue`.
+ *
+ * Both halves come from the same summary so the arrow cell can draw them apart.
+ * When the diff is empty the reason (or `details`) is the "to" side and the
+ * "from" is empty — a create has nothing before it, and a lone note is not
+ * formatted as a `from → to` pair when there is no pair.
+ */
+function readMove(entry) {
+  const summary = contractChangeSummary(entry)
+  if (summary) {
+    const previous = Object.entries(entry?.changes || {})
+      .map(([field, value]) =>
+        value && typeof value === 'object' && 'from' in value
+          ? `${fieldLabel(field)}: ${diffValue(value.from)}`
+          : '',
+      )
+      .filter(Boolean)
+      .join(' · ')
+    const next = Object.entries(entry?.changes || {})
+      .map(([field, value]) => {
+        if (value && typeof value === 'object' && 'to' in value) {
+          return `${fieldLabel(field)}: ${diffValue(value.to)}`
+        }
+        return `${fieldLabel(field)}: ${diffValue(value)}`
+      })
+      .filter(Boolean)
+      .join(' · ')
+    return { previous, next }
+  }
+
+  // No diff: the reason says what happened, `details` is the fallback.
+  const fallback = text(entry?.reason)
+    ? humanise(entry?.reason)
+    : typeof entry?.details === 'string'
+      ? entry.details.trim()
+      : ''
+  return { previous: '', next: fallback }
 }
 
 /**
@@ -53,12 +183,44 @@ function text(value) {
  * @see buildAuditEntry for the shared row shape and the traps in the payload.
  */
 export function normaliseContractEntry(entry, index = 0) {
-  return buildAuditEntry(entry, index, {
-    kinds: SOURCE.changeKinds,
-    readPrevious: (e) => text(e?.previous_shift),
-    readNext: (e) => text(e?.new_shift),
-    readDate: (e) => text(e?.shift_date),
-  })
+  const id = entry?.id
+  const createdAt = text(entry?.created_at)
+  const startDate = text(entry?.start_date)
+  // The day the row is filed under: the contract's own start date (a calendar
+  // day, `YYYY-MM-DD`) when it has one, else `created_at`'s local day so no entry
+  // is undated and the date span still reaches it.
+  const dateValue = startDate || instantDay(createdAt)
+  const move = readMove(entry)
+
+  return {
+    ...buildAuditEntry(entry, index, {
+      kinds: SOURCE.changeKinds,
+      // The payload classifies itself, so the chip comes from `action`.
+      readChange: () => contractActionKind(entry),
+      // `start_date` is a real calendar day; `created_at` is a fallback day.
+      readDate: () => dateValue,
+      // A true instant, so it goes through the app's instant formatter. The
+      // shared builder then splits the result into the day and the clock time.
+      readStamp: () => formatDateTime(createdAt),
+      // The real id, stable across refetches. The composed fallback covers a
+      // payload that omitted it.
+      readKey: () =>
+        id != null
+          ? `contract:${id}`
+          : `${dateValue}|${text(entry?.employee_name)}|${createdAt}|${index}`,
+      readPrevious: () => move.previous,
+      readNext: () => move.next,
+    }),
+    employeeId: text(entry?.employee_id),
+    contractRef: text(entry?.contract_ref),
+    action: text(entry?.action),
+    actionLabel: text(entry?.action_display) || humanise(entry?.action),
+    reason: text(entry?.reason),
+    reasonLabel: entry?.reason ? humanise(entry?.reason) : '',
+    changeSummary: contractChangeSummary(entry),
+    startDate,
+    endDate: text(entry?.end_date),
+  }
 }
 
 /** The whole response to rows, in the order the server sent them. */
@@ -69,17 +231,29 @@ export function normaliseContractHistory(entries) {
 /**
  * Does this row match what was typed?
  *
- * Same haystack as the shift source — both people, both values, the day — but a
- * separate function rather than a shared one called with a flag, so a future
- * contract-only searchable field (a contract number, a term) has somewhere obvious
- * to go without either source acquiring a boolean parameter.
+ * The shared haystack covers the person, the editor, both halves of the move and
+ * the day the row is filed under. A contract row adds the action's wording (the
+ * chip can read "Terminated" while the server's label is "Contract Terminated")
+ * and the reason code, so "renew", "terminated" and "employee_terminated" all
+ * find the rows they name.
  *
  * @param {object} row   a normalised row
  * @param {string} term  already lowercased and trimmed by the caller
  */
 export function matchesContractSearch(row, term) {
   if (!term) return true
-  return searchText(row).toLowerCase().includes(term)
+  const haystack = [
+    searchText(row),
+    row.change?.label,
+    row.actionLabel,
+    row.reason,
+    row.reasonLabel,
+    row.changeSummary,
+    row.contractRef,
+  ]
+    .filter(Boolean)
+    .join(' ')
+  return haystack.toLowerCase().includes(term)
 }
 
 /**
