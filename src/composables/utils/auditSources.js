@@ -8,44 +8,35 @@
  * alternative, threading `isContract` booleans through three components, is how
  * a column ends up labelled "Shift" above a row of contract terms.
  *
- * ── Why the first two sources carry different WORDS and the same FIELDS ──────
- * `GET /audit/assignment/history/` and, as this app still reads it,
- * `GET /audit/contracts/history/` answer with the same six fields, including
- * `shift_date`, `new_shift` and `previous_shift`. So those two columns sets
- * cannot differ — there is nothing to switch — and pretending otherwise would
- * mean inventing field names the endpoint does not send. (The contract endpoint's
- * current schema has in fact moved on; see its descriptor below. That fix is its
- * own change.)
+ * ── Shifts are the odd one out; everything else is the audit-log family ──────
+ * `GET /audit/assignment/history/` answers the old shift payload: a before/after
+ * pair (`previous_shift` / `new_shift`) and a `shift_date`, with no action and
+ * no id. Attendance, contracts, payroll transfers and employee activity all
+ * answer the newer audit-log family: each entry names its own `action` (and
+ * `reason`), carries a real `id` and a `created_at` instant, and there is no
+ * before/after pair — contracts put their diff in `changes`, attendance carries
+ * a scheduled window and the actual punch, payroll transfers carry only a
+ * sentence. So the shift vocabulary (`assigned` / `changed` / `removed`, from
+ * the pair) does not apply to them; each maps its own payload action to outcome
+ * keys (`created` / `updated` / …) and a row the enum grows beyond still
+ * renders through an `other` fallback.
  *
- * What genuinely does change is the vocabulary, and it has to: a contract change
- * filed under a chip that reads "Unassigned", a column headed "Shift", and an
- * empty state that says "No shift changes recorded" are all wrong on screen even
- * when the values underneath happen to line up. Hence per-source vocabularies over
- * a shared shape.
+ * What genuinely does change between sources is the vocabulary, and it has to:
+ * a contract change filed under a chip that reads "Unassigned", a column headed
+ * "Shift", and an empty state that says "No shift changes recorded" are all
+ * wrong on screen even when the values underneath happen to line up. Hence
+ * per-source vocabularies over a shared row shape (`auditRows.js`).
  *
  * A source that gains its own fields is absorbed by its normaliser and this
  * module's `columns`: no renderer reads a field name, and the row keys stay
  * neutral.
  *
- * ── Attendance is a different payload, not a third vocabulary ────────────────
- * `GET /audit/attendance/history/{company_id}/` belongs to the newer audit-log
- * family: it names its own `action` (CREATE / UPDATE / DELETE / REJECTED /
- * SYSTEM_ERROR) and `reason`, carries `details`, a scheduled window and the
- * actual punch, and has a real `id`. There is no before/after pair and no
- * `shift_date`, so two of its cells — the reason and the punch — are cell types
- * the first two sources do not use. The descriptor mechanism is unchanged: the
- * renderers iterate whatever `columns` says and pick a cell by `name`, so a
- * source still cannot be listed without a vocabulary or a column set.
- *
  * ── Why the date column is labelled per source rather than assumed ────────────
- * The shift payload's `shift_date` is a calendar day, and it is labelled per
- * source rather than called "Shift date" on every tab: for a contract the same
- * field has never been established to mean the contract's effective date, the
- * date of the edit, or nothing meaningful, so the label stays neutral. If it
- * turns out to be meaningless for contracts, drop `date` from that source's
- * `columns` — the renderers iterate whatever is here, so removing a column needs
- * no other change. Attendance has no such field at all; its `date` column is the
- * local day of `created_at`, which is what the control says it is.
+ * The shift payload's `shift_date` is a calendar day. A contract row's `date` is
+ * its `start_date` (a calendar day; `created_at`'s local day when the contract
+ * has none). Attendance, payroll transfers and employee activity have no date
+ * field at all: their `date` is the local day of `created_at`, which is what
+ * the control says it is.
  *
  * ── Payroll transfers have a message and nothing else ────────────────────────
  * The fourth source (`/audit/payroll-transfers/history/{company_id}/`) answers
@@ -74,17 +65,13 @@
  */
 
 /**
- * How a change reads, per source.
+ * Shift-assignment changes, keyed by the before/after pair.
  *
- * `assigned` / `changed` / `removed` are the *keys* — derived from the same
- * before/after pair for both sources, because the pair is the only signal the
- * payload carries (see `changeKind`). Only the label, tone and icon differ:
- * moving somebody to a different shift is "Reassigned", while the same edit
- * applied to a contract is "Updated".
- *
- * `unchanged` is kept in both rather than discarded. A save that moved nothing
- * still records who touched the record and when, which is the question an audit
- * trail exists to answer.
+ * `assigned` / `changed` / `removed` are derived from `previous_shift` /
+ * `new_shift` (see `changeKind`) because the shift payload carries no action.
+ * `unchanged` is kept rather than discarded: a save that moved nothing still
+ * records who touched the record and when, which is the question an audit trail
+ * exists to answer. It is not offered in the filter.
  */
 const SHIFT_CHANGE_KINDS = {
   assigned: { key: 'assigned', label: 'Assigned', tone: 'good', icon: 'o_person_add' },
@@ -93,11 +80,22 @@ const SHIFT_CHANGE_KINDS = {
   unchanged: { key: 'unchanged', label: 'Re-saved', tone: 'neutral', icon: 'o_history' },
 }
 
+/**
+ * Contract changes, keyed by the payload's own `action`.
+ *
+ * The endpoint is the newer audit-log family: `action` is `create` / `update` /
+ * `renew` / `terminate`, and `action_display` carries the server's wording
+ * ("Contract Created", …) which the chip shows instead of the short label here.
+ * `other` is the fallback for an action the enum grows beyond the four — not
+ * offered in the filter, but a row carrying it still renders with the server's
+ * label, because hiding a recorded change is the worse failure.
+ */
 const CONTRACT_CHANGE_KINDS = {
-  assigned: { key: 'assigned', label: 'Added', tone: 'good', icon: 'o_post_add' },
-  changed: { key: 'changed', label: 'Updated', tone: 'info', icon: 'o_edit' },
-  removed: { key: 'removed', label: 'Removed', tone: 'warn', icon: 'o_delete' },
-  unchanged: { key: 'unchanged', label: 'Re-saved', tone: 'neutral', icon: 'o_history' },
+  created: { key: 'created', label: 'Created', tone: 'good', icon: 'o_post_add' },
+  updated: { key: 'updated', label: 'Updated', tone: 'info', icon: 'o_edit' },
+  renewed: { key: 'renewed', label: 'Renewed', tone: 'good', icon: 'o_autorenew' },
+  terminated: { key: 'terminated', label: 'Terminated', tone: 'critical', icon: 'o_block' },
+  other: { key: 'other', label: 'Changed', tone: 'neutral', icon: 'o_history' },
 }
 
 /**
@@ -218,10 +216,11 @@ function moduleFilters() {
  * Filter options, derived from a source's kinds so the two cannot disagree.
  *
  * `keys` is passed rather than assumed because the sources do not share a
- * vocabulary: a shift is assigned/changed/removed, while an attendance entry is
- * created/updated/removed/rejected/failed. `unchanged` is deliberately not
- * offered on the first two — a "Re-saved" filter would only ever find saves that
- * moved nothing.
+ * vocabulary: a shift is assigned/changed/removed, a contract is created/
+ * updated/renewed/terminated and an attendance entry is created/updated/
+ * removed/rejected/failed. `unchanged` on shifts and `other` elsewhere are
+ * deliberately not offered — a "Re-saved" filter would only ever find saves that
+ * moved nothing, and `other` has no stable label.
  */
 function kindFilters(kinds, keys) {
   return [
@@ -248,7 +247,7 @@ function sortOptions(dateLabel) {
 }
 
 /**
- * Column definitions for the first two sources.
+ * Column definitions for shifts and contracts.
  *
  * `field` is what Quasar sorts on, and every one of these is a normalised row
  * key rather than a payload field — the renderers never see the wire shape.
@@ -256,9 +255,9 @@ function sortOptions(dateLabel) {
  * not fold the column; `minWidth` on the two open-ended columns carries the
  * avatar and the moved value.
  *
- * The names `date` and `recorded` are shared with the attendance source; they
- * are deliberately neutral because the column under `date` is a shift date on
- * one source, a contract date on another and the recorded day on a third.
+ * The names `date` and `recorded` are shared with the other sources; they are
+ * deliberately neutral because the column under `date` is a shift date on one
+ * source, a contract start date on another and the recorded day elsewhere.
  */
 function columnsFor({ employeeLabel, changeLabel, moveLabel, dateLabel, updaterLabel }) {
   return [
@@ -341,11 +340,6 @@ const ACTIVITY_COLUMNS = [
   { name: 'recorded', label: 'Recorded', field: 'updatedAtMs', align: 'left', width: 150 },
 ]
 
-/** The table's minimum width — six columns inside a tablet's content width
- *  means a sideways scroll on every row. A source may override it when its own
- *  columns ask for more room (attendance's reason and punch cells do). */
-export const AUDIT_TABLE_MIN_WIDTH = 880
-
 /**
  * Shift-assignment changes — `GET /audit/assignment/history/`.
  *
@@ -363,7 +357,6 @@ const SHIFTS = {
   url: '/audit/assignment/history/',
   /** How the row's two "what" cells are drawn — see the renderers. */
   rowLayout: 'move',
-  minWidth: AUDIT_TABLE_MIN_WIDTH,
   searchPlaceholder: 'Search employee, editor or shift',
   rangeTitle: 'Date of the shift that changed',
   /** Shown in the move cell when a value was removed rather than changed. */
@@ -386,12 +379,20 @@ const SHIFTS = {
 /**
  * Contract changes — `GET /audit/contracts/history/`.
  *
- * Still read through the shift payload's six fields here, because that is what
- * `contractHistory.js` was written against. Note for whoever picks it up: the
- * endpoint's current OpenAPI schema already answers the newer audit-log family
- * (`action` / `reason` / `details`, no `shift_date`), so this tab is a separate
- * fix, not a change to make here. See the module header for why the vocabulary
- * differs from shifts anyway.
+ * The newer audit-log family (`EmploymentContractAuditLog`): `action` is
+ * `create` / `update` / `renew` / `terminate`, `changes` is the field-level diff,
+ * `reason` says why and `created_at` is a true instant. Read by
+ * `useContractHistory.js`; the payload's readings are in
+ * `composables/utils/contractHistory.js`.
+ *
+ * Consequences that are deliberate rather than missing:
+ *   - the date span narrows on `start_date` (a calendar day; the local day of
+ *     `created_at` when the contract has none), so the same column and sort key
+ *     as shifts serve it;
+ *   - `moveNoneLabel` is the payload's own word for an empty `changes` and no
+ *     `reason` — a create or a termination still says what moved through the
+ *     reason instead;
+ *   - `other` is not offered in the filter, like attendance's.
  */
 const CONTRACTS = {
   key: 'contracts',
@@ -401,21 +402,25 @@ const CONTRACTS = {
   headerNoun: 'contract change',
   url: '/audit/contracts/history/',
   rowLayout: 'move',
-  minWidth: AUDIT_TABLE_MIN_WIDTH,
-  searchPlaceholder: 'Search employee or editor',
-  rangeTitle: 'Date of the contract change',
-  moveNoneLabel: 'no contract',
+  searchPlaceholder: 'Search employee, contract, action or reason',
+  rangeTitle: 'Contract start date',
+  moveNoneLabel: 'no changes',
   changeKinds: CONTRACT_CHANGE_KINDS,
-  kindFilters: kindFilters(CONTRACT_CHANGE_KINDS, ['assigned', 'changed', 'removed']),
-  sortOptions: sortOptions('Date'),
+  kindFilters: kindFilters(CONTRACT_CHANGE_KINDS, [
+    'created',
+    'updated',
+    'renewed',
+    'terminated',
+  ]),
+  sortOptions: sortOptions('Start date'),
   emptyTitle: 'No contract changes recorded',
   emptySub:
-    'Once somebody adds, updates or removes a contract, the change appears here with who made it and when.',
+    'Once a contract is created, updated, renewed or terminated, the change appears here with what moved and who made it.',
   columns: columnsFor({
     employeeLabel: 'Employee',
     changeLabel: 'Change',
-    moveLabel: 'Contract',
-    dateLabel: 'Date',
+    moveLabel: 'Changes',
+    dateLabel: 'Start date',
     updaterLabel: 'Changed by',
   }),
 }
@@ -440,7 +445,6 @@ const ATTENDANCE = {
   headerNoun: 'attendance change',
   urlFor: (company) => `/audit/attendance/history/${company}/`,
   rowLayout: 'event',
-  minWidth: 980,
   searchPlaceholder: 'Search employee, reason or editor',
   rangeTitle: 'Date the change was recorded',
   /**
@@ -495,7 +499,6 @@ const PAYROLL_TRANSFERS = {
   headerNoun: 'payroll transfer',
   urlFor: (company) => `/audit/payroll-transfers/history/${company}/`,
   rowLayout: 'message',
-  minWidth: 820,
   searchPlaceholder: 'Search transfer, payroll group or person',
   rangeTitle: 'Date the transfer was recorded',
   rangePresets: ['all', '7', '30'],
@@ -545,7 +548,6 @@ const EMPLOYEE_ACTIVITY = {
   urlFor: (company, employeeId) => `/audit/employees/${company}/${employeeId}/activity/`,
   requiresEmployee: true,
   rowLayout: 'activity',
-  minWidth: 920,
   /**
    * No search box on this tab. Every row for one person is a server-composed
    * sentence, and the module and date controls are the questions a reader actually
@@ -603,11 +605,10 @@ export function auditSource(key) {
 /**
  * What kind of change an entry records.
  *
- * Derived from the pair of before/after values, because the payload carries no
- * field naming it. `kinds` is the source's vocabulary, so the *logic* is written
- * once and only the wording differs — a second implementation would be how a
- * contract row came to read "Unassigned". Attendance does not use this at all:
- * its payload names its own action, so `attendanceHistory.js` maps that instead.
+ * Derived from the pair of before/after values, because the shift payload
+ * carries no field naming it. Only the shift source uses this: the audit-log
+ * family (attendance, contracts, payroll transfers, employee activity) names
+ * its own action, so each normaliser maps that instead.
  *
  * @param {string} previous  the value before the edit ('' when there was none)
  * @param {string} next      the value after the edit  ('' when removed)
