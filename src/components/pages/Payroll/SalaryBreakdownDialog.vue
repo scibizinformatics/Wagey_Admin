@@ -54,7 +54,7 @@
           </div>
           <div class="detail-card detail-card--net">
             <div class="detail-card-label">Net pay</div>
-            <div class="detail-card-value amount-green">{{ money(bd.net) }}</div>
+            <div class="detail-card-value amount-green">{{ money(bd.netPay) }}</div>
           </div>
         </div>
 
@@ -110,10 +110,12 @@
                 </template>
               </q-table>
             </div>
-            <!-- The days' own sum, against the net the row was listed at. -->
+            <!-- The days' own earnings sum, not the final net pay: deductions and
+                 adjustments outside the daily rows are reconciled in the check
+                 line below. -->
             <div class="brk__subtotal">
-              <span class="dash-modal__label">Days total</span>
-              <span class="dash-modal__value dash-num">{{ money(bd.totals.net) }}</span>
+              <span class="dash-modal__label">Days total (earnings)</span>
+              <span class="dash-modal__value dash-num">{{ money(bd.daysNet) }}</span>
             </div>
           </div>
 
@@ -323,17 +325,19 @@ function hours(value) {
 /**
  * The one sentence that says whether the days add up to the net pay shown.
  *
- * A day's money summing to a different net than the row was listed at is worth
- * saying out loud before somebody funds against it. When there is nothing to
- * compare — the endpoint sent no per-day net — there is no claim to make, so the
- * line stays empty rather than asserting a check that did not happen.
+ * Daily earnings are computed before statutory deductions, tax, cash advances
+ * and manual adjustments, so a gap against the row's final net pay is normal
+ * and worth attributing rather than hiding. When there is nothing to compare —
+ * the endpoint sent no per-day net, or the caller supplied no row figure — there
+ * is no claim to make, so the line stays empty rather than asserting a check
+ * that did not happen.
  */
 const message = computed(() => {
-  if (!bd.value.hasFigures || !bd.value.netMatches) return ''
+  if (!bd.value.hasFigures || bd.value.netMatches === null) return ''
   const { drift } = bd.value
   if (drift === null) return ''
   if (Math.abs(drift) >= 0.005) {
-    return `These days come to ${formatCurrency(Math.abs(drift))} ${drift > 0 ? 'over' : 'under'} the net pay shown.`
+    return `Daily earnings come to ${formatCurrency(Math.abs(drift))} ${drift > 0 ? 'more' : 'less'} than the net pay shown. Net pay also reflects deductions and adjustments.`
   }
   return 'These days come to the net pay shown.'
 })
