@@ -58,11 +58,11 @@
         <strong>{{ rows.length }}</strong> {{ rows.length === 1 ? 'request' : 'requests' }}
       </div>
     </div>
-    <!-- Loading. Built from the live `caColumns`, so the placeholder shares
+    <!-- Loading. Built from the live `tableColumns`, so the placeholder shares
          the real table's columns, labels and alignment. -->
     <TableSkeleton
       v-if="loading"
-      :columns="caColumns"
+      :columns="tableColumns"
       :min-width="tableMinWidth"
       wrap-class="request-tskel"
     />
@@ -207,7 +207,9 @@ import TableSkeleton from '@/components/common/TableSkeleton.vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import RequestRowMenu from './RequestRowMenu.vue'
 import { avatarFor, getApproverName as approverName } from 'src/composables/utils/employee'
-import { useStickyTable, resolveFluidColumns } from 'src/composables/useStickyTable'
+import { resolveFluidColumns, useStickyTable } from 'src/composables/useStickyTable'
+import { employeeColumnFloor } from 'src/composables/utils/employeeColumn'
+import { NOTE_FONT, SUB_FONT, textColumnFloor } from 'src/composables/utils/textColumn'
 
 const props = defineProps({
   rows: Array,
@@ -303,30 +305,95 @@ const emptyText = computed(() => {
 
 // The approval date rides under Payout and the approver under Status, so six
 // columns cover what eight did. RequestCaViewModal still lists every field.
-const caColumns = [
-  { name: 'employee_name', label: 'Employee', field: 'employee_name', align: 'left', minWidth: 230 },
-  {
-    name: 'requested_amount',
-    label: 'Amount',
-    field: 'requested_amount',
-    align: 'right',
-    minWidth: 130,
-    headerClasses: 'text-right',
-  },
-  { name: 'request_date', label: 'Requested', field: 'request_date', align: 'left', minWidth: 140 },
-  { name: 'payout_date', label: 'Payout', field: 'payout_date', align: 'left', minWidth: 140 },
-  { name: 'status', label: 'Status', field: 'status', align: 'left', minWidth: 160 },
-  {
-    name: 'actions',
-    label: 'Actions',
-    align: 'right',
-    minWidth: 76,
-    headerClasses: 'text-right',
-  },
-]
+// Widths are pixel floors sized to the content; the table scrolls
+// horizontally rather than clipping, and the first column absorbs spare width.
+// The employee floor is measured from the full request list rather than the
+// rows present at setup: `rows` arrives after the first fetch and shrinks under
+// the status/search filters, so a computed descriptor keeps the floor tied to
+// the loaded data.
+// The status cell stacks the pill over "by <approver>", and the date cells
+// carry a second "approved …" meta line, so the status and date floors are
+// measured from the loaded list: free text is painted on one line with no
+// clipping, and measuring the full list keeps filters from reflowing columns.
+const tableColumns = computed(() => {
+  const rows = props.rows || []
+  return [
+    {
+      name: 'employee_name',
+      label: 'Employee',
+      field: 'employee_name',
+      align: 'left',
+      minWidth: employeeColumnFloor(
+        rows.map((row) => row.employee_name || ''),
+        { base: 230, avatar: 30, gap: 10, pad: 24 },
+      ),
+      width: 230,
+    },
+    {
+      name: 'requested_amount',
+      label: 'Amount',
+      field: 'requested_amount',
+      align: 'right',
+      minWidth: 150,
+      width: 150,
+      headerClasses: 'text-right',
+    },
+    {
+      name: 'request_date',
+      label: 'Requested',
+      field: 'request_date',
+      align: 'left',
+      minWidth: 150,
+      width: 150,
+    },
+    {
+      name: 'payout_date',
+      label: 'Payout',
+      field: 'payout_date',
+      align: 'left',
+      minWidth: textColumnFloor(
+        rows.map((row) => (row.payout_date ? formatDate(row.payout_date) : '—')),
+        {
+          base: 150,
+          font: NOTE_FONT,
+          pad: 24,
+          stack: rows.map((row) => (row.approval_date ? `approved ${formatDate(row.approval_date)}` : '')),
+        },
+      ),
+      width: 150,
+    },
+    {
+      name: 'status',
+      label: 'Status',
+      field: 'status',
+      align: 'left',
+      // The pill and the "by <approver>" line are different fonts and neither is
+      // guaranteed the wider one, so each has its own floor and the larger wins.
+      minWidth: Math.max(
+        textColumnFloor(
+          rows.map((row) => row.status_display || capitalizeStatus(row.status)),
+          { base: 228, font: SUB_FONT, pad: 24, extraWidth: 18 },
+        ),
+        textColumnFloor(rows.map((row) => (approverName(row) ? `by ${approverName(row)}` : '')), {
+          base: 228,
+          font: NOTE_FONT,
+          pad: 24,
+        }),
+      ),
+      width: 228,
+    },
+    {
+      name: 'actions',
+      label: 'Actions',
+      align: 'right',
+      minWidth: 76,
+      width: 76,
+      headerClasses: 'text-right',
+    },
+  ]
+})
 
-const tableColumns = caColumns
-const tableMinWidth = resolveFluidColumns(tableColumns)
+const tableMinWidth = computed(() => resolveFluidColumns(tableColumns.value))
 
 const avatarOf = (name) => avatarFor(props.employeeIndex, name)
 function capitalizeStatus(status) {

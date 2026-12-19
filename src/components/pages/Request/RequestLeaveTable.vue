@@ -298,7 +298,9 @@
 import { computed } from 'vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
-import { useStickyTable, resolveFluidColumns } from 'src/composables/useStickyTable'
+import { resolveFluidColumns, useStickyTable } from 'src/composables/useStickyTable'
+import { employeeColumnFloor } from 'src/composables/utils/employeeColumn'
+import { NOTE_FONT, SUB_FONT, textColumnFloor } from 'src/composables/utils/textColumn'
 import RequestRowMenu from './RequestRowMenu.vue'
 import { avatarFor } from '@/composables/utils/employee'
 
@@ -367,18 +369,84 @@ const payrollGroupSelectOptions = computed(() => [
 
 const SELECT_WIDTH = 44
 
-const tableColumns = [
-  { name: 'employeeName', label: 'Employee', field: 'employeeName', align: 'left', minWidth: 220 },
-  { name: 'type', label: 'Type', field: 'type', align: 'left', minWidth: 130 },
-  { name: 'dates', label: 'Period', field: 'startDate', align: 'left', minWidth: 190 },
-  { name: 'reason', label: 'Reason', field: 'reason', align: 'left', minWidth: 130 },
-  { name: 'status', label: 'Status', field: 'status', align: 'left', minWidth: 228 },
-  { name: 'actions', label: 'Actions', field: 'actions', align: 'right', minWidth: 76 },
-]
+// Widths are pixel floors sized to the content (name + avatar, full period
+// range on one line, the longest "Auto-generated for …" reason, the status
+// pill + rejection flag); the table scrolls horizontally rather than clipping.
+// The first data column absorbs spare width. See ReviewPage for the pattern.
+// The employee column is measured from the full request list rather than the
+// rows present at setup: `rows` arrives after the first fetch and shrinks under
+// the status/search filters. A computed descriptor keeps the floor tied to the
+// loaded data so a long name widens the column instead of spilling into Type.
+// The reason is free text painted on one line with no clipping, and the status
+// cell can carry a "Rejection recommended" chip beside the pill, so both floors
+// are measured from the loaded list rather than left as fixed guesses. The
+// period's two dates sit in a wrapping flex row, but a single long range should
+// not wrap mid-range, so it is measured too.
+const tableColumns = computed(() => {
+  const rows = props.rows || []
+  return [
+    {
+      name: 'employeeName',
+      label: 'Employee',
+      field: 'employeeName',
+      align: 'left',
+      minWidth: employeeColumnFloor(
+        rows.map((row) => row.employeeName || 'Unknown'),
+        {
+          base: 220,
+          avatar: 30,
+          gap: 10,
+          pad: 24,
+          sub: rows.map((row) => row.department || 'General'),
+        },
+      ),
+      width: 220,
+    },
+    { name: 'type', label: 'Type', field: 'type', align: 'left', minWidth: 140, width: 140 },
+    {
+      name: 'dates',
+      label: 'Period',
+      field: 'startDate',
+      align: 'left',
+      minWidth: textColumnFloor(
+        rows.map((row) => `${formatDate(row.startDate)} → ${formatDate(row.endDate)}`),
+        { base: 210, font: NOTE_FONT, pad: 24, extraWidth: 12 },
+      ),
+      width: 210,
+    },
+    {
+      name: 'reason',
+      label: 'Reason',
+      field: 'reason',
+      align: 'left',
+      minWidth: textColumnFloor(
+        rows.map((row) => row.reason || '—'),
+        { base: 310, font: NOTE_FONT, pad: 24, max: 360 },
+      ),
+      width: 310,
+    },
+    {
+      name: 'status',
+      label: 'Status',
+      field: 'status',
+      align: 'left',
+      // The cell has 8px gutters (see `.cell-status`): pill + 8px gap + the
+      // "Rejection recommended" chip (icon 13px + 6px gap + label).
+      minWidth: textColumnFloor(
+        rows.map((row) =>
+          row.recommendedForRejection ? 'Rejection recommended' : capitalizeStatus(row.status),
+        ),
+        { base: 228, font: SUB_FONT, pad: 16, extraWidth: 28 },
+      ),
+      width: 228,
+    },
+    { name: 'actions', label: 'Actions', field: 'actions', align: 'right', minWidth: 76, width: 76 },
+  ]
+})
 
-const TABLE_MIN_WIDTH = resolveFluidColumns(tableColumns, SELECT_WIDTH)
+const TABLE_MIN_WIDTH = computed(() => resolveFluidColumns(tableColumns.value, SELECT_WIDTH))
 
-const leaveColumns = [
+const leaveColumns = computed(() => [
   {
     name: 'select',
     label: '',
@@ -389,8 +457,8 @@ const leaveColumns = [
     style: `width: ${SELECT_WIDTH}px`,
     headerStyle: `width: ${SELECT_WIDTH}px`,
   },
-  ...tableColumns,
-]
+  ...tableColumns.value,
+])
 
 // The row's own actions, in the order a reviewer works through them. The menu
 // emits the event name back, so the keys are the events this table already

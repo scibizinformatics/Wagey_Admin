@@ -478,9 +478,7 @@ const chipTone = (status) => {
 .allow-row__notes {
   font-size: var(--wg-t-2xs);
   color: var(--dash-ink-4);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .allow-row__side {
   display: flex;

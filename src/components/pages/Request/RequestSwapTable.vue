@@ -260,10 +260,13 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import { EM_DASH } from 'src/composables/utils/swapRequests'
 import { avatarFor } from 'src/composables/utils/employee'
-import { useStickyTable, resolveFluidColumns } from 'src/composables/useStickyTable'
+import { resolveFluidColumns, useStickyTable } from 'src/composables/useStickyTable'
+import { employeeColumnFloor } from 'src/composables/utils/employeeColumn'
+import { NOTE_FONT, SUB_FONT, textColumnFloor } from 'src/composables/utils/textColumn'
 import RequestRowMenu from './RequestRowMenu.vue'
 
 const EMPLOYEE_ALT = 'Employee'
@@ -314,35 +317,108 @@ const sortOptions = [
 // Original/new date are merged into one "Shift moved" column and the submitted
 // timestamp rides under the requester name, so the grid fits the content column
 // without horizontal cut-off. Full per-field detail is in RequestSwapViewModal.
-const columns = [
-  {
-    name: 'requested_by',
-    label: 'Requested by',
-    field: 'requested_by_name',
-    align: 'left',
-    minWidth: 210,
-  },
-  {
-    name: 'employees',
-    label: 'Employees',
-    field: 'from_employee_name',
-    align: 'left',
-    minWidth: 180,
-  },
-  { name: 'move', label: 'Shift moved', field: 'original_date_label', align: 'left', minWidth: 210 },
-  { name: 'status', label: 'Status', field: 'status_label', align: 'left', minWidth: 180 },
-  {
-    name: 'actions',
-    label: 'Actions',
-    field: 'actions',
-    align: 'right',
-    minWidth: 76,
-    headerClasses: 'text-right',
-  },
-]
+// Widths are pixel floors sized to the content (two names with avatars, the
+// full "date → date" move on one line, the status pill + flag); the table
+// scrolls horizontally rather than clipping. The first column absorbs spare
+// width.
+// The employee floors are measured from the full row list rather than the rows
+// present at setup: `rows` arrives after the first fetch and shrinks under the
+// status/search filters, so a computed descriptor keeps the floors tied to the
+// loaded data.
+// The status cell stacks the pill over the approval-progress note, and the
+// "Shift moved" cell stacks the date move over the shift labels; both are
+// free text painted on one line with no clipping, so their floors are measured
+// from the loaded list (which keeps sorting and filters from reflowing them).
+const columns = computed(() => {
+  const rows = props.rows || []
+  return [
+    {
+      name: 'requested_by',
+      label: 'Requested by',
+      field: 'requested_by_name',
+      align: 'left',
+      minWidth: employeeColumnFloor(
+        rows.map((row) => row.requested_by_name || ''),
+        {
+          base: 220,
+          avatar: 30,
+          gap: 10,
+          pad: 24,
+          sub: rows.map((row) => row.requested_at_label || ''),
+        },
+      ),
+      width: 220,
+    },
+    {
+      name: 'employees',
+      label: 'Employees',
+      field: 'from_employee_name',
+      align: 'left',
+      // Both participants stack vertically (22px avatar + 6px gap + name), so
+      // the widest one sets the floor; the old 210px let a long name spill.
+      minWidth: Math.max(
+        210,
+        ...rows.map((row) =>
+          employeeColumnFloor([row.from_employee_name || '', row.to_employee_name || ''], {
+            avatar: 22,
+            gap: 6,
+            pad: 24,
+          }),
+        ),
+      ),
+      width: 210,
+    },
+    {
+      name: 'move',
+      label: 'Shift moved',
+      field: 'original_date_label',
+      align: 'left',
+      minWidth: textColumnFloor(
+        rows.map((row) => `${row.original_date_label || EM_DASH} → ${row.new_date_label || EM_DASH}`),
+        {
+          base: 260,
+          font: NOTE_FONT,
+          pad: 24,
+          stack: rows.map((row) =>
+            row.original_shift_label || row.new_shift_label
+              ? `${row.original_shift_label || EM_DASH} → ${row.new_shift_label || EM_DASH}`
+              : '',
+          ),
+        },
+      ),
+      width: 260,
+    },
+    {
+      name: 'status',
+      label: 'Status',
+      field: 'status_label',
+      align: 'left',
+      minWidth: Math.max(
+        textColumnFloor(
+          rows.map((row) => row.status_label || '—'),
+          { base: 228, font: SUB_FONT, pad: 24, extraWidth: 18 },
+        ),
+        textColumnFloor(
+          rows.map((row) => (isPendingApproval(row) ? getApprovalProgressText(row) : '')),
+          { base: 228, font: NOTE_FONT, pad: 24 },
+        ),
+      ),
+      width: 228,
+    },
+    {
+      name: 'actions',
+      label: 'Actions',
+      field: 'actions',
+      align: 'right',
+      minWidth: 76,
+      width: 76,
+      headerClasses: 'text-right',
+    },
+  ]
+})
 
-const tableColumns = columns
-const tableMinWidth = resolveFluidColumns(tableColumns)
+const tableColumns = computed(() => columns.value)
+const tableMinWidth = computed(() => resolveFluidColumns(tableColumns.value))
 
 const avatarOf = (name) => avatarFor(props.employeeIndex, name)
 // Dates, names, shift labels and status wording are resolved once in
@@ -422,8 +498,6 @@ const isBusy = (row) =>
 }
 .swap-name {
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .swap-from {
   font-size: var(--wg-t-sm);

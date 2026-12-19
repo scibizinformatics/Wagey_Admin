@@ -265,7 +265,9 @@ import { computed, ref } from 'vue'
 import RequestRowMenu from './RequestRowMenu.vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import { avatarFor, getApproverName as approverName } from 'src/composables/utils/employee'
-import { useStickyTable, resolveFluidColumns } from 'src/composables/useStickyTable'
+import { resolveFluidColumns, useStickyTable } from 'src/composables/useStickyTable'
+import { employeeColumnFloor } from 'src/composables/utils/employeeColumn'
+import { NOTE_FONT, SUB_FONT, textColumnFloor } from 'src/composables/utils/textColumn'
 
 const props = defineProps({
   logs: { type: Array, default: () => [] },
@@ -293,16 +295,83 @@ const rowActions = (row) => {
   return actions
 }
 
-const cutoffColumns = [
-  { name: 'employeeName', label: 'Employee', field: 'employee_name', align: 'left', minWidth: 220 },
-  { name: 'requestedAmount', label: 'Amount', field: 'requested_amount', align: 'right', minWidth: 120 },
-  { name: 'requestDate', label: 'Requested', field: 'request_date', align: 'left', minWidth: 120 },
-  { name: 'payoutDate', label: 'Payout', field: 'payout_date', align: 'left', minWidth: 130 },
-  { name: 'status', label: 'Status', field: 'status', align: 'left', minWidth: 120 },
-  { name: 'actions', label: 'Actions', field: 'actions', align: 'right', minWidth: 70 },
-]
+// Widths are pixel floors sized to the content (date columns fit "Nov 30, 2026"
+// on one line, Status the pill + flag); the table scrolls horizontally rather
+// than clipping, and the first column absorbs spare width. The employee floor
+// is measured from the full cutoff request list, not the rows present at setup,
+// so it tracks the loaded data and filters cannot reflow the column.
+// The payout cell carries an "approved …" meta line and the status cell stacks
+// the pill over "by <approver>"; free text is painted on one line with no
+// clipping, so both floors are measured from the loaded list.
+const cutoffColumns = computed(() => {
+  const rows = props.cutoffRequests || []
+  return [
+    {
+      name: 'employeeName',
+      label: 'Employee',
+      field: 'employee_name',
+      align: 'left',
+      minWidth: employeeColumnFloor(
+        rows.map((row) => row.employee_name || ''),
+        { base: 220, avatar: 30, gap: 10, pad: 24 },
+      ),
+      width: 220,
+    },
+    {
+      name: 'requestedAmount',
+      label: 'Amount',
+      field: 'requested_amount',
+      align: 'right',
+      minWidth: 140,
+      width: 140,
+    },
+    {
+      name: 'requestDate',
+      label: 'Requested',
+      field: 'request_date',
+      align: 'left',
+      minWidth: 150,
+      width: 150,
+    },
+    {
+      name: 'payoutDate',
+      label: 'Payout',
+      field: 'payout_date',
+      align: 'left',
+      minWidth: textColumnFloor(
+        rows.map((row) => (row.payout_date ? formatDate(row.payout_date) : '—')),
+        {
+          base: 150,
+          font: NOTE_FONT,
+          pad: 24,
+          stack: rows.map((row) => (row.approval_date ? `approved ${formatDate(row.approval_date)}` : '')),
+        },
+      ),
+      width: 150,
+    },
+    {
+      name: 'status',
+      label: 'Status',
+      field: 'status',
+      align: 'left',
+      minWidth: Math.max(
+        textColumnFloor(
+          rows.map((row) => row.status_display || capitalize(row.status)),
+          { base: 228, font: SUB_FONT, pad: 24, extraWidth: 18 },
+        ),
+        textColumnFloor(rows.map((row) => (approverName(row) ? `by ${approverName(row)}` : '')), {
+          base: 228,
+          font: NOTE_FONT,
+          pad: 24,
+        }),
+      ),
+      width: 228,
+    },
+    { name: 'actions', label: 'Actions', field: 'actions', align: 'right', minWidth: 76, width: 76 },
+  ]
+})
 
-const CUTOFF_MIN_WIDTH = resolveFluidColumns(cutoffColumns)
+const CUTOFF_MIN_WIDTH = computed(() => resolveFluidColumns(cutoffColumns.value))
 
 // Status lives here rather than on RequestPage: this panel already filters its
 // own rows, and the parent has no other use for it.
@@ -454,31 +523,23 @@ const statusPillClass = (status) => {
   gap: 10px;
   flex: 1 1 0;
   min-width: 0;
-  overflow: hidden;
 }
 .cutoff-name-stack {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  overflow: hidden;
 }
 .cutoff-name {
   font-size: var(--wg-t-sm);
   font-weight: 600;
   color: var(--dash-ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .cutoff-period {
   font-size: var(--wg-t-xs);
   color: var(--dash-ink-3);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .cutoff-stat-cols {
   display: flex;

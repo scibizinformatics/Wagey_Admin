@@ -298,7 +298,9 @@
 import { computed } from 'vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
-import { useStickyTable, resolveFluidColumns } from 'src/composables/useStickyTable'
+import { resolveFluidColumns, useStickyTable } from 'src/composables/useStickyTable'
+import { employeeColumnFloor } from 'src/composables/utils/employeeColumn'
+import { NOTE_FONT, SUB_FONT, textColumnFloor } from 'src/composables/utils/textColumn'
 import RequestRowMenu from './RequestRowMenu.vue'
 import { avatarFor } from '@/composables/utils/employee'
 import { compensableStatusPillClass } from 'src/composables/utils/compensableTime'
@@ -357,19 +359,107 @@ const payrollGroupSelectOptions = computed(() => [
 
 const SELECT_WIDTH = 44
 
-const tableColumns = [
-  { name: 'employeeName', label: 'Employee', field: 'employeeName', align: 'left', minWidth: 210 },
-  { name: 'category', label: 'Category', field: 'categoryName', align: 'left', minWidth: 165 },
-  { name: 'dates', label: 'Dates', field: 'dates', align: 'left', minWidth: 175 },
-  { name: 'duration', label: 'Duration', field: 'duration', align: 'left', minWidth: 110 },
-  { name: 'notes', label: 'Notes', field: 'notes', align: 'left', minWidth: 130 },
-  { name: 'status', label: 'Status', field: 'status', align: 'left', minWidth: 228 },
-  { name: 'actions', label: 'Actions', field: 'actions', align: 'right', minWidth: 76 },
-]
+// Widths are pixel floors sized to the content (the full date span and notes
+// on one line, the status pill + flag); the table scrolls horizontally rather
+// than clipping. The first data column absorbs spare width.
+// The employee column is measured from the full request list rather than the
+// rows present at setup: `rows` arrives after the first fetch and shrinks under
+// the status/search filters. A computed descriptor keeps the floor tied to the
+// loaded data so a long name widens the column instead of spilling into
+// Category.
+// Free-text cells are painted on one line with no clipping, so the notes
+// column, the category pill and the status cell (which can carry a "Rejection
+// recommended" chip) are measured from the loaded list rather than left as
+// fixed guesses. Measuring the whole list keeps sorting and filters from
+// reflowing the columns.
+const tableColumns = computed(() => {
+  const rows = props.rows || []
+  return [
+    {
+      name: 'employeeName',
+      label: 'Employee',
+      field: 'employeeName',
+      align: 'left',
+      minWidth: employeeColumnFloor(
+        rows.map((row) => row.employeeName || 'Unknown'),
+        {
+          base: 220,
+          avatar: 30,
+          gap: 10,
+          pad: 24,
+          sub: rows.map((row) => filedLabel(row) || ''),
+        },
+      ),
+      width: 220,
+    },
+    {
+      name: 'category',
+      label: 'Category',
+      field: 'categoryName',
+      align: 'left',
+      // Pill padding (8px a side + 1px border) and the sub-category meta line.
+      minWidth: textColumnFloor(rows.map((row) => row.categoryName || '—'), {
+        base: 190,
+        font: SUB_FONT,
+        pad: 24,
+        extraWidth: 18,
+      }),
+      width: 190,
+    },
+    {
+      name: 'dates',
+      label: 'Dates',
+      field: 'dates',
+      align: 'left',
+      minWidth: textColumnFloor(rows.map((row) => row.datesLabel || '—'), {
+        base: 210,
+        font: NOTE_FONT,
+        pad: 24,
+      }),
+      width: 210,
+    },
+    {
+      name: 'duration',
+      label: 'Duration',
+      field: 'duration',
+      align: 'left',
+      minWidth: 110,
+      width: 110,
+    },
+    {
+      name: 'notes',
+      label: 'Notes',
+      field: 'notes',
+      align: 'left',
+      minWidth: textColumnFloor(rows.map((row) => row.notes || '—'), {
+        base: 220,
+        font: NOTE_FONT,
+        pad: 24,
+        max: 360,
+      }),
+      width: 220,
+    },
+    {
+      name: 'status',
+      label: 'Status',
+      field: 'status',
+      align: 'left',
+      minWidth: textColumnFloor(
+        rows.map((row) =>
+          row.recommendedForRejection ? 'Rejection recommended' : row.statusLabel || '—',
+        ),
+        // 8px gutters on `.ct-cell-status`; chip needs gap + icon + gap + label.
+        { base: 228, font: SUB_FONT, pad: 16, extraWidth: 28 },
+      ),
+      width: 228,
+    },
+    { name: 'actions', label: 'Actions', field: 'actions', align: 'right', minWidth: 76, width: 76 },
+  ]
+})
 
-const TABLE_MIN_WIDTH = resolveFluidColumns(tableColumns, SELECT_WIDTH)
+const TABLE_MIN_WIDTH = computed(() => resolveFluidColumns(tableColumns.value, SELECT_WIDTH))
 
-const compensableColumns = [
+const compensableColumns = computed(() => [
   {
     name: 'select',
     label: '',
@@ -380,8 +470,8 @@ const compensableColumns = [
     style: `width: ${SELECT_WIDTH}px`,
     headerStyle: `width: ${SELECT_WIDTH}px`,
   },
-  ...tableColumns,
-]
+  ...tableColumns.value,
+])
 
 /**
  * The row's own actions, in the order a reviewer works through them. The menu
@@ -538,9 +628,7 @@ const {
 }
 /* Column widths live on the column definitions (minWidth), so the detached
    header, body and skeleton all share one source. */
-/* `dates` is a span rather than a one-line note, so it needs more room than the
-   shared `.note` allows and its own cap instead of inheriting the 260px that
-   would let a long span push every later column off screen. */
+/* `dates` is a span rather than a one-line note; `.note` no longer caps width. */
 .note--dates {
   max-width: 100%;
 }

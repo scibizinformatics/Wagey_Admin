@@ -338,7 +338,9 @@
 import { computed } from 'vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
-import { useStickyTable, resolveFluidColumns } from 'src/composables/useStickyTable'
+import { resolveFluidColumns, useStickyTable } from 'src/composables/useStickyTable'
+import { employeeColumnFloor } from 'src/composables/utils/employeeColumn'
+import { NOTE_FONT, SUB_FONT, textColumnFloor } from 'src/composables/utils/textColumn'
 import RequestRowMenu from './RequestRowMenu.vue'
 import { avatarFor } from '@/composables/utils/employee'
 import {
@@ -420,24 +422,98 @@ const sortOptions = [
 
 const SELECT_WIDTH = 44
 
-const tableColumns = [
-  { name: 'employeeName', label: 'Employee', field: 'employeeName', align: 'left', minWidth: 210 },
-  { name: 'category', label: 'Category', field: 'categoryName', align: 'left', minWidth: 150 },
-  { name: 'date', label: 'Date', field: 'date', align: 'left', minWidth: 130 },
-  // `displayHours`, not `hours`: the field is the column's declared data
-  // source, and `hours` is the claim. The body slot renders `displayHours`
-  // today and sorting is off, so this is inert — but leaving it pointing at the
-  // claim is exactly the latent bug that comes back the moment someone enables
-  // sorting on this column.
-  { name: 'hours', label: 'Hours', field: 'displayHours', align: 'left', minWidth: 130 },
-  { name: 'reason', label: 'Reason', field: 'reason', align: 'left', minWidth: 120 },
-  { name: 'status', label: 'Status', field: 'status', align: 'left', minWidth: 120 },
-  { name: 'actions', label: 'Actions', field: 'actions', align: 'right', minWidth: 76 },
-]
+// Widths are pixel floors sized to the content (the full reason, the category
+// pill and status pill + flag); the table scrolls horizontally rather than
+// clipping. The first data column absorbs spare width.
+// The employee column is measured from the full request list rather than the
+// rows present at setup: `rows` arrives after the first fetch and shrinks under
+// the status/search filters. A computed descriptor keeps the floor tied to the
+// loaded data so a long name widens the column instead of spilling into
+// Category.
+// Free-text cells (Reason, Category) are one line; the Reason column is capped
+// at a fixed ceiling (see `max` below) so a single very long reason cannot blow
+// the grid out, and its cell clamps with an ellipsis (full text on the title).
+// Category still measures the widest value so a long name never paints over
+// Date. Measuring the whole list (not the filtered rows) keeps sorting and
+// filters from reflowing the columns.
+const tableColumns = computed(() => {
+  const rows = props.rows || []
+  return [
+    {
+      name: 'employeeName',
+      label: 'Employee',
+      field: 'employeeName',
+      align: 'left',
+      minWidth: employeeColumnFloor(
+        rows.map((row) => row.employeeName || ''),
+        {
+          base: 220,
+          avatar: 30,
+          gap: 10,
+          pad: 24,
+          sub: rows.map((row) => filedLabel(row) || ''),
+        },
+      ),
+      width: 220,
+    },
+    {
+      name: 'category',
+      label: 'Category',
+      field: 'categoryName',
+      align: 'left',
+      // The pill adds 8px padding a side plus a 1px border; CTO is its own badge.
+      minWidth: textColumnFloor(
+        rows.map((row) => (isCtoRow(row) ? 'CTO' : row.categoryName || '')),
+        { base: 190, font: SUB_FONT, pad: 24, extraWidth: 18 },
+      ),
+      width: 190,
+    },
+    { name: 'date', label: 'Date', field: 'date', align: 'left', minWidth: 130, width: 130 },
+    // `displayHours`, not `hours`: the field is the column's declared data
+    // source, and `hours` is the claim. The body slot renders `displayHours`
+    // today and sorting is off, so this is inert — but leaving it pointing at the
+    // claim is exactly the latent bug that comes back the moment someone enables
+    // sorting on this column.
+    {
+      name: 'hours',
+      label: 'Hours',
+      field: 'displayHours',
+      align: 'left',
+      minWidth: 130,
+      width: 130,
+    },
+    {
+      name: 'reason',
+      label: 'Reason',
+      field: 'reason',
+      align: 'left',
+      minWidth: textColumnFloor(
+        rows.map((row) => row.reason || '—'),
+        { base: 220, font: NOTE_FONT, pad: 24, max: 360 },
+      ),
+      width: 220,
+    },
+    {
+      name: 'status',
+      label: 'Status',
+      field: 'status',
+      align: 'left',
+      // Overtime has no "Rejection recommended" chip beside the pill, so the
+      // floor is the widest status label plus pill chrome, not the 228px the
+      // chip-bearing queues need.
+      minWidth: textColumnFloor(
+        rows.map((row) => row.statusLabel || '—'),
+        { base: 120, font: SUB_FONT, pad: 24, extraWidth: 18 },
+      ),
+      width: 120,
+    },
+    { name: 'actions', label: 'Actions', field: 'actions', align: 'right', minWidth: 76, width: 76 },
+  ]
+})
 
-const TABLE_MIN_WIDTH = resolveFluidColumns(tableColumns, SELECT_WIDTH)
+const TABLE_MIN_WIDTH = computed(() => resolveFluidColumns(tableColumns.value, SELECT_WIDTH))
 
-const otColumns = [
+const otColumns = computed(() => [
   {
     name: 'select',
     label: '',
@@ -448,8 +524,8 @@ const otColumns = [
     style: `width: ${SELECT_WIDTH}px`,
     headerStyle: `width: ${SELECT_WIDTH}px`,
   },
-  ...tableColumns,
-]
+  ...tableColumns.value,
+])
 
 // The row's own actions, in the order a reviewer works through them. The menu
 // emits the event name back, so the keys are the events this table already
