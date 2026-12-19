@@ -103,13 +103,16 @@ export function useStickyTable(watchSources = () => []) {
  *   expander) rendered outside the descriptor list
  */
 export function withFluidColumnWidths(cols, reservePx = 0) {
+  // `reservePx` is kept for callers that also carry the leading fixed column
+  // (`SELECT_WIDTH` styles it directly), but the percentage itself stays a
+  // plain percentage in both cases: a `calc((100% - Npx) * frac)` width is
+  // treated as invalid/auto by Chrome's fixed table layout and collapses every
+  // column to an equal share instead of the proportion given here.
+  void reservePx
   const totalWeight = cols.reduce((total, col) => total + (col.width ?? 1), 0)
   for (const col of cols) {
     const fraction = (col.width ?? 1) / totalWeight
-    const pct =
-      reservePx > 0
-        ? `calc((100% - ${reservePx}px) * ${fraction.toFixed(6)})`
-        : `${(fraction * 100).toFixed(3)}%`
+    const pct = `${(fraction * 100).toFixed(3)}%`
     col.style = `width: ${pct}`
     col.headerStyle = `width: ${pct}`
   }
@@ -120,6 +123,19 @@ export function withFluidColumnWidths(cols, reservePx = 0) {
 function columnMinimum(col) {
   const value = Number(col.minWidth ?? col.width ?? 1)
   return Number.isFinite(value) && value > 0 ? value : 1
+}
+
+/**
+ * Sum of every column's minimum width plus any reserved leading column. Use as
+ * the grid's `min-width` floor so a fluid percentage grid cannot shrink below
+ * the width its content needs.
+ *
+ * @param {Array<object>} cols column descriptors with numeric `minWidth`/`width`
+ * @param {number} reservePx width reserved for a leading fixed column
+ * @returns {number} the grid floor in pixels
+ */
+export function columnGridFloor(cols, reservePx = 0) {
+  return cols.reduce((floor, col) => floor + columnMinimum(col), reservePx)
 }
 
 /**

@@ -309,11 +309,8 @@
   --dash-pad-y: 18px;
   --dash-row-y: 12px; // table row vertical padding
 
-  // ── Page width ────────────────────────────────────────────────────────────
-  // The cap `components/layout/PageShell.vue` centres page content within, and
-  // the number any page should read if it needs to line a fixed element up with
-  // that column. It lives here rather than in PageShell so the two exist once:
-  // the ladder is a design decision, not a component detail.
+  // Page width cap: no longer applied by PageShell (pages are full-width), but
+  // kept as a token for any fixed element that still aligns to the old column.
   --dash-page-max: 1400px;
 
   // ── Content floor ─────────────────────────────────────────────────────────
@@ -1019,12 +1016,15 @@ body::-webkit-scrollbar {
   cursor: pointer;
 }
 
+// Every column carries a content-sized floor (via `minWidth` in the panel's
+// column list), and the table scrolls horizontally instead of clipping or
+// ellipsising a cell. Keep cells on one line so a narrow column never folds a
+// figure mid-value.
 .dash-table__td {
   font-size: var(--wg-t-sm);
   color: var(--dash-ink-2);
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .dash-table__td--strong {
   color: var(--dash-ink);

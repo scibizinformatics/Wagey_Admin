@@ -261,7 +261,7 @@ function sortOptions(dateLabel) {
  */
 function columnsFor({ employeeLabel, changeLabel, moveLabel, dateLabel, updaterLabel }) {
   return [
-    { name: 'employee', label: employeeLabel, field: 'employeeName', align: 'left', minWidth: 190 },
+    { name: 'employee', label: employeeLabel, field: 'employeeName', align: 'left', minWidth: 240 },
     {
       name: 'change',
       label: changeLabel,
@@ -269,9 +269,12 @@ function columnsFor({ employeeLabel, changeLabel, moveLabel, dateLabel, updaterL
       align: 'left',
       width: 130,
     },
-    { name: 'move', label: moveLabel, field: 'newValue', align: 'left', minWidth: 190 },
+    // The move cell is the whole field-level diff (contract "Changes" can run to
+    // a long "Field: old · Field: new → Field: new" sentence), so its floor is
+    // sized to the longest value and the grid scrolls horizontally instead.
+    { name: 'move', label: moveLabel, field: 'newValue', align: 'left', minWidth: 720 },
     { name: 'date', label: dateLabel, field: 'dateValue', align: 'left', width: 120 },
-    { name: 'updater', label: updaterLabel, field: 'updaterName', align: 'left', minWidth: 150 },
+    { name: 'updater', label: updaterLabel, field: 'updaterName', align: 'left', minWidth: 170 },
     { name: 'recorded', label: 'Recorded', field: 'updatedAtMs', align: 'left', width: 130 },
   ]
 }
@@ -285,7 +288,7 @@ function columnsFor({ employeeLabel, changeLabel, moveLabel, dateLabel, updaterL
  * because this payload has no before/after pair to draw an arrow between.
  */
 const ATTENDANCE_COLUMNS = [
-  { name: 'employee', label: 'Employee', field: 'employeeName', align: 'left', minWidth: 190 },
+  { name: 'employee', label: 'Employee', field: 'employeeName', align: 'left', minWidth: 240 },
   {
     name: 'change',
     label: 'Change',
@@ -293,9 +296,11 @@ const ATTENDANCE_COLUMNS = [
     align: 'left',
     width: 130,
   },
-  { name: 'reason', label: 'Reason', field: 'reasonLabel', align: 'left', minWidth: 270 },
-  { name: 'punch', label: 'Punch', field: 'timeIn', align: 'left', minWidth: 220 },
-  { name: 'updater', label: 'Changed by', field: 'updaterName', align: 'left', minWidth: 150 },
+  // The reason detail is a full server sentence that runs past 700px on real
+  // rows; the floor is sized to it so the cell is never clipped.
+  { name: 'reason', label: 'Reason', field: 'reasonLabel', align: 'left', minWidth: 780 },
+  { name: 'punch', label: 'Punch', field: 'timeIn', align: 'left', minWidth: 230 },
+  { name: 'updater', label: 'Changed by', field: 'updaterName', align: 'left', minWidth: 170 },
   { name: 'recorded', label: 'Recorded', field: 'updatedAtMs', align: 'left', width: 130 },
 ]
 
@@ -308,7 +313,9 @@ const ATTENDANCE_COLUMNS = [
  * the neutral row key is `updaterName`.
  */
 const PAYROLL_TRANSFER_COLUMNS = [
-  { name: 'message', label: 'Transfer', field: 'message', align: 'left', minWidth: 420 },
+  // A server sentence shown verbatim; the floor is wide enough for the longest
+  // transfer message so the row scrolls horizontally rather than clipping it.
+  { name: 'message', label: 'Transfer', field: 'message', align: 'left', minWidth: 560 },
   { name: 'updater', label: 'Transferred by', field: 'updaterName', align: 'left', minWidth: 180 },
   { name: 'recorded', label: 'Recorded', field: 'updatedAtMs', align: 'left', width: 150 },
 ]
@@ -336,7 +343,9 @@ const ACTIVITY_COLUMNS = [
     align: 'left',
     width: 150,
   },
-  { name: 'message', label: 'What happened', field: 'message', align: 'left', minWidth: 460 },
+  // The activity sentence is the widest cell on the page; its floor is sized
+  // so it is never clipped and the grid scrolls horizontally instead.
+  { name: 'message', label: 'What happened', field: 'message', align: 'left', minWidth: 620 },
   { name: 'recorded', label: 'Recorded', field: 'updatedAtMs', align: 'left', width: 150 },
 ]
 

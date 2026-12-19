@@ -114,6 +114,11 @@ function widthStyle(col, isActions) {
   // A flex column absorbs the spare width in the live table; leaving it auto
   // here lets the matching fixed-layout skeleton do the same.
   if (col.flex) return undefined
+  // Fluid column grids publish their resolved percentage width through
+  // `style`/`headerStyle`; mirror the live header (which prefers `headerStyle`)
+  // so the skeleton's column edges stay aligned with the table that replaces it.
+  if (col.headerStyle) return col.headerStyle
+  if (col.style) return col.style
   const width = col.width ?? col.minWidth ?? (isActions ? ACTIONS_WIDTH : null)
   if (width === undefined || width === null) return undefined
   const value = typeof width === 'number' ? `${width}px` : width

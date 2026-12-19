@@ -6,7 +6,7 @@ import { useQuasar } from 'quasar'
  *
  * Quasar's `$q.screen.lt.md` is true only strictly below 1024px, so a 1024px-wide
  * tablet (iPad landscape, a Surface standing upright) landed on the desktop branch:
- * the full rail took 264px of the viewport and the tables were handed roughly
+ * the full rail took a large slice of the viewport and the tables were handed roughly
  * 760px to fit in. The product's tablet layout — card lists instead of tables,
  * compact toolbars, a collapsible rail — starts one pixel earlier, so the edge
  * lives here as a single number instead of being repeated as `lt.md` in every
