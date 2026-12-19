@@ -91,22 +91,60 @@ const props = defineProps({
   loading: { type: Boolean, default: false },
 })
 
-// These arrays are ordered oldest to newest, so the last entry is the running
-// year-to-date total.
-function latest(list) {
-  return list.length ? list[list.length - 1] : null
-}
+const round1 = (n) => Math.round(n * 10) / 10
+const round2 = (n) => Math.round(n * 100) / 100
 
-const ytdEmployeeReleases = computed(() => latest(props.employeeReleases)?.releases ?? [])
-const ytdEmployeeReleasesTotal = computed(() => latest(props.employeeReleases)?.total ?? 0)
-const ytdPaymentChannels = computed(() => latest(props.paymentChannels)?.channels ?? [])
+// The entries are per month, not running totals, so the year-to-date view is
+// their sum. Releases are grouped by label and added; channels are grouped by
+// name, amounts summed, and employees taken as the largest single month —
+// adding headcount across months would count the same people twelve times.
+const ytdEmployeeReleases = computed(() => {
+  const totals = new Map()
+  for (const entry of props.employeeReleases) {
+    for (const release of entry?.releases ?? []) {
+      const label = String(release?.label ?? '').trim() || 'Other'
+      totals.set(label, (totals.get(label) ?? 0) + (Number(release?.amount) || 0))
+    }
+  }
+  return [...totals.entries()]
+    .map(([label, amount]) => ({ label, amount: round2(amount) }))
+    .filter((release) => release.amount > 0)
+    .sort((a, b) => b.amount - a.amount)
+})
+
+const ytdEmployeeReleasesTotal = computed(() =>
+  round2(ytdEmployeeReleases.value.reduce((acc, release) => acc + release.amount, 0)),
+)
+
+const ytdPaymentChannels = computed(() => {
+  const totals = new Map()
+  for (const entry of props.paymentChannels) {
+    for (const channel of entry?.channels ?? []) {
+      const name = String(channel?.name ?? '').trim() || 'Unspecified'
+      const row = totals.get(name) ?? { name, employees: 0, amount: 0 }
+      row.amount += Number(channel?.amount) || 0
+      row.employees = Math.max(row.employees, Number(channel?.employees) || 0)
+      totals.set(name, row)
+    }
+  }
+  const rows = [...totals.values()]
+    .filter((row) => row.amount > 0 || row.employees > 0)
+    .sort((a, b) => b.amount - a.amount)
+  const grandTotal = rows.reduce((acc, row) => acc + row.amount, 0)
+  return rows.map((row) => ({
+    name: row.name,
+    employees: row.employees,
+    amount: round2(row.amount),
+    share: grandTotal > 0 ? round1((row.amount / grandTotal) * 100) : 0,
+  }))
+})
 
 const ytdPaymentChannelsTotal = computed(() => {
   const channels = ytdPaymentChannels.value
   if (!channels.length) return null
   return {
     employees: channels.reduce((acc, c) => acc + (Number(c.employees) || 0), 0),
-    amount: channels.reduce((acc, c) => acc + (Number(c.amount) || 0), 0),
+    amount: round2(channels.reduce((acc, c) => acc + (Number(c.amount) || 0), 0)),
   }
 })
 
