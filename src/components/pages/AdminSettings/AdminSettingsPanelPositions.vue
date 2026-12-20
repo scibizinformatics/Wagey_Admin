@@ -176,7 +176,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, inject, onMounted } from 'vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import { useStickyTable, resolveFluidColumns } from 'src/composables/useStickyTable'
@@ -240,6 +240,18 @@ const filteredPositions = computed(() => {
       (p.name || '').toLowerCase().includes(q) || (p.description || '').toLowerCase().includes(q),
   )
 })
+
+const registerSearchOptions = inject('adminSettingsSearchOptions', null)
+registerSearchOptions?.('positions', () =>
+  positions.value
+    .map((p) => ({
+      label: p.name || '',
+      sub: p.description || 'Position',
+      keywords: p.description || '',
+      icon: 'o_work',
+    }))
+    .filter((item) => item.label),
+)
 
 const {
   scrollEl,
