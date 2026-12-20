@@ -49,24 +49,11 @@
 
 /* Search field. Mirrors `.emp-search` on the Employees page and pairs with the
    global `dash-field` class, so the two pages' fields stay identical. */
-.grid-search {
+.grid-search.search-field {
   flex: 1 1 200px;
   min-width: 0;
   max-width: 340px;
-}
-.grid-search :deep(.q-field__control) {
   height: 34px;
-  min-height: 34px;
-  border-radius: var(--dash-r-md);
-  background: var(--dash-surface);
-}
-.grid-search :deep(.q-field__native) {
-  font-size: 13px;
-  color: var(--dash-ink);
-}
-.grid-search :deep(.q-field__marginal) {
-  height: 34px;
-  color: var(--dash-ink-4);
 }
 /* Filter dropdown, sitting immediately right of the search field. Mirrors
    `.emp-filter` on the Employees page and pairs with the global `dash-field`
@@ -480,7 +467,7 @@
   /* The search keeps its 34px control height on its own line. Left as
      `flex: 1 1 200px` in a column flex box, the 200px basis becomes a 200px
      *height* on the QField label and opens a blank gap above the filters. */
-  .grid-search {
+  .grid-search.search-field {
     flex: 0 0 auto;
     width: 100%;
     max-width: none;
