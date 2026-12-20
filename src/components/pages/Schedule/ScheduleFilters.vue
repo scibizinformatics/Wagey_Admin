@@ -50,21 +50,13 @@
     </div>
 
     <div class="sched-toolbar__filters">
-      <q-input
+      <SearchField
         :model-value="search"
         placeholder="Search employees"
-        dense
-        outlined
-        clearable
-        hide-bottom-space
-        debounce="300"
-        class="sched-search dash-field"
+        class="sched-search"
+        :suggestions="suggestions"
         @update:model-value="(v) => $emit('update:search', v ?? '')"
-      >
-        <template #prepend>
-          <q-icon name="search" size="17px" />
-        </template>
-      </q-input>
+      />
 
       <!-- Payout group, not site. The employee dropdown that used to sit beside
            it is gone: the search box does the same job faster, and a select of
@@ -106,6 +98,7 @@
  * unchanged; `update:search` and `this-week` are new.
  */
 import { computed } from 'vue'
+import SearchField from '@/components/common/SearchField.vue'
 import { isSameDate } from '@/composables/utils/schedule'
 
 const props = defineProps({
@@ -114,6 +107,7 @@ const props = defineProps({
   selectedWeek: { type: Object, default: () => ({ start: new Date(), end: new Date() }) },
   search: { type: String, default: '' },
   timezone: { type: String, default: '' },
+  suggestions: { type: Array, default: () => [] },
 })
 
 const emit = defineEmits([
@@ -239,24 +233,11 @@ function updateFilter(key, value) {
   flex-wrap: wrap;
 }
 
-.sched-search {
+.sched-search.search-field {
   flex: 1 1 170px;
   min-width: 0;
   max-width: 250px;
-}
-.sched-search :deep(.q-field__control) {
   height: 34px;
-  min-height: 34px;
-  border-radius: var(--dash-r-md);
-  background: var(--dash-surface);
-}
-.sched-search :deep(.q-field__native) {
-  font-size: var(--wg-t-sm);
-  color: var(--dash-ink);
-}
-.sched-search :deep(.q-field__marginal) {
-  height: 34px;
-  color: var(--dash-ink-4);
 }
 
 .sched-filter {
