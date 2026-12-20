@@ -205,13 +205,13 @@ const $q = useQuasar()
 const router = useRouter()
 const route = useRoute()
 
-// The inline field needs 280px beside the three-tab-wide workspace strip and
+// The inline field needs 320px beside the three-tab-wide workspace strip and
 // the right cluster. Below that the strip would be squeezed under three tabs
 // (it is sized to three tabs), so the icon trigger opens the centred palette
-// instead. 1100 is the breakpoint where 3 tablet-width workspace tabs (148px
+// instead. 1140 is the breakpoint where 3 tablet-width workspace tabs (148px
 // each) + the field + the right cluster first fit inside the bar; every width
 // below it (1024 tablet included) gets the icon trigger.
-const inline = computed(() => $q.screen.width >= 1100)
+const inline = computed(() => $q.screen.width >= 1140)
 
 const query = ref('')
 const open = ref(false)
@@ -373,13 +373,14 @@ onUnmounted(() => {
 
 <style scoped>
 /* Inline field in the header's right cluster, directly before the theme switch.
-   Width is modest so the switcher keeps its three tabs at 1024px. */
+   Same 320px width as the results panel below it, so the field and the panel
+   share one edge and one width. */
 .page-search {
   position: relative;
   display: flex;
   align-items: center;
-  flex: 0 1 280px;
-  width: 280px;
+  flex: 0 1 320px;
+  width: 320px;
   min-width: 0;
   height: 38px;
   padding: 0 10px 0 12px;
