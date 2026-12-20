@@ -62,20 +62,13 @@
            at 1024px and below where seven columns would have scrolled sideways. -->
       <section class="inv-surface">
         <div class="inv-toolbar">
-          <q-input
+          <SearchField
             v-model="searchTerm"
             placeholder="Search email, role or code"
-            dense
-            outlined
-            clearable
-            hide-bottom-space
-            class="inv-toolbar__search dash-field"
+            class="inv-toolbar__search"
             aria-label="Search invitations"
-          >
-            <template v-slot:prepend>
-              <q-icon name="search" size="18px" />
-            </template>
-          </q-input>
+            :suggestions="searchSuggestions"
+          />
 
           <q-select
             v-model="statusFilter"
@@ -143,6 +136,7 @@
 
 <script setup>
 import PageShell from '@/components/layout/PageShell.vue'
+import SearchField from '@/components/common/SearchField.vue'
 import { computed, onMounted, ref } from 'vue'
 import { copyToClipboard } from 'quasar'
 import { useIsTablet } from '@/composables/useBreakpoint'
@@ -234,6 +228,17 @@ const pendingSummary = computed(() => {
 })
 
 const isFiltered = computed(() => !!searchTerm.value?.trim() || statusFilter.value !== 'all')
+
+const searchSuggestions = computed(() =>
+  decorated.value
+    .map((row) => ({
+      label: row.email || row.code || '',
+      sub: [row._role, row._state?.label, row.company].filter(Boolean).join(' · '),
+      keywords: row.code || '',
+      icon: 'o_mail',
+    }))
+    .filter((item) => item.label),
+)
 
 const visibleInvites = computed(() => {
   const term = (searchTerm.value || '').trim().toLowerCase()
@@ -502,24 +507,11 @@ onMounted(async () => {
   border-bottom: 1px solid var(--dash-line);
 }
 
-.inv-toolbar__search {
+.inv-toolbar__search.search-field {
   flex: 1 1 220px;
   min-width: 0;
   max-width: 320px;
-}
-.inv-toolbar__search :deep(.q-field__control) {
   height: 34px;
-  min-height: 34px;
-  border-radius: var(--dash-r-md);
-  background: var(--dash-surface);
-}
-.inv-toolbar__search :deep(.q-field__native) {
-  font-size: var(--wg-t-sm);
-  color: var(--dash-ink);
-}
-.inv-toolbar__search :deep(.q-field__marginal) {
-  height: 34px;
-  color: var(--dash-ink-4);
 }
 
 .inv-toolbar__filter {
