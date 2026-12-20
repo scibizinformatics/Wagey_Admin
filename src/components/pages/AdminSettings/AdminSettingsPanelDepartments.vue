@@ -265,7 +265,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, inject, onMounted, watch } from 'vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import DepartmentLocationRuleDialog from './DepartmentLocationRuleDialog.vue'
@@ -345,6 +345,13 @@ const filteredDepartments = computed(() => {
   const q = props.searchQuery.toLowerCase()
   return departments.value.filter((d) => (d.name || '').toLowerCase().includes(q))
 })
+
+const registerSearchOptions = inject('adminSettingsSearchOptions', null)
+registerSearchOptions?.('departments', () =>
+  departments.value
+    .map((d) => ({ label: d.name || '', sub: 'Department', icon: 'o_account_tree' }))
+    .filter((item) => item.label),
+)
 
 const {
   scrollEl,
