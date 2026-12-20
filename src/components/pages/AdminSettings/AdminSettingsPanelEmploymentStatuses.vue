@@ -323,7 +323,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, inject, onMounted, ref, watch } from 'vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
@@ -482,6 +482,18 @@ const filteredStatuses = computed(() => {
     )
   })
 })
+
+const registerSearchOptions = inject('adminSettingsSearchOptions', null)
+registerSearchOptions?.('employment-statuses', () =>
+  statuses.value
+    .map((status) => ({
+      label: status.name || '',
+      sub: [status.code, categoryLabel(status.category)].filter(Boolean).join(' · '),
+      keywords: [status.code, status.description].filter(Boolean).join(' '),
+      icon: 'o_flag',
+    }))
+    .filter((item) => item.label),
+)
 
 const {
   scrollEl,
