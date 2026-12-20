@@ -137,22 +137,14 @@
           <DeductionsTabPills v-model="activeTab" :counts="tabCounts" panel-id="ded-view" />
 
           <div class="ded-panel__tools">
-            <q-input
+            <SearchField
               v-if="searchable"
               ref="searchRef"
               v-model="search"
               :placeholder="activeTab === 'employee' ? 'Search employee' : 'Search department'"
-              dense
-              outlined
-              clearable
-              hide-bottom-space
-              debounce="200"
-              class="ded-search dash-field"
-            >
-              <template v-slot:prepend>
-                <q-icon name="search" size="18px" />
-              </template>
-            </q-input>
+              class="ded-search"
+              :suggestions="searchSuggestions"
+            />
 
             <q-btn
               flat
@@ -269,6 +261,7 @@
  * the three settles.
  */
 import { ref, reactive, watch, computed, onMounted, onUnmounted } from 'vue'
+import SearchField from '@/components/common/SearchField.vue'
 import { useIsTablet } from '@/composables/useBreakpoint'
 import { useCompany } from 'src/composables/page/useCompany'
 import { useDeductions } from 'src/composables/page/useDeductions'
@@ -367,6 +360,28 @@ function matches(haystack) {
 const filteredEmployees = computed(() => {
   if (!search.value.trim()) return employeeContributions.value
   return employeeContributions.value.filter((r) => matches(r.employee_name))
+})
+
+const searchSuggestions = computed(() => {
+  if (activeTab.value === 'employee') {
+    return employeeContributions.value
+      .map((row) => ({
+        label: row.employee_name || '',
+        sub: 'Employee',
+        icon: 'o_person',
+      }))
+      .filter((item) => item.label)
+  }
+  if (activeTab.value === 'department') {
+    return departmentContributions.value
+      .map((row) => ({
+        label: row.department || '',
+        sub: 'Department',
+        icon: 'o_account_tree',
+      }))
+      .filter((item) => item.label)
+  }
+  return []
 })
 
 // ─── Avatars ──────────────────────────────────────────────────────────────────
@@ -889,22 +904,10 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
   min-width: 0;
 }
 
-.ded-search {
+.ded-search.search-field {
   width: 240px;
-}
-.ded-search :deep(.q-field__control) {
+  flex: 0 1 240px;
   height: 34px;
-  min-height: 34px;
-  border-radius: var(--dash-r-md);
-  background: var(--dash-surface);
-}
-.ded-search :deep(.q-field__native) {
-  font-size: var(--wg-t-sm);
-  color: var(--dash-ink);
-}
-.ded-search :deep(.q-field__marginal) {
-  height: 34px;
-  color: var(--dash-ink-4);
 }
 
 .ded-refresh {
@@ -946,8 +949,9 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
    9–11px type and a horizontal scrollbar doing the work.
    ========================================================================== */
 @media (max-width: 1279px) {
-  .ded-search {
+  .ded-search.search-field {
     width: 200px;
+    flex: 0 1 200px;
   }
 }
 
@@ -979,7 +983,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
     width: 100%;
     margin-left: 0;
   }
-  .ded-search {
+  .ded-search.search-field {
     flex: 1;
     width: auto;
   }
