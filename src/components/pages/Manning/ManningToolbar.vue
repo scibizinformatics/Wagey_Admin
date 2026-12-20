@@ -76,22 +76,14 @@
       </q-btn>
     </div>
 
-    <q-input
+    <SearchField
       ref="searchRef"
       :model-value="search"
       placeholder="Search site or position"
-      dense
-      outlined
-      clearable
-      hide-bottom-space
-      debounce="200"
-      class="man-search dash-field"
+      class="man-search"
+      :suggestions="suggestions"
       @update:model-value="(value) => emit('update:search', value ?? '')"
-    >
-      <template v-slot:prepend>
-        <q-icon name="search" size="18px" />
-      </template>
-    </q-input>
+    />
 
     <q-select
       v-if="siteOptions.length > 1"
@@ -164,6 +156,7 @@
  * so the day the fetch uses and the day the stepper shows cannot drift apart.
  */
 import { computed, ref } from 'vue'
+import SearchField from '@/components/common/SearchField.vue'
 
 const props = defineProps({
   date: { type: String, default: '' },
@@ -177,6 +170,7 @@ const props = defineProps({
   /** How many need a person, before filtering — the count on the button. */
   attentionCount: { type: Number, default: 0 },
   loading: { type: Boolean, default: false },
+  suggestions: { type: Array, default: () => [] },
 })
 
 const emit = defineEmits([
@@ -299,24 +293,11 @@ function onDateInput(value) {
 }
 
 /* ── Filters ── */
-.man-search {
+.man-search.search-field {
   flex: 1 1 180px;
   min-width: 0;
   max-width: 260px;
-}
-.man-search :deep(.q-field__control) {
   height: 34px;
-  min-height: 34px;
-  border-radius: var(--dash-r-md);
-  background: var(--dash-surface);
-}
-.man-search :deep(.q-field__native) {
-  font-size: var(--wg-t-sm);
-  color: var(--dash-ink);
-}
-.man-search :deep(.q-field__marginal) {
-  height: 34px;
-  color: var(--dash-ink-4);
 }
 
 .man-filter {
