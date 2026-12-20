@@ -188,10 +188,11 @@
   --header-h: 80px;
 
   // ── Floating shell — light values ─────────────────────────────────────────
-  // The floating drawer, header bar and content card share one panel surface;
-  // the canvas token already exists above (--dash-canvas), so only the glow is
-  // new. Inner cards sitting on the content card step down to the slightly
-  // tinted --shell-card-* pair, applied by the card's scoped token overrides.
+  // The floating drawer and header bar wear one panel family: the drawer is
+  // opaque panel, the header bar wears the translucent --shell-bar-bg glass
+  // with blur. The canvas token already exists above (--dash-canvas), so only
+  // the glow is new. Panels inside a page reuse the bar glass through the
+  // content card's scoped --dash-surface override.
   --shell-panel-bg: #ffffff;
   --shell-panel-border: #e2e8f1;
   --shell-panel-radius: 16px;
@@ -201,6 +202,9 @@
   // through the blur.
   --shell-bar-bg: rgba(255, 255, 255, 0.82);
   --shell-bar-blur: saturate(180%) blur(20px);
+  // The bar glass composited over the canvas, for surfaces that must stay
+  // opaque (sticky table headers scrolling over rows).
+  --shell-bar-solid: #fafbfd;
   --shell-card-bg: #f7f9fc;
   --shell-card-border: #e2e8f1;
   --shell-canvas-glow: radial-gradient(
@@ -386,6 +390,7 @@ body.body--dark {
   // Dark toolbar material: translucent navy over the dark canvas.
   --shell-bar-bg: rgba(15, 26, 46, 0.82);
   --shell-bar-blur: saturate(180%) blur(20px);
+  --shell-bar-solid: #0e1728;
   --shell-card-bg: #131f36;
   --shell-card-border: #24324a;
   --shell-canvas-glow: radial-gradient(900px 420px at 100% 0%, #12203b, transparent 70%);
@@ -948,7 +953,7 @@ body::-webkit-scrollbar {
 }
 
 .dash-panel__footer {
-  padding: 12px var(--dash-pad-x);
+  padding: 10px var(--dash-pad-x);
   border-top: 1px solid var(--dash-line);
   background: var(--dash-n-25);
   flex-shrink: 0;
@@ -981,7 +986,7 @@ body::-webkit-scrollbar {
   position: sticky;
   top: 0;
   z-index: 1;
-  background: var(--dash-surface);
+  background: var(--shell-bar-solid, var(--dash-surface));
 }
 
 .dash-table__th {
@@ -2653,7 +2658,7 @@ body::-webkit-scrollbar {
   top: var(--header-h, 60px);
   z-index: 3;
   overflow: hidden;
-  background: var(--dash-surface);
+  background: var(--shell-bar-solid, var(--dash-surface));
   border-bottom: 1px solid var(--dash-line);
 }
 
@@ -3001,7 +3006,9 @@ body::-webkit-scrollbar {
 // rectangle inside its own border and read as a lens rather than one field. The
 // control keeps the ring; everything inside it opts out.
 .dash-panel .q-field :focus-visible,
-.dash-focusable .q-field :focus-visible {
+.dash-focusable .q-field :focus-visible,
+.dash-panel .search-field :focus-visible,
+.dash-focusable .search-field :focus-visible {
   border-radius: 0;
   box-shadow: none;
 }
