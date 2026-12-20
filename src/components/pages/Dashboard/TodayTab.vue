@@ -69,13 +69,13 @@ defineProps({
 .today {
   display: flex;
   flex-direction: column;
-  gap: var(--dash-gap);
+  gap: 20px;
 }
 
 .today__row {
   display: grid;
   grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr);
-  gap: var(--dash-gap);
+  gap: 20px;
   align-items: stretch;
 }
 
@@ -98,7 +98,7 @@ defineProps({
   .today {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--dash-gap);
+    gap: 20px;
   }
   .today__row {
     display: contents;
