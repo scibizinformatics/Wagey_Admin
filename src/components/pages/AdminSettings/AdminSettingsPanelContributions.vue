@@ -510,7 +510,7 @@
  * is why the row menu says "Replace number" and the confirm says the old row
  * stays as history. The panel never writes an account number in place.
  */
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, inject, onMounted, ref, watch } from 'vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
@@ -809,6 +809,18 @@ const isFiltered = computed(
  * and income band so a scheme reads as a ladder rather than as whichever row was
  * saved last.
  */
+const registerSearchOptions = inject('adminSettingsSearchOptions', null)
+registerSearchOptions?.('contributions', () =>
+  brackets.value
+    .map((b) => ({
+      label: b.name || '',
+      sub: [typeFor(b)?.name, bracketRangeLabel(b)].filter(Boolean).join(' · '),
+      keywords: [typeFor(b)?.name, typeFor(b)?.code].filter(Boolean).join(' '),
+      icon: 'o_calculate',
+    }))
+    .filter((item) => item.label),
+)
+
 const filteredBrackets = computed(() => {
   const query = (props.searchQuery || '').trim().toLowerCase()
   let rows = brackets.value.slice()
