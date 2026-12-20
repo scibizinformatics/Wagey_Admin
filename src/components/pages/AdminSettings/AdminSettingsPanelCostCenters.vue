@@ -295,7 +295,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, inject, onMounted } from 'vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import { useStickyTable, resolveFluidColumns } from 'src/composables/useStickyTable'
@@ -367,6 +367,13 @@ const filteredCostCenters = computed(() => {
   const q = props.searchQuery.toLowerCase()
   return costCenters.value.filter((c) => (c.name || '').toLowerCase().includes(q))
 })
+
+const registerSearchOptions = inject('adminSettingsSearchOptions', null)
+registerSearchOptions?.('cost-centers', () =>
+  costCenters.value
+    .map((c) => ({ label: c.name || '', sub: 'Cost center', icon: 'o_savings' }))
+    .filter((item) => item.label),
+)
 
 const sortBy = ref('')
 const descending = ref(false)
