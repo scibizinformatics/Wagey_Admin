@@ -33,6 +33,7 @@
       <DisbursementTableCard
         :columns="columns"
         v-model:search="searchTerm"
+        :suggestions="searchSuggestions"
         v-model:page="page"
         v-model:page-size="pageSize"
         title="Advance requests"
@@ -255,6 +256,12 @@ const { restoreScroll } = useDisbursementViewState(`cash-advance-review:${pgiId}
 const guard = createRequestToken()
 
 const summary = computed(() => summariseCashAdvanceReview(payload.value))
+
+const searchSuggestions = computed(() =>
+  (summary.value.employees || [])
+    .map((row) => ({ label: row.name || '', sub: 'Employee', icon: 'o_person' }))
+    .filter((item) => item.label),
+)
 
 const filteredEmployees = computed(() => {
   const term = searchTerm.value.trim().toLowerCase()
