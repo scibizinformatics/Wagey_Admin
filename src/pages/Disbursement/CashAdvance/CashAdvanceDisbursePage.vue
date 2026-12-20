@@ -64,6 +64,7 @@
       <DisbursementTableCard
         :columns="columns"
         v-model:search="searchTerm"
+        :suggestions="searchSuggestions"
         v-model:page="page"
         v-model:page-size="pageSize"
         title="Cash advance releases"
@@ -492,6 +493,25 @@ function canReleaseRow(row) {
 
 const bulkRows = computed(() => summary.value.employees.filter(isEligible))
 const settledCount = computed(() => summary.value.employees.filter((row) => row.settled).length)
+
+const searchSuggestions = computed(() => {
+  const seen = new Set()
+  const out = []
+  for (const row of summary.value.employees || []) {
+    const entries = [
+      { label: row.name, sub: 'Employee', icon: 'o_person' },
+      { label: row.method, sub: 'Method', icon: 'o_payments' },
+      { label: row.claimStatus, sub: 'Status', icon: 'o_flag' },
+    ]
+    for (const entry of entries) {
+      const label = String(entry.label ?? '').trim()
+      if (!label || seen.has(label)) continue
+      seen.add(label)
+      out.push({ ...entry, label })
+    }
+  }
+  return out
+})
 
 const filteredRows = computed(() => {
   const term = searchTerm.value.trim().toLowerCase()
