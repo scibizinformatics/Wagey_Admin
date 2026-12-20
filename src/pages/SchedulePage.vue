@@ -37,6 +37,7 @@
         <ScheduleFilters
           v-model:filters="filters"
           v-model:search="searchTerm"
+          :suggestions="searchSuggestions"
           :payroll-group-options="payrollGroupOptions"
           :selected-week="selectedWeek"
           :timezone="userTimezone"
@@ -332,6 +333,14 @@ const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
 // Drives the grid's empty state: "no match" plus a reset button when something
 // is narrowing the list, "nothing to schedule" when the company is simply empty.
+const searchSuggestions = computed(() =>
+  employeeOptions.value.map((option) => ({
+    label: option.label,
+    sub: 'Employee',
+    icon: 'o_person',
+  })),
+)
+
 const isFiltered = computed(() => Boolean(searchTerm.value.trim() || filters.value.payrollGroup))
 
 function clearScheduleFilters() {
