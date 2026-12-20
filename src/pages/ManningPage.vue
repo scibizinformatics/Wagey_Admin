@@ -44,6 +44,7 @@
           :date="date"
           :today="today"
           :search="search"
+          :suggestions="searchSuggestions"
           :site="siteFilter"
           :site-options="siteNames"
           :only-gaps="onlyGaps"
@@ -151,6 +152,24 @@ const onlyGaps = ref(false)
 /** Over the whole response, not the filtered view — the toolbar's count has to
  *  say how many there are to find, not how many are already on screen. */
 const attentionCount = computed(() => rows.value.filter(manningNeedsAttention).length)
+
+const searchSuggestions = computed(() => {
+  const sites = new Set()
+  const positions = new Set()
+  for (const row of rows.value) {
+    if (row.site) sites.add(row.site)
+    if (row.position) positions.add(row.position)
+  }
+  return [
+    ...[...sites].map((label) => ({ label, sub: 'Site', group: 'Sites', icon: 'o_business' })),
+    ...[...positions].map((label) => ({
+      label,
+      sub: 'Position',
+      group: 'Positions',
+      icon: 'o_badge',
+    })),
+  ]
+})
 
 const filteredRows = computed(() => {
   let list = rows.value
