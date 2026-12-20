@@ -18,23 +18,15 @@
           <slot name="actions" />
         </div>
 
-        <q-input
+        <SearchField
           v-if="searchable"
           ref="searchRef"
           :model-value="search"
           :placeholder="searchPlaceholder"
-          dense
-          outlined
-          clearable
-          hide-bottom-space
-          debounce="250"
-          class="table-card__search dash-field"
+          class="table-card__search"
+          :suggestions="suggestions"
           @update:model-value="(v) => emit('update:search', v ?? '')"
-        >
-          <template #prepend>
-            <q-icon name="search" size="18px" />
-          </template>
-        </q-input>
+        />
       </div>
     </div>
 
@@ -140,6 +132,7 @@
  * renders the controls.
  */
 import { computed, ref } from 'vue'
+import SearchField from '@/components/common/SearchField.vue'
 import { useIsTablet } from '@/composables/useBreakpoint'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import { useStickyTable, resolveFluidColumns } from 'src/composables/useStickyTable'
@@ -157,6 +150,7 @@ const props = defineProps({
   searchable: { type: Boolean, default: false },
   search: { type: String, default: '' },
   searchPlaceholder: { type: String, default: 'Search' },
+  suggestions: { type: Array, default: () => [] },
   unitLabel: { type: String, default: 'row' },
   unitLabelPlural: { type: String, default: 'rows' },
   /**
@@ -290,24 +284,11 @@ defineExpose({ focusSearch: () => searchRef.value?.focus() })
 
 /* Search gives up width first, down to a floor that still shows a few
    characters. */
-.table-card__search {
+.table-card__search.search-field {
   flex: 1 1 auto;
   min-width: 116px;
   max-width: 300px;
-}
-.table-card__search :deep(.q-field__control) {
   height: 34px;
-  min-height: 34px;
-  border-radius: var(--dash-r-md);
-  background: var(--dash-surface);
-}
-.table-card__search :deep(.q-field__native) {
-  font-size: var(--wg-t-sm);
-  color: var(--dash-ink);
-}
-.table-card__search :deep(.q-field__marginal) {
-  height: 34px;
-  color: var(--dash-ink-4);
 }
 
 /* ── Tabs ── */
