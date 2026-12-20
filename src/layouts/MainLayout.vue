@@ -1430,7 +1430,9 @@ onUnmounted(() => {
      tinted inner-card surface with a thin border and no elevation. Dialogs and
      menus are teleported to <body>, so they keep the root (untinted) tokens. */
   --header-h: 0px;
-  --dash-surface: var(--shell-card-bg);
+  /* Panels, tables and dashboard cards inside a page wear the same translucent
+     glass as the floating header bar, so the page and its surfaces agree. */
+  --dash-surface: var(--shell-bar-bg);
   --dash-line: var(--shell-card-border);
   --dash-shadow-xs: none;
   --dash-shadow-sm: none;
