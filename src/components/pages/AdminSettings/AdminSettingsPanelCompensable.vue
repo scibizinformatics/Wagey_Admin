@@ -289,7 +289,7 @@
  * lookup lives here — only the subcategory form offers it, and only while that
  * dialog is open.
  */
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, inject, onMounted, ref, watch } from 'vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import CompensableSubcategoriesDialog from './CompensableSubcategoriesDialog.vue'
@@ -369,6 +369,18 @@ const filteredCategories = computed(() => {
       (category.description || '').toLowerCase().includes(query),
   )
 })
+
+const registerSearchOptions = inject('adminSettingsSearchOptions', null)
+registerSearchOptions?.('compensable', () =>
+  categories.value
+    .map((category) => ({
+      label: category.name || '',
+      sub: category.description || 'Compensable category',
+      keywords: category.description || '',
+      icon: 'o_timer',
+    }))
+    .filter((item) => item.label),
+)
 
 const {
   scrollEl,
