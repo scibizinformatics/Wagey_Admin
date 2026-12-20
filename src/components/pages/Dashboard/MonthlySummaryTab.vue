@@ -159,12 +159,12 @@ const currentEmployeeReleasesTotal = computed(
 .monthly {
   display: flex;
   flex-direction: column;
-  gap: var(--dash-gap);
+  gap: 20px;
 }
 
 .monthly__row {
   display: grid;
-  gap: var(--dash-gap);
+  gap: 20px;
   align-items: stretch;
 }
 
