@@ -18,21 +18,14 @@
           </p>
         </div>
 
-        <q-input
+        <SearchField
           v-if="activeSection.searchable"
           v-model="searchQuery"
           :placeholder="`Search ${activeSection.label.toLowerCase()}`"
-          dense
-          outlined
-          clearable
-          hide-bottom-space
-          class="as-head__search dash-field"
+          class="as-head__search"
           :aria-label="`Search ${activeSection.label.toLowerCase()}`"
-        >
-          <template v-slot:prepend>
-            <q-icon name="search" size="18px" />
-          </template>
-        </q-input>
+          :suggestions="searchSuggestions"
+        />
       </header>
 
       <div class="as-body">
@@ -193,7 +186,8 @@
 
 <script setup>
 import PageShell from '@/components/layout/PageShell.vue'
-import { computed, onMounted, ref, watch } from 'vue'
+import SearchField from '@/components/common/SearchField.vue'
+import { computed, onMounted, provide, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useCompany } from '@/composables/page/useCompany'
 
@@ -428,6 +422,18 @@ function selectGroup(group) {
   activeTab.value = group.sections[0].name
 }
 
+// Each panel registers a getter for its own labels; the active section's set
+// feeds the search dropdown. Reactive so a panel that mounts on a tab switch
+// publishes its options immediately after setup.
+const panelSearchOptions = reactive({})
+provide('adminSettingsSearchOptions', (key, getter) => {
+  panelSearchOptions[key] = getter
+})
+const searchSuggestions = computed(() => {
+  const getter = panelSearchOptions[activeTab.value]
+  return typeof getter === 'function' ? getter() : []
+})
+
 // A term typed on one section would otherwise carry into the next and hide rows
 // there with no visible cause — the field is per-section, so its value is too.
 watch(activeTab, () => {
@@ -506,23 +512,10 @@ onMounted(applyDeepLink)
   color: var(--dash-n-300);
 }
 
-.as-head__search {
+.as-head__search.search-field {
   flex: 0 1 280px;
   min-width: 200px;
-}
-.as-head__search :deep(.q-field__control) {
   height: 36px;
-  min-height: 36px;
-  border-radius: var(--dash-r-md);
-  background: var(--dash-surface);
-}
-.as-head__search :deep(.q-field__native) {
-  font-size: var(--wg-t-sm);
-  color: var(--dash-ink);
-}
-.as-head__search :deep(.q-field__marginal) {
-  height: 36px;
-  color: var(--dash-ink-4);
 }
 
 /* ── Body ── */
