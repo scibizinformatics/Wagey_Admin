@@ -84,9 +84,9 @@ const markColor = computed(() => props.iconColor || props.valueColor || 'var(--d
 .stat {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
   min-width: 0;
-  padding: 11px 14px 12px;
+  padding: 10px 12px 11px;
   background: var(--dash-surface);
   border: 1px solid var(--dash-line);
   border-radius: var(--dash-r-lg);
@@ -103,7 +103,7 @@ const markColor = computed(() => props.iconColor || props.valueColor || 'var(--d
 .stat__mark {
   /* Slightly taller than wide so it reads as a marker, not a bullet. */
   width: 3px;
-  height: 11px;
+  height: 9px;
   border-radius: var(--dash-r-pill);
   flex-shrink: 0;
 }
@@ -132,7 +132,7 @@ const markColor = computed(() => props.iconColor || props.valueColor || 'var(--d
   row-gap: 1px;
   min-width: 0;
   /* Holds the baseline steady across cards whose figure is still loading. */
-  min-height: 21px;
+  min-height: 20px;
 }
 
 .stat__value {
@@ -183,7 +183,7 @@ const markColor = computed(() => props.iconColor || props.valueColor || 'var(--d
 
 @media (min-width: 1441px) {
   .stat {
-    padding: 12px 16px 13px;
+    padding: 11px 14px 12px;
   }
   .stat__value {
     font-size: var(--wg-t-lg);
@@ -192,8 +192,8 @@ const markColor = computed(() => props.iconColor || props.valueColor || 'var(--d
 
 @media (max-width: 1024px) {
   .stat {
-    padding: 10px 12px 11px;
-    gap: 4px;
+    padding: 9px 11px 10px;
+    gap: 3px;
   }
   .stat__label {
     white-space: normal;
