@@ -13,6 +13,7 @@
       <DisbursementTableCard
         :columns="columns"
         v-model:search="searchTerm"
+        :suggestions="searchSuggestions"
         v-model:page="page"
         v-model:page-size="pageSize"
         :sort-by="sortBy"
@@ -414,6 +415,25 @@ function methodIcon(method) {
   const hit = Object.keys(METHOD_ICONS).find((k) => key.includes(k))
   return hit ? METHOD_ICONS[hit] : 'o_account_balance_wallet'
 }
+
+const searchSuggestions = computed(() => {
+  const seen = new Set()
+  const out = []
+  for (const row of disbursements.value) {
+    const entries = [
+      { label: row.employee, sub: 'Employee', icon: 'o_person' },
+      { label: row.payout_method, sub: 'Payout method', icon: 'o_payments' },
+      { label: row.claim_status, sub: 'Status', icon: 'o_flag' },
+    ]
+    for (const entry of entries) {
+      const label = String(entry.label ?? '').trim()
+      if (!label || seen.has(label)) continue
+      seen.add(label)
+      out.push({ ...entry, label })
+    }
+  }
+  return out
+})
 
 const filteredData = computed(() => {
   if (!searchTerm.value.trim()) return disbursements.value
