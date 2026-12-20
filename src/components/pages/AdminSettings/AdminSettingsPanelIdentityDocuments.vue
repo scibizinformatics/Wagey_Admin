@@ -241,7 +241,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted } from 'vue'
+import { computed, inject, onMounted } from 'vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import { useStickyTable, resolveFluidColumns } from 'src/composables/useStickyTable'
@@ -315,6 +315,18 @@ const filteredTypes = computed(() => {
     (type) => type.name.toLowerCase().includes(term) || type.code.toLowerCase().includes(term),
   )
 })
+
+const registerSearchOptions = inject('adminSettingsSearchOptions', null)
+registerSearchOptions?.('identity-documents', () =>
+  documentTypes.value
+    .map((type) => ({
+      label: type.name || '',
+      sub: type.code || 'Document type',
+      keywords: type.code || '',
+      icon: 'o_description',
+    }))
+    .filter((item) => item.label),
+)
 
 const {
   scrollEl,
