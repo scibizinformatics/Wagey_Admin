@@ -26,27 +26,15 @@
              than a second bar pushing the list down. One row, two states. -->
         <div class="emp-toolbar" :class="{ 'emp-toolbar--selecting': hasSelection }">
           <template v-if="!hasSelection">
-            <q-input
+            <SearchField
               ref="searchRef"
               v-model="searchTerm"
               placeholder="Search name, email, role or status"
-              dense
-              outlined
-              clearable
-              class="emp-search dash-field"
+              class="emp-search"
+              :suggestions="employeeSearchSuggestions"
+              :hint="isTablet ? '' : '/'"
               @update:model-value="onSearchInput"
-              @focus="searchFocused = true"
-              @blur="searchFocused = false"
-            >
-              <template v-slot:prepend>
-                <q-icon name="search" size="18px" />
-              </template>
-              <!-- Press / to jump here. Hidden once the field has focus or text,
-                   so the hint never sits on top of what you are typing. -->
-              <template v-slot:append>
-                <kbd v-if="showSearchHint" class="emp-kbd">/</kbd>
-              </template>
-            </q-input>
+            />
 
             <!-- No floating labels: a Quasar stacked label needs ~44px of
                  height and these fields are 34px, so the label and the value
@@ -453,6 +441,7 @@
 
 <script setup>
 import PageShell from '@/components/layout/PageShell.vue'
+import SearchField from '@/components/common/SearchField.vue'
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useIsTablet } from '@/composables/useBreakpoint'
 import { useEmployees } from '@/composables/page/useEmployees'
@@ -636,7 +625,6 @@ const payrollGroupFilter = ref(null)
 const statusFilter = ref('all')
 const roleFilter = ref('all')
 const searchRef = ref(null)
-const searchFocused = ref(false)
 const employeeContracts = ref({})
 const loadingContractIds = ref(new Set())
 const loadingBalanceIds = ref(new Set())
@@ -2177,7 +2165,18 @@ function onSearchInput() {
   searchTimer = setTimeout(() => filterEmployees({ resetPage: true }), 180)
 }
 
-const showSearchHint = computed(() => !searchFocused.value && !searchTerm.value && !isTablet.value)
+const employeeSearchSuggestions = computed(() =>
+  employees.value
+    .map((emp) => ({
+      label: getFullName(emp) || '',
+      sub: [getEmail(emp), statusLabelOf(emp)].filter(Boolean).join(' · '),
+      keywords: [getEmail(emp), getRole(emp), getPhoneNumber(emp), statusLabelOf(emp)]
+        .filter(Boolean)
+        .join(' '),
+      icon: 'o_person',
+    }))
+    .filter((item) => item.label),
+)
 
 // "/" focuses search, the convention in most tools with a list this long.
 // Ignored while the user is already typing somewhere, so it never swallows a
@@ -2777,25 +2776,11 @@ watch(
 /* Search takes the slack rather than a fixed 320px. At 1024–1280 a fixed search
    plus three fixed filters overflowed the row and wrapped the count onto its
    own line; now search absorbs the difference and the filters keep their size. */
-.emp-search {
+.emp-search.search-field {
   flex: 1 1 200px;
   min-width: 0;
   max-width: 340px;
-}
-.emp-search :deep(.q-field__control) {
   height: 34px;
-  min-height: 34px;
-  border-radius: var(--dash-r-md);
-  background: var(--dash-surface);
-}
-/* Border and focus ring come from `.dash-field` in the design system. */
-.emp-search :deep(.q-field__native) {
-  font-size: var(--wg-t-sm);
-  color: var(--dash-ink);
-}
-.emp-search :deep(.q-field__marginal) {
-  height: 34px;
-  color: var(--dash-ink-4);
 }
 
 /* ── Keyboard hint ── */
@@ -3036,7 +3021,7 @@ watch(
   }
   /* Search claims its own line so the three filters can share the next one at
      full width instead of one of them being orphaned. */
-  .emp-search {
+  .emp-search.search-field {
     flex: 1 1 100%;
     max-width: none;
   }
