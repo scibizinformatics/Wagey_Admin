@@ -1,7 +1,7 @@
 <template>
   <section :class="['dash-panel', toneClass]">
     <header v-if="title || $slots.actions" class="dash-panel__head">
-      <q-icon v-if="icon" :name="icon" size="17px" class="dash-panel__icon" />
+      <q-icon v-if="icon" :name="icon" size="16px" class="dash-panel__icon" />
       <div class="dash-panel__titles">
         <h3 class="dash-title dash-panel__heading">{{ title }}</h3>
         <p v-if="subtitle" class="dash-panel__subtitle">{{ subtitle }}</p>
