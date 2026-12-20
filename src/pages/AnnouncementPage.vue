@@ -62,20 +62,13 @@
            at 1024px and below where six columns scrolled sideways. -->
       <section class="ann-surface">
         <div class="ann-toolbar">
-          <q-input
+          <SearchField
             v-model="searchQuery"
             placeholder="Search title or message"
-            dense
-            outlined
-            clearable
-            hide-bottom-space
-            class="ann-toolbar__search dash-field"
+            class="ann-toolbar__search"
             aria-label="Search announcements"
-          >
-            <template v-slot:prepend>
-              <q-icon name="search" size="18px" />
-            </template>
-          </q-input>
+            :suggestions="searchSuggestions"
+          />
 
           <q-select
             v-model="statusFilter"
@@ -281,6 +274,7 @@
 
 <script setup>
 import PageShell from '@/components/layout/PageShell.vue'
+import SearchField from '@/components/common/SearchField.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useIsTablet } from '@/composables/useBreakpoint'
 import { useToast } from 'src/composables/useToast'
@@ -483,6 +477,17 @@ function optionLabelFrom(options, value) {
 }
 
 const isFiltered = computed(() => isClientFiltered.value || activeAudienceCount.value > 0)
+
+const searchSuggestions = computed(() =>
+  decorated.value
+    .map((row) => ({
+      label: row.title || '',
+      sub: row.message || '',
+      keywords: row.message || '',
+      icon: 'o_campaign',
+    }))
+    .filter((item) => item.label),
+)
 
 const visibleAnnouncements = computed(() => {
   const term = (searchQuery.value || '').trim().toLowerCase()
@@ -945,24 +950,11 @@ onMounted(loadAnnouncements)
   border-bottom: 1px solid var(--dash-line);
 }
 
-.ann-toolbar__search {
+.ann-toolbar__search.search-field {
   flex: 1 1 200px;
   min-width: 0;
   max-width: 300px;
-}
-.ann-toolbar__search :deep(.q-field__control) {
   height: 34px;
-  min-height: 34px;
-  border-radius: var(--dash-r-md);
-  background: var(--dash-surface);
-}
-.ann-toolbar__search :deep(.q-field__native) {
-  font-size: var(--wg-t-sm);
-  color: var(--dash-ink);
-}
-.ann-toolbar__search :deep(.q-field__marginal) {
-  height: 34px;
-  color: var(--dash-ink-4);
 }
 
 .ann-toolbar__filter {
