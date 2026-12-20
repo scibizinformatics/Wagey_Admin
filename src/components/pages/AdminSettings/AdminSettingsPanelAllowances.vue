@@ -137,7 +137,7 @@
  * called. Only the chrome is new: the page-level search supplies `searchQuery`,
  * and the row menu opens the same `AllowanceFormDialog`.
  */
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, inject, onMounted, ref, watch } from 'vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import AllowanceFormDialog from '@/components/pages/Allowances/AllowanceFormDialog.vue'
@@ -190,6 +190,17 @@ const columns = [
 const tableMinWidth = resolveFluidColumns(columns)
 
 // ─── Table ──────────────────────────────────────────────────────────────────
+
+const registerSearchOptions = inject('adminSettingsSearchOptions', null)
+registerSearchOptions?.('allowances', () =>
+  allowanceTypes.value
+    .map((row) => ({
+      label: row.name || '',
+      sub: payoutPolicyLabel(row.payout_policy, row.payout_policy_display) || 'Allowance',
+      icon: 'o_payments',
+    }))
+    .filter((item) => item.label),
+)
 
 const filteredAllowances = computed(() => {
   const query = (props.searchQuery || '').trim().toLowerCase()
