@@ -218,7 +218,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, inject, onMounted, watch } from 'vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
@@ -295,6 +295,18 @@ const filteredPayrollGroups = computed(() => {
       (g.payment_method_name || '').toLowerCase().includes(q),
   )
 })
+
+const registerSearchOptions = inject('adminSettingsSearchOptions', null)
+registerSearchOptions?.('payroll-groups', () =>
+  payrollGroups.value
+    .map((g) => ({
+      label: g.name || '',
+      sub: [g.display_name, g.payment_method_name].filter(Boolean).join(' · '),
+      keywords: [g.display_name, g.payment_method_name].filter(Boolean).join(' '),
+      icon: 'o_groups',
+    }))
+    .filter((item) => item.label),
+)
 
 const {
   scrollEl,
