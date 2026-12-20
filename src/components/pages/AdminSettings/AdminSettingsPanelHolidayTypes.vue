@@ -418,7 +418,7 @@
  * this one. Nothing here creates one: a holiday needs a type to exist, and this
  * panel is the one that makes types.
  */
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, inject, onMounted, ref, watch } from 'vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
@@ -516,6 +516,18 @@ const columns = [
 const tableMinWidth = resolveFluidColumns(columns)
 
 // ─── Table ──────────────────────────────────────────────────────────────────
+
+const registerSearchOptions = inject('adminSettingsSearchOptions', null)
+registerSearchOptions?.('holiday-types', () =>
+  holidayTypes.value
+    .map((type) => ({
+      label: type.name || '',
+      sub: [type.code, type.description].filter(Boolean).join(' · '),
+      keywords: [type.code, type.description].filter(Boolean).join(' '),
+      icon: 'o_category',
+    }))
+    .filter((item) => item.label),
+)
 
 const filteredHolidayTypes = computed(() => {
   const query = (props.searchQuery || '').trim().toLowerCase()
