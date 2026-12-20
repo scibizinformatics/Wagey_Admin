@@ -13,6 +13,7 @@
       <DisbursementTableCard
         :columns="columns"
         v-model:search="searchTerm"
+        :suggestions="searchSuggestions"
         v-model:page="page"
         v-model:page-size="pageSize"
         :sort-by="sortBy"
@@ -520,6 +521,12 @@ function clearFilters() {
 function goToFunding() {
   router.push({ path: `/app/payroll/funding/${groupId}`, query: route.query })
 }
+
+const searchSuggestions = computed(() =>
+  payslips.value
+    .map((row) => ({ label: row.employee || '', sub: 'Employee', icon: 'o_person' }))
+    .filter((item) => item.label),
+)
 
 const filteredData = computed(() => {
   let result = payslips.value
