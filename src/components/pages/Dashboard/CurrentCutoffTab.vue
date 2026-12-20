@@ -226,7 +226,7 @@ function onOpenCurrentCutoff() {
 .cutoff {
   display: flex;
   flex-direction: column;
-  gap: var(--dash-gap);
+  gap: 20px;
 }
 
 /* The rail needs width to be readable as a proportion; the roll-up is a column
@@ -234,7 +234,7 @@ function onOpenCurrentCutoff() {
 .cutoff__lead {
   display: grid;
   grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
-  gap: var(--dash-gap);
+  gap: 20px;
   align-items: stretch;
 }
 
