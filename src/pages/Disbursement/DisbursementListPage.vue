@@ -61,21 +61,13 @@
             </template>
           </q-select>
 
-          <q-input
+          <SearchField
             ref="searchRef"
             v-model="searchTerm"
             :placeholder="searchPlaceholder"
-            dense
-            outlined
-            clearable
-            hide-bottom-space
-            debounce="250"
-            class="disb-search dash-field"
-          >
-            <template #prepend>
-              <q-icon name="search" size="18px" />
-            </template>
-          </q-input>
+            class="disb-search"
+            :suggestions="searchSuggestions"
+          />
 
           <!-- Both narrow the same list and both carry an explicit "All ..." row
                rather than a clear button, matching the payout-group filter on
@@ -274,6 +266,7 @@
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import SearchField from '@/components/common/SearchField.vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useIsTablet } from '@/composables/useBreakpoint'
 import jsPDF from 'jspdf'
@@ -600,6 +593,26 @@ const unmatchedCutoffChip = computed(() => cutoffFilterLabel.value)
 const narrowedRuns = computed(() => {
   let out = rows.value
   if (groupFilter.value) out = out.filter((run) => run.group === groupFilter.value)
+  return out
+})
+
+const searchSuggestions = computed(() => {
+  const seen = new Set()
+  const out = []
+  for (const run of rows.value) {
+    const entries = [
+      { label: run.group, sub: 'Payout group', icon: 'o_groups' },
+      { label: run.cutoff, sub: 'Cutoff', icon: 'o_event' },
+      { label: run.method, sub: 'Method', icon: 'o_payments' },
+      { label: run.status, sub: 'Status', icon: 'o_flag' },
+    ]
+    for (const entry of entries) {
+      const label = String(entry.label ?? '').trim()
+      if (!label || seen.has(label)) continue
+      seen.add(label)
+      out.push({ ...entry, label })
+    }
+  }
   return out
 })
 
@@ -1677,24 +1690,11 @@ watch(
   flex-wrap: wrap;
 }
 
-.disb-search {
+.disb-search.search-field {
   flex: 1 1 220px;
   min-width: 0;
   max-width: 360px;
-}
-.disb-search :deep(.q-field__control) {
   height: 34px;
-  min-height: 34px;
-  border-radius: var(--dash-r-md);
-  background: var(--dash-surface);
-}
-.disb-search :deep(.q-field__native) {
-  font-size: var(--wg-t-sm);
-  color: var(--dash-ink);
-}
-.disb-search :deep(.q-field__marginal) {
-  height: 34px;
-  color: var(--dash-ink-4);
 }
 
 /* The view switcher. Same 34px rung as the rest of the toolbar so the row still
