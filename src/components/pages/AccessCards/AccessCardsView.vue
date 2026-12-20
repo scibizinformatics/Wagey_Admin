@@ -48,23 +48,15 @@
     <!-- ── Roll ──────────────────────────────────────────────────────────── -->
     <section class="dash-panel acc-panel">
       <div class="acc-toolbar">
-        <q-input
+        <SearchField
           ref="searchRef"
           v-model="search"
           placeholder="Search UID, employee or status"
-          dense
-          outlined
-          clearable
-          hide-bottom-space
-          debounce="200"
-          class="acc-toolbar__search dash-field"
+          class="acc-toolbar__search"
           aria-label="Search access cards"
+          :suggestions="searchSuggestions"
           @update:model-value="page = 1"
-        >
-          <template v-slot:prepend>
-            <q-icon name="search" size="18px" />
-          </template>
-        </q-input>
+        />
 
         <q-select
           :model-value="assignmentFilter"
@@ -269,6 +261,7 @@
  * figures — see `monthlyHoursByCard`.
  */
 import { computed, onMounted, ref, watch } from 'vue'
+import SearchField from '@/components/common/SearchField.vue'
 import { copyToClipboard } from 'quasar'
 import { useIsTablet } from '@/composables/useBreakpoint'
 import AccessCardTable from '@/components/pages/AccessCards/AccessCardTable.vue'
@@ -374,6 +367,17 @@ const isFiltered = computed(
     Boolean((search.value || '').trim()) ||
     assignmentFilter.value !== 'all' ||
     statusFilter.value !== 'all',
+)
+
+const searchSuggestions = computed(() =>
+  cards.value
+    .map((card) => ({
+      label: card.employeeName || card.label || card.uid || '',
+      sub: [card.uid, card.cardType, card.status?.label].filter(Boolean).join(' · '),
+      keywords: [card.uid, card.label, card.status?.label].filter(Boolean).join(' '),
+      icon: 'o_badge',
+    }))
+    .filter((item) => item.label),
 )
 
 const filteredRows = computed(() => {
@@ -1102,24 +1106,11 @@ defineExpose({
   flex-wrap: wrap;
 }
 
-.acc-toolbar__search {
+.acc-toolbar__search.search-field {
   flex: 1 1 200px;
   min-width: 0;
   max-width: 300px;
-}
-.acc-toolbar__search :deep(.q-field__control) {
   height: 34px;
-  min-height: 34px;
-  border-radius: var(--dash-r-md);
-  background: var(--dash-surface);
-}
-.acc-toolbar__search :deep(.q-field__native) {
-  font-size: var(--wg-t-sm);
-  color: var(--dash-ink);
-}
-.acc-toolbar__search :deep(.q-field__marginal) {
-  height: 34px;
-  color: var(--dash-ink-4);
 }
 
 .acc-toolbar__filter {
