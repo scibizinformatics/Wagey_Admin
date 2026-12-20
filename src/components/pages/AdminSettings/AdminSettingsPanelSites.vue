@@ -443,7 +443,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
+import { ref, computed, inject, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import SitePositionRequirementsDialog from './SitePositionRequirementsDialog.vue'
@@ -531,6 +531,18 @@ const filteredSites = computed(() => {
       (s.ownership_type || '').toLowerCase().includes(q),
   )
 })
+
+const registerSearchOptions = inject('adminSettingsSearchOptions', null)
+registerSearchOptions?.('sites', () =>
+  sites.value
+    .map((s) => ({
+      label: s.name || '',
+      sub: [s.address, s.ownership_type].filter(Boolean).join(' · '),
+      keywords: s.address || '',
+      icon: 'o_business',
+    }))
+    .filter((item) => item.label),
+)
 
 const sortBy = ref('')
 const descending = ref(false)
