@@ -81,20 +81,13 @@
             />
           </div>
 
-          <q-input
+          <SearchField
             ref="searchRef"
             v-model="employeeSearch"
             placeholder="Search employee"
-            dense
-            outlined
-            clearable
-            hide-bottom-space
-            class="att-search dash-field"
-          >
-            <template v-slot:prepend>
-              <q-icon name="search" size="18px" />
-            </template>
-          </q-input>
+            class="att-search"
+            :suggestions="employeeSearchSuggestions"
+          />
 
           <div class="att-filters">
             <!-- Payout group, resolved from each employee's active contract. This
@@ -402,6 +395,7 @@ import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import { buildNotice } from 'src/composables/utils/confirmWording'
 import { createRequestToken } from 'src/composables/utils/requestToken'
 import PageShell from '@/components/layout/PageShell.vue'
+import SearchField from '@/components/common/SearchField.vue'
 import { ref, reactive, onMounted, onUnmounted, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useQuasar } from 'quasar'
@@ -447,7 +441,7 @@ import {
 } from '@/composables/utils/attendance'
 import { attendanceLocationOf } from '@/composables/utils/attendanceLocation'
 import { buildLeaveTypeIndex } from '@/composables/utils/leaveTypes'
-import { isInternRole, isTerminated } from 'src/composables/utils/employee'
+import { getEmail, getFullName, isInternRole, isTerminated } from 'src/composables/utils/employee'
 import { useAdminLeaveTypes } from '@/composables/admin/useAdminLeaveTypes'
 import { useAdminLaborRuleSettings } from '@/composables/admin/useAdminLaborRuleSettings'
 import { useAdminPayrollGroups } from '@/composables/admin/useAdminPayrollGroups'
@@ -785,6 +779,17 @@ const costCenterOptions = ref([])
 const employeeOptions = ref([])
 const employeeSearch = ref('')
 const searchRef = ref(null)
+
+const employeeSearchSuggestions = computed(() =>
+  employees.value
+    .map((emp) => ({
+      label: getFullName(emp) || '',
+      sub: getEmail(emp) || '',
+      keywords: getEmail(emp) || '',
+      icon: 'o_person',
+    }))
+    .filter((item) => item.label),
+)
 
 // Edit form
 const editingRecord = ref(null)
@@ -2518,24 +2523,11 @@ onMounted(async () => {
 }
 
 /* ── Search + filter ── */
-.att-search {
+.att-search.search-field {
   flex: 1 1 180px;
   min-width: 0;
   max-width: 280px;
-}
-.att-search :deep(.q-field__control) {
   height: 34px;
-  min-height: 34px;
-  border-radius: var(--dash-r-md);
-  background: var(--dash-surface);
-}
-.att-search :deep(.q-field__native) {
-  font-size: var(--wg-t-sm);
-  color: var(--dash-ink);
-}
-.att-search :deep(.q-field__marginal) {
-  height: 34px;
-  color: var(--dash-ink-4);
 }
 
 /* Same footprint as `.emp-filter` on the Employees page, so the two filter
@@ -2774,7 +2766,7 @@ onMounted(async () => {
     flex: 1;
     width: auto;
   }
-  .att-search {
+  .att-search.search-field {
     flex: 1 1 160px;
     max-width: none;
   }
@@ -2803,7 +2795,7 @@ onMounted(async () => {
 }
 
 @media (max-width: 640px) {
-  .att-search {
+  .att-search.search-field {
     flex: 1 1 100%;
     max-width: none;
   }
