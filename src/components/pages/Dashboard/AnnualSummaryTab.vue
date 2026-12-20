@@ -173,12 +173,12 @@ const computedIndicators = computed(() =>
 .annual {
   display: flex;
   flex-direction: column;
-  gap: var(--dash-gap);
+  gap: 20px;
 }
 
 .annual__row {
   display: grid;
-  gap: var(--dash-gap);
+  gap: 20px;
   align-items: stretch;
 }
 
@@ -221,7 +221,7 @@ const computedIndicators = computed(() =>
   .annual {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--dash-gap);
+    gap: 20px;
   }
   .annual__row {
     display: contents;
