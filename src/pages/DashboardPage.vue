@@ -493,14 +493,16 @@ onMounted(async () => {
 /* The segmented control's track and moving active pill. The QBtnToggle root
    and its buttons are styled in the unscoped block at the bottom of this file
    because Quasar renders those buttons outside this component's template. */
+/* Same track as the company switcher in the header bar: transparent shell,
+   one navy active pill, quiet ink for the other tabs. */
 .view-toggle-shell {
   position: relative;
   display: inline-flex;
   max-width: 100%;
-  padding: 3px;
-  border: 1px solid var(--dash-line);
-  border-radius: var(--dash-r-md);
-  background: var(--dash-n-100);
+  padding: 4px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background: transparent;
 }
 
 .view-toggle__indicator {
@@ -510,9 +512,9 @@ onMounted(async () => {
   z-index: 0;
   width: var(--indicator-width);
   height: var(--indicator-height);
-  border-radius: var(--dash-r-sm);
-  background: var(--dash-brand);
-  box-shadow: var(--dash-shadow-xs);
+  border-radius: 12px;
+  background: var(--shell-tab-active-bg);
+  box-shadow: var(--shell-nav-active-ring);
   opacity: var(--indicator-opacity);
   pointer-events: none;
   transform: translate3d(var(--indicator-x), var(--indicator-y), 0);
@@ -523,7 +525,8 @@ onMounted(async () => {
     transform var(--dash-slow) var(--dash-ease),
     width var(--dash-slow) var(--dash-ease),
     height var(--dash-slow) var(--dash-ease),
-    opacity var(--dash-fast) var(--dash-ease);
+    opacity var(--dash-fast) var(--dash-ease),
+    box-shadow var(--dash-slow) var(--dash-ease);
 }
 
 .dash-header__controls {
@@ -533,7 +536,7 @@ onMounted(async () => {
      stacked layout this replaced needed a bottom edge and a per-item lift for
      the shorter controls; neither is needed once the columns are gone. */
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
@@ -660,7 +663,7 @@ onMounted(async () => {
     width: 100%;
     justify-content: flex-start;
     align-items: center;
-    gap: 10px 14px;
+    gap: 8px 12px;
   }
   .control {
     flex: 0 1 auto;
@@ -723,11 +726,9 @@ onMounted(async () => {
    <button class="q-btn"> children outside this component's template, so scoped
    CSS cannot reach them without :deep() on every rule.
 
-   A recessed grey track carrying the app's primary-button navy on the active
-   segment, so the tab a reader is on reads as the same solid action surface as
-   the buttons in the header beside it (`--dash-brand` is the token form of
-   app.scss's `$brand-dark`, which fills every `.q-btn--primary`). The inactive
-   segments stay quiet text on the track, so only one segment wears the fill. */
+   The same track as the company switcher in the header bar: a transparent
+   shell, one sliding navy pill (`--shell-tab-active-bg`) behind the active
+   segment, and quiet ink (`--shell-tab-ink`) for the other tabs. */
 .view-toggle {
   position: relative;
   z-index: 1;
@@ -742,14 +743,13 @@ onMounted(async () => {
 }
 
 .view-toggle .q-btn {
-  border-radius: var(--dash-r-sm) !important;
-  padding: 7px 16px;
+  border-radius: 12px !important;
+  padding: 6px 14px;
   min-height: unset;
   font-weight: 500;
   font-size: var(--wg-t-sm);
-  letter-spacing: -0.006em;
-  transition: background-color var(--dash-fast) var(--dash-ease),
-    color var(--dash-fast) var(--dash-ease);
+  letter-spacing: -0.004em;
+  transition: color var(--dash-fast) var(--dash-ease);
   box-shadow: none;
   white-space: nowrap;
 }
@@ -769,18 +769,17 @@ onMounted(async () => {
   box-shadow: none !important;
 }
 
-.view-toggle .q-btn.bg-primary:hover {
-  background: rgba(0, 0, 0, 0.08) !important;
-}
-
 .view-toggle .q-btn.bg-white {
   background: transparent !important;
-  color: var(--dash-ink-3) !important;
+  color: var(--shell-tab-ink) !important;
 }
 
 .view-toggle .q-btn.bg-white:hover {
-  background: var(--dash-hover) !important;
-  color: var(--dash-ink-2) !important;
+  background: var(--shell-nav-hover) !important;
+  color: var(--shell-tab-active-bg) !important;
+}
+body.body--dark .view-toggle .q-btn.bg-white:hover {
+  color: #ffffff !important;
 }
 
 .view-toggle .q-btn:focus-visible {
@@ -799,18 +798,18 @@ onMounted(async () => {
     width: 100%;
   }
   .view-toggle .q-btn {
-    min-height: 38px;
+    min-height: 34px;
     font-size: var(--wg-t-xs);
-    padding: 8px 10px;
+    padding: 7px 10px;
     flex: 1;
   }
 }
 
 @media (max-width: 599px) {
   .view-toggle .q-btn {
-    min-height: 34px;
+    min-height: 32px;
     font-size: var(--wg-t-2xs);
-    padding: 6px 6px;
+    padding: 6px 8px;
   }
 }
 </style>
