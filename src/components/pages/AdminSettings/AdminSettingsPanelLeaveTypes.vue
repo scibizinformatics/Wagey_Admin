@@ -331,7 +331,7 @@
  * Same reason the departments lookup lives here — the policies dialog offers it
  * and nothing else in the panel does.
  */
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, inject, onMounted, ref, watch } from 'vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
@@ -453,6 +453,18 @@ const behaviourToggles = [
 ]
 
 // ─── Table ──────────────────────────────────────────────────────────────────
+
+const registerSearchOptions = inject('adminSettingsSearchOptions', null)
+registerSearchOptions?.('leave-types', () =>
+  leaveTypes.value
+    .map((type) => ({
+      label: type.name || '',
+      sub: type.description || 'Leave type',
+      keywords: type.description || '',
+      icon: 'o_event',
+    }))
+    .filter((item) => item.label),
+)
 
 const filteredLeaveTypes = computed(() => {
   const query = (props.searchQuery || '').trim().toLowerCase()
