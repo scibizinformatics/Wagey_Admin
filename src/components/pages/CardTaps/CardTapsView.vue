@@ -95,20 +95,13 @@
           />
         </div>
 
-        <q-input
+        <SearchField
           ref="searchRef"
           v-model="employeeSearch"
           placeholder="Search employee"
-          dense
-          outlined
-          clearable
-          hide-bottom-space
-          class="ctp-search dash-field"
-        >
-          <template v-slot:prepend>
-            <q-icon name="search" size="18px" />
-          </template>
-        </q-input>
+          class="ctp-search"
+          :suggestions="employeeSearchSuggestions"
+        />
 
         <!-- Opens the range picker. Separate from the day navigator: that walks
                one day at a time, this reviews a span for a single employee. -->
@@ -238,6 +231,7 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
+import SearchField from '@/components/common/SearchField.vue'
 import { useIsTablet } from '@/composables/useBreakpoint'
 import { useCompany } from '@/composables/page/useCompany'
 import { useCardTaps } from '@/composables/page/useCardTaps'
@@ -299,6 +293,10 @@ const employeeOptions = computed(() => {
   }
   return Array.from(seen.values()).map((name) => ({ label: name, value: name }))
 })
+
+const employeeSearchSuggestions = computed(() =>
+  employeeOptions.value.map((option) => ({ ...option, icon: 'o_person' })),
+)
 
 // ─── Pagination ────────────────────────────────────────────────────────────────
 const pagination = ref({ page: 1, rowsPerPage: 25, rowsNumber: 0 })
@@ -759,24 +757,11 @@ defineExpose({
 }
 
 /* ── Search + filter ── */
-.ctp-search {
+.ctp-search.search-field {
   flex: 1 1 180px;
   min-width: 0;
   max-width: 280px;
-}
-.ctp-search :deep(.q-field__control) {
   height: 34px;
-  min-height: 34px;
-  border-radius: var(--dash-r-md);
-  background: var(--dash-surface);
-}
-.ctp-search :deep(.q-field__native) {
-  font-size: var(--wg-t-sm);
-  color: var(--dash-ink);
-}
-.ctp-search :deep(.q-field__marginal) {
-  height: 34px;
-  color: var(--dash-ink-4);
 }
 
 .ctp-range-btn {
@@ -996,7 +981,7 @@ defineExpose({
     flex: 1;
     width: auto;
   }
-  .ctp-search {
+  .ctp-search.search-field {
     flex: 1 1 160px;
     max-width: none;
   }
