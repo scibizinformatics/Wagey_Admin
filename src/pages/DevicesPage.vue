@@ -51,23 +51,15 @@
       <!-- ── Roll ────────────────────────────────────────────────────────── -->
       <section class="dash-panel dv-panel">
         <div class="dv-toolbar">
-          <q-input
+          <SearchField
             ref="searchRef"
             v-model="search"
             placeholder="Search employee, device or UUID"
-            dense
-            outlined
-            clearable
-            hide-bottom-space
-            debounce="200"
-            class="dv-toolbar__search dash-field"
+            class="dv-toolbar__search"
             aria-label="Search devices"
+            :suggestions="searchSuggestions"
             @update:model-value="page = 1"
-          >
-            <template v-slot:prepend>
-              <q-icon name="search" size="18px" />
-            </template>
-          </q-input>
+          />
 
           <q-select
             :model-value="statusFilter"
@@ -221,6 +213,7 @@
  * at, so the slice is always taken last.
  */
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import SearchField from '@/components/common/SearchField.vue'
 import { copyToClipboard } from 'quasar'
 import { useIsTablet } from '@/composables/useBreakpoint'
 import PageShell from '@/components/layout/PageShell.vue'
@@ -275,6 +268,19 @@ const sortBy = ref('lastSeen')
 
 const isFiltered = computed(
   () => Boolean((search.value || '').trim()) || statusFilter.value !== 'all',
+)
+
+const searchSuggestions = computed(() =>
+  devices.value
+    .map((device) => ({
+      label: device.employeeName || device.deviceName || device.deviceUuid || '',
+      sub: [device.deviceName, device.deviceType?.label, device.deviceUuid]
+        .filter(Boolean)
+        .join(' · '),
+      keywords: [device.deviceUuid, device.deactivatedReasonLabel].filter(Boolean).join(' '),
+      icon: 'o_devices',
+    }))
+    .filter((item) => item.label),
 )
 
 const filteredRows = computed(() => {
@@ -668,24 +674,11 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
   flex-wrap: wrap;
 }
 
-.dv-toolbar__search {
+.dv-toolbar__search.search-field {
   flex: 1 1 200px;
   min-width: 0;
   max-width: 300px;
-}
-.dv-toolbar__search :deep(.q-field__control) {
   height: 34px;
-  min-height: 34px;
-  border-radius: var(--dash-r-md);
-  background: var(--dash-surface);
-}
-.dv-toolbar__search :deep(.q-field__native) {
-  font-size: var(--wg-t-sm);
-  color: var(--dash-ink);
-}
-.dv-toolbar__search :deep(.q-field__marginal) {
-  height: 34px;
-  color: var(--dash-ink-4);
 }
 
 .dv-toolbar__filter {
