@@ -1,19 +1,13 @@
 <template>
   <div class="table-section">
     <div class="grid-toolbar grid-toolbar--sub">
-      <q-input
+      <SearchField
         :model-value="search"
-        @update:model-value="$emit('update:search', $event)"
         placeholder="Search employee"
-        dense
-        outlined
-        clearable
-        class="grid-search dash-field"
-      >
-        <template v-slot:prepend>
-          <q-icon name="search" size="18px" />
-        </template>
-      </q-input>
+        class="grid-search"
+        :suggestions="searchSuggestions"
+        @update:model-value="$emit('update:search', $event)"
+      />
       <q-select
         :model-value="sortBy"
         @update:model-value="$emit('update:sortBy', $event)"
@@ -261,6 +255,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import SearchField from '@/components/common/SearchField.vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import { EM_DASH } from 'src/composables/utils/swapRequests'
 import { avatarFor } from 'src/composables/utils/employee'
@@ -285,6 +280,17 @@ const props = defineProps({
   search: String,
 })
 defineEmits(['update:sortBy', 'update:pagination', 'update:search', 'view', 'approve', 'reject'])
+
+const searchSuggestions = computed(() => {
+  const out = []
+  for (const row of props.rows || []) {
+    const names = [row.employeeName, row.employee_name, row.from_employee_name, row.to_employee_name]
+    for (const name of names) {
+      if (name) out.push({ label: name, sub: 'Employee', icon: 'o_person' })
+    }
+  }
+  return out
+})
 
 const {
   scrollEl,
