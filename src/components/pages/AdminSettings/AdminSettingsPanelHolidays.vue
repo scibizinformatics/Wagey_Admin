@@ -183,7 +183,7 @@
  * fetched twice. That is the same borrowing the Holiday types panel does for
  * leave types.
  */
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, inject, onMounted, ref, watch } from 'vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
@@ -260,6 +260,18 @@ const tableMinWidth = resolveFluidColumns(columns)
  * "special" finds the holidays whose type is *called* Special even though the
  * row carries `special`.
  */
+const registerSearchOptions = inject('adminSettingsSearchOptions', null)
+registerSearchOptions?.('holidays', () =>
+  holidays.value
+    .map((holiday) => ({
+      label: holiday.name || '',
+      sub: [holiday.date, typeFor(holiday)?.label].filter(Boolean).join(' · '),
+      keywords: holiday.date || '',
+      icon: 'o_event_available',
+    }))
+    .filter((item) => item.label),
+)
+
 const filteredHolidays = computed(() => {
   const query = (props.searchQuery || '').trim().toLowerCase()
   if (!query) return holidays.value
