@@ -24,6 +24,7 @@
       <DisbursementTableCard
         :columns="columns"
         v-model:search="searchTerm"
+        :suggestions="searchSuggestions"
         v-model:page="page"
         v-model:page-size="pageSize"
         :sort-by="sortBy"
@@ -1591,6 +1592,12 @@ const subtitle = computed(() => {
 watch([searchTerm, pageSize], () => {
   page.value = 1
 })
+
+const searchSuggestions = computed(() =>
+  reviewData.value
+    .map((row) => ({ label: row.employee || '', sub: 'Employee', icon: 'o_person' }))
+    .filter((item) => item.label),
+)
 
 const filteredData = computed(() => {
   if (!searchTerm.value.trim()) return reviewData.value
