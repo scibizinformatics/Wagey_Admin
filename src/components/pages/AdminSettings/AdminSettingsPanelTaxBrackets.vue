@@ -163,7 +163,7 @@
  * The endpoint has no `is_active` flag, so a bracket is retired by deletion
  * only, and the row menu offers Edit and Delete alone.
  */
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, inject, onMounted, ref, watch } from 'vue'
 import TableSkeleton from '@/components/common/TableSkeleton.vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
@@ -194,6 +194,17 @@ const {
 } = useAdminTaxBrackets()
 
 // ─── Views ──────────────────────────────────────────────────────────────────
+
+const registerSearchOptions = inject('adminSettingsSearchOptions', null)
+registerSearchOptions?.('tax-brackets', () =>
+  brackets.value
+    .map((b) => ({
+      label: taxBracketRangeLabel(b) || '',
+      sub: taxBracketFixedLabel(b) || '',
+      icon: 'o_percent',
+    }))
+    .filter((item) => item.label),
+)
 
 const isFiltered = computed(() => !!props.searchQuery.trim())
 
