@@ -64,6 +64,7 @@
         <AuditToolbar
           ref="toolbarRef"
           :search="search"
+          :suggestions="searchSuggestions"
           :kind="kindFilter"
           :sort="sortBy"
           :source-key="sourceKey"
@@ -420,6 +421,19 @@ const isFiltered = computed(
     Boolean(search.value.trim()) ||
     kindFilter.value !== 'all' ||
     Boolean(dateRange.value.from || dateRange.value.to),
+)
+
+const searchSuggestions = computed(() =>
+  rows.value
+    .map((row) => ({
+      label: row.employeeName || row.updaterName || row.newValue || '',
+      sub: [row.change?.label, row.dateLabel].filter(Boolean).join(' · '),
+      keywords: [row.updaterName, row.previousValue, row.newValue, row.dateLabel]
+        .filter(Boolean)
+        .join(' '),
+      icon: 'o_history',
+    }))
+    .filter((item) => item.label),
 )
 
 const filteredRows = computed(() => {
