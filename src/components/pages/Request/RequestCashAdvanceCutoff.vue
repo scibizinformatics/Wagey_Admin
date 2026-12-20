@@ -72,19 +72,13 @@
                 <span class="panel-count">{{ cutoffRequests.length }}</span>
               </div>
               <div class="panel-actions">
-                <q-input
+                <SearchField
                   :model-value="search"
-                  @update:model-value="$emit('update:search', $event)"
                   placeholder="Search employee or ID"
-                  dense
-                  outlined
-                  clearable
-                  class="grid-search dash-field"
-                >
-                  <template v-slot:prepend>
-                    <q-icon name="search" size="18px" />
-                  </template>
-                </q-input>
+                  class="grid-search"
+                  :suggestions="searchSuggestions"
+                  @update:model-value="$emit('update:search', $event)"
+                />
                 <q-select
                   v-model="statusFilter"
                   :options="statusOptions"
@@ -262,6 +256,7 @@
 
 <script setup>
 import { computed, ref } from 'vue'
+import SearchField from '@/components/common/SearchField.vue'
 import RequestRowMenu from './RequestRowMenu.vue'
 import StickyTableHead from '@/components/common/StickyTableHead.vue'
 import { avatarFor, getApproverName as approverName } from 'src/composables/utils/employee'
@@ -283,6 +278,17 @@ const props = defineProps({
 })
 
 defineEmits(['expand', 'view', 'approve', 'update:search'])
+
+const searchSuggestions = computed(() =>
+  (props.cutoffRequests || [])
+    .map((row) => ({
+      label: row.employee_name || '',
+      sub: row.id ? `Request #${row.id}` : 'Employee',
+      keywords: row.id ? String(row.id) : '',
+      icon: 'o_person',
+    }))
+    .filter((item) => item.label),
+)
 
 // The row's own actions. A cash advance is not decided in place — both outcomes
 // happen in the review modal — so the single decision item opens it rather than
@@ -717,7 +723,7 @@ const statusPillClass = (status) => {
   .cutoff-panel {
     padding: 12px 12px 14px;
   }
-  .panel-actions .grid-search {
+  .panel-actions .grid-search.search-field {
     flex: 1 1 100%;
     max-width: 100%;
   }
