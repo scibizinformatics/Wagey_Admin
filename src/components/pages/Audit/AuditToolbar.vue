@@ -67,23 +67,15 @@
     <!-- Search, hidden on a source that declares `hideSearch`. The activity feed
          is a list of server-composed sentences for one person, and its own module
          and date controls already answer the questions a search box would. -->
-    <q-input
+    <SearchField
       v-if="!source.hideSearch"
       ref="searchRef"
       :model-value="search"
       :placeholder="source.searchPlaceholder"
-      dense
-      outlined
-      clearable
-      hide-bottom-space
-      debounce="200"
-      class="aud-search dash-field"
+      class="aud-search"
+      :suggestions="suggestions"
       @update:model-value="(value) => emit('update:search', value ?? '')"
-    >
-      <template v-slot:prepend>
-        <q-icon name="search" size="18px" />
-      </template>
-    </q-input>
+    />
 
     <!-- Kind filter — omitted when the source has only one kind. A dropdown whose
          every option means the same thing (payroll transfers record one kind of
@@ -238,6 +230,7 @@
  * row.
  */
 import { computed, ref } from 'vue'
+import SearchField from '@/components/common/SearchField.vue'
 import { AUDIT_SOURCE_KEYS, auditSource } from 'src/composables/utils/auditSources'
 import { longLabel, shiftIso, todayIso } from 'src/composables/utils/calendarDate'
 
@@ -258,6 +251,8 @@ const props = defineProps({
   rosterLoading: { type: Boolean, default: false },
   /** True when the roster fetch failed, so the picker can say why it is empty. */
   rosterFailed: { type: Boolean, default: false },
+  /** Search dropdown options derived from the active trail's rows. */
+  suggestions: { type: Array, default: () => [] },
 })
 
 const emit = defineEmits([
@@ -438,24 +433,11 @@ const rangeReadout = computed(() => {
 }
 
 /* ── Search ── */
-.aud-search {
+.aud-search.search-field {
   flex: 1 1 200px;
   min-width: 0;
   max-width: 300px;
-}
-.aud-search :deep(.q-field__control) {
   height: 34px;
-  min-height: 34px;
-  border-radius: var(--dash-r-md);
-  background: var(--dash-surface);
-}
-.aud-search :deep(.q-field__native) {
-  font-size: var(--wg-t-sm);
-  color: var(--dash-ink);
-}
-.aud-search :deep(.q-field__marginal) {
-  height: 34px;
-  color: var(--dash-ink-4);
 }
 
 /* ── Selects ── */
