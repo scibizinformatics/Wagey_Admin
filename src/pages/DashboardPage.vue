@@ -1,5 +1,5 @@
 <template>
-  <PageShell :full-height="!isTablet" flex-column>
+  <PageShell flex-column>
     <!-- ── Header: tab rail + the controls that belong to the active tab ──── -->
     <header class="dash-header">
       <div class="dash-header__lead">
@@ -134,9 +134,8 @@
       :page-loading="activeView === 'today' ? currentCutoffLoading : false"
     />
 
-    <!-- ── Active tab. Scrolls in its own right so the header and KPI row stay
-         put — PageShell clips at 100vh, which previously cut the taller
-         Monthly and Annual tabs off at the bottom of the viewport. ───────── -->
+    <!-- ── Active tab. The whole dashboard scrolls as one document, so the
+         header and KPI row move out of the way instead of staying pinned. ── -->
     <div class="summary-section">
       <keep-alive>
         <TodayTab
@@ -206,7 +205,6 @@ import { todayIso } from '@/composables/utils/calendarDate'
 import { useNotifications } from 'src/composables/useNotifications'
 import { useDashboardSummary } from '@/composables/page/useDashboardSummary'
 import { useActiveIndicator } from '@/composables/useActiveIndicator'
-import { useIsTablet } from '@/composables/useBreakpoint'
 import { buildEmployeeNameIndex } from '@/composables/utils/employee'
 
 import DashboardStatsRow from '@/components/pages/Dashboard/DashboardStatsRow.vue'
@@ -283,10 +281,6 @@ const {
 } = useDashboardSummary()
 
 const activeView = ref('today')
-// Tablet drops the fixed-height shell: on a 768px-tall landscape screen the
-// header and two KPI rows left only a sliver for the tab to scroll in, so the
-// whole page scrolls as one document there. Desktop keeps the pinned chrome.
-const isTablet = useIsTablet()
 
 const viewToggleRef = ref(null)
 const { style: viewIndicatorStyle, ready: viewIndicatorReady } = useActiveIndicator(
@@ -627,16 +621,11 @@ onMounted(async () => {
 }
 
 /* ── Active tab region ──
-   PageShell pins the page to 100vh with overflow hidden, so the tab has to own
-   its own scroll or the taller tabs get clipped at the fold. */
+   No internal scrollport: the shell's content card scrolls the whole dashboard,
+   so the header and KPI row scroll away with the tab content. */
 .summary-section {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
   margin-top: 2px;
-  padding-bottom: 4px;
-  scrollbar-gutter: stable;
+  padding-bottom: 12px;
 }
 
 /* ── Responsive ──
@@ -689,13 +678,6 @@ onMounted(async () => {
   .last-sync {
     display: flex;
     font-size: var(--wg-t-2xs);
-  }
-  .summary-section {
-    flex: none;
-    min-height: auto;
-    overflow: visible;
-    scrollbar-gutter: auto;
-    padding-bottom: 12px;
   }
 }
 
