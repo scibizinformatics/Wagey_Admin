@@ -247,12 +247,12 @@ function positionPanel() {
   const rect = rootRef.value?.getBoundingClientRect()
   if (!rect) return
   const gap = 8
-  const width = Math.max(rect.width, 280)
+  const width = Math.min(rect.width, window.innerWidth - 24)
   const maxLeft = Math.max(12, window.innerWidth - width - 12)
   panelStyle.value = {
     top: `${Math.round(rect.bottom + gap)}px`,
     left: `${Math.round(Math.min(Math.max(12, rect.left), maxLeft))}px`,
-    width: `${Math.round(Math.min(width, window.innerWidth - 24))}px`,
+    width: `${Math.round(width)}px`,
   }
 }
 
@@ -412,6 +412,7 @@ defineExpose({
 /* Teleported to body so panel clipping by a card or table wrapper cannot cut it. */
 .search-field__panel {
   position: fixed;
+  box-sizing: border-box;
   z-index: 2000;
   max-height: min(360px, calc(100vh - 160px));
   overflow-y: auto;
