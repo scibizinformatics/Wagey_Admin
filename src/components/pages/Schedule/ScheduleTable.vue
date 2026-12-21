@@ -34,7 +34,11 @@
           v-for="(day, i) in days"
           :key="`h-${i}`"
           class="cell cell--head day-head"
-          :class="{ 'day-head--today': isToday(i), 'day-head--weekend': isWeekend(i) }"
+          :class="{
+            'day-head--today': isToday(i),
+            'day-head--weekend': isWeekend(i),
+            'day-head--holiday': Boolean(dayHolidayNames[i]),
+          }"
           role="columnheader"
         >
           <div class="day-head__top">
@@ -135,7 +139,7 @@
                the column rather than from the shifts, which is why it needs no
                shift to anchor to. -->
           <div
-            v-if="dayHolidayNames[dayIdx] && cellHasOtherContent(user.id, dayIdx)"
+            v-if="showHolidayChip(user.id, dayIdx)"
             class="chip chip--holiday"
             :class="{ 'chip--holiday--solo': cellDrawsOnlyHoliday(user.id, dayIdx) }"
             :title="dayHolidayNames[dayIdx]"
@@ -656,6 +660,18 @@ const cellHasOtherContent = (userId, dayIdx) => {
 const cellDrawsOnlyHoliday = (userId, dayIdx) =>
   !specialFor(userId, dayIdx).length && !cellFor(userId, dayIdx).working.length
 
+/**
+ * Whether the cell draws the holiday banner. A working shift or a day-off chip
+ * in the cell hides it: the holiday's colour on the column header already marks
+ * the day, and a banner above a shift or a day off would compete with the chip
+ * the cell is about.
+ */
+const showHolidayChip = (userId, dayIdx) =>
+  Boolean(dayHolidayNames.value[dayIdx]) &&
+  cellHasOtherContent(userId, dayIdx) &&
+  !cellFor(userId, dayIdx).working.length &&
+  !specialFor(userId, dayIdx).length
+
 // Chip class and rail are applied directly in the template now that the three
 // kinds render from separate loops — `special` knows it is leave or a day off,
 // and a working card's rail depends only on how many shifts share its cell.
@@ -821,6 +837,15 @@ const {
 }
 .day-head--today {
   background: var(--dash-accent-bg);
+  box-shadow: inset 0 -2px 0 var(--dash-accent);
+}
+/* Holiday colour matches the holiday chip's tint and edge, so a day whose chip
+   was hidden for a shift still reads as a holiday from its column. */
+.day-head--holiday {
+  background: var(--dash-cat-5-tint);
+  box-shadow: inset 0 -2px 0 var(--dash-cat-5-soft);
+}
+.day-head--today.day-head--holiday {
   box-shadow: inset 0 -2px 0 var(--dash-accent);
 }
 
