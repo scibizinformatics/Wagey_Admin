@@ -118,7 +118,7 @@
               aria-label="Switch to light theme"
               @click="setTheme('light', $event)"
             >
-              <q-icon name="o_light_mode" size="16px" />
+              <q-icon name="light_mode" size="16px" class="theme-switch__icon theme-switch__icon--sun" />
               <q-tooltip>Light theme</q-tooltip>
             </button>
             <button
@@ -129,7 +129,7 @@
               aria-label="Switch to dark theme"
               @click="setTheme('dark', $event)"
             >
-              <q-icon name="o_dark_mode" size="16px" />
+              <q-icon name="dark_mode" size="16px" class="theme-switch__icon theme-switch__icon--moon" />
               <q-tooltip>Dark theme</q-tooltip>
             </button>
           </div>
@@ -144,7 +144,12 @@
             data-theme-toggle
             @click="setTheme(displayIsDark ? 'light' : 'dark', $event)"
           >
-            <q-icon :name="displayIsDark ? 'o_light_mode' : 'o_dark_mode'" size="19px" />
+            <q-icon
+              :name="displayIsDark ? 'light_mode' : 'dark_mode'"
+              size="19px"
+              class="theme-switch__icon"
+              :class="displayIsDark ? 'theme-switch__icon--sun' : 'theme-switch__icon--moon'"
+            />
             <q-tooltip>{{ displayIsDark ? 'Switch to light theme' : 'Switch to dark theme' }}</q-tooltip>
           </q-btn>
 
@@ -1753,6 +1758,18 @@ body.body--dark .workspace:hover {
 .theme-switch__cell.is-active .q-icon {
   color: var(--dash-brand-ink);
   transform: scale(1.05);
+}
+
+/* The sun and moon keep their own colours in both themes and states. The moon
+   uses the filled glyph so the whole crescent is `#8fa7ff`. Placed after the
+   active rule so these win at the same specificity. */
+.theme-switch__cell .q-icon.theme-switch__icon--sun,
+.theme-toggle-compact .q-icon.theme-switch__icon--sun {
+  color: #f5b544;
+}
+.theme-switch__cell .q-icon.theme-switch__icon--moon,
+.theme-toggle-compact .q-icon.theme-switch__icon--moon {
+  color: #8fa7ff;
 }
 
 @media (prefers-reduced-motion: reduce) {
