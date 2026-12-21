@@ -379,21 +379,22 @@ body.body--dark {
   // ── Surfaces ──────────────────────────────────────────────────────────────
   // Canvas < sunken < surface, which is the same order as light mode: a card
   // still sits above the page and an inset tile still sits below the card.
-  --dash-canvas: #070b14;
-  --dash-surface: #141c29;
+  --dash-canvas: #080c12;
+  --dash-surface: #111823;
 
   // ── Floating shell — dark values ──────────────────────────────────────────
-  --shell-panel-bg: #0f1a2e;
-  --shell-panel-border: #24324a;
+  --shell-panel-bg: #111823;
+  --shell-panel-border: #212b38;
   --shell-panel-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
   --shell-bar-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
-  // Dark toolbar material: translucent navy over the dark canvas.
-  --shell-bar-bg: rgba(15, 26, 46, 0.82);
+  // Dark toolbar material: translucent charcoal over the dark canvas, matching
+  // the login screen's card color so page surfaces are not blue-tinted.
+  --shell-bar-bg: rgba(17, 24, 35, 0.82);
   --shell-bar-blur: saturate(180%) blur(20px);
-  --shell-bar-solid: #0e1728;
-  --shell-card-bg: #131f36;
-  --shell-card-border: #24324a;
-  --shell-canvas-glow: radial-gradient(900px 420px at 100% 0%, #12203b, transparent 70%);
+  --shell-bar-solid: #111823;
+  --shell-card-bg: #111823;
+  --shell-card-border: #212b38;
+  --shell-canvas-glow: radial-gradient(900px 420px at 100% 0%, #141a24, transparent 70%);
   --shell-nav-ink: #b4c0d4;
   --shell-nav-hover: rgba(255, 255, 255, 0.05);
   --shell-nav-active-bg: #1d3150;
